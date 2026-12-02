@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        //
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        // Resources render bare (`{...}` / `[...]`), not `{data: ...}`. A paginated
+        // collection (`?per_page=`) still gets Laravel's `{data, links, meta}` envelope.
+        JsonResource::withoutWrapping();
+
+        // `throttle:auth` on login/register/forgot/reset (routes/api.php).
+        RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
+        // Reset links open the SPA (FRONTEND_URL/reset-password), which posts to /api/reset-password.
+        // The API has no `password.reset` route, so Laravel's default link would throw.
+        ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim((string) config('app.frontend_url'), '/')
+            .'/reset-password?token='.$token.'&email='.urlencode($user->getEmailForPasswordReset()));
+
+        // Scramble docs (/docs/api). Scramble opens them in APP_ENV=local unconditionally;
+        // everywhere else this gate decides. Allow the envs listed in SCRAMBLE_DOCS_ENVS
+        // (default: staging) — the docs UI uses the web guard, which this API doesn't
+        // log into, so a per-user rule would never match in production.
+        Gate::define('viewApiDocs', function (?User $user = null) {
+            $envs = array_map('trim', explode(',', (string) config('scramble.allowed_envs', 'staging')));
+
+            return app()->environment($envs);
+        });
+    }
+}

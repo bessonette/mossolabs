@@ -1,0 +1,177 @@
+// API base URL, INCLUDING /api. Set VITE_API_URL in client/.env (local) or .env.local; production
+// builds get it from deploy/build.sh. The server's CORS_ALLOWED_ORIGINS must list this app's origin.
+export const BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api'
+
+// ---- Token management -----------------------------------------------------------
+// The API issues Sanctum bearer tokens (POST /login → access_token); the SPA is on another
+// origin, so no cookies. The token lives in localStorage `auth_token`.
+export const AUTH_TOKEN_KEY = 'auth_token'
+
+export const getAuthToken = (): string | null => {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+// Subscribers to token changes (login, logout, a 401, or another tab), so the UI can re-render on
+// them: `useAuthToken()` in hooks/useAuth.ts reads the token through useSyncExternalStore.
+const tokenListeners = new Set<() => void>()
+const notifyToken = () => tokenListeners.forEach((l) => l())
+
+export const setAuthToken = (token: string): void => {
+  localStorage.setItem(AUTH_TOKEN_KEY, token)
+  notifyToken()
+}
+export const removeAuthToken = (): void => {
+  localStorage.removeItem(AUTH_TOKEN_KEY)
+  notifyToken()
+}
+export const isLoggedIn = (): boolean => getAuthToken() !== null
+
+/** Listen for token changes in this tab and others. Returns the unsubscribe function. */
+export const subscribeAuthToken = (listener: () => void): (() => void) => {
+  tokenListeners.add(listener)
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === AUTH_TOKEN_KEY || e.key === null) listener()
+  }
+  if (typeof window !== 'undefined') window.addEventListener('storage', onStorage)
+  return () => {
+    tokenListeners.delete(listener)
+    if (typeof window !== 'undefined') window.removeEventListener('storage', onStorage)
+  }
+}
+
+/** Where a 401 sends the user (and what `requireAuth` redirects to). */
+export const LOGIN_PATH = '/login'
+
+// ---- Errors ---------------------------------------------------------------------
+/**
+ * Thrown by apiFetch for non-2xx responses. `message` is the server's message
+ * when it sent one (Laravel: `message`, or `error`), so UI can show it directly.
+ * `errors` holds Laravel 422 field errors: { field: [msg, ...] }.
+ */
+export class ApiError extends Error {
+  readonly status: number
+  readonly errors: Record<string, string[]>
+  readonly body: unknown
+
+  constructor(status: number, message: string, body: unknown, errors: Record<string, string[]> = {}) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.body = body
+    this.errors = errors
+  }
+
+  /** First field error, or the message. Handy for a single-line form error. */
+  get firstError(): string {
+    const first = Object.values(this.errors)[0]?.[0]
+    return first ?? this.message
+  }
+
+  /** The first error for one field (`fieldError('email')`), for putting under an input. */
+  fieldError(field: string): string | undefined {
+    return this.errors[field]?.[0]
+  }
+}
+
+export const isApiError = (e: unknown): e is ApiError => e instanceof ApiError
+
+const fallbackMessage = (status: number) => {
+  if (status === 401) return 'Your session has expired. Please log in again.'
+  if (status === 403) return "You don't have permission to do that."
+  if (status === 404) return 'Not found.'
+  if (status === 422) return 'Please check the form for errors.'
+  if (status === 429) return 'Too many attempts. Please wait a moment.'
+  return `API error: ${status}`
+}
+
+/**
+ * When the API says the token is no longer valid, drop it and send the user to
+ * /login?next=<here>. A hard navigation, so this file needn't import the router
+ * and every cached query goes with the page.
+ */
+const handleUnauthorized = (tokenUsed: string | null) => {
+  const current = getAuthToken()
+  // No token (a guest request, e.g. a wrong password on /login is a 422 anyway), or the token
+  // changed since the request went out (someone logged in meanwhile): nothing to do for this one.
+  if (!current || current !== tokenUsed) return
+  removeAuthToken()
+  if (typeof window !== 'undefined' && !window.location.pathname.startsWith(LOGIN_PATH)) {
+    const next = encodeURIComponent(window.location.pathname + window.location.search)
+    window.location.assign(`${LOGIN_PATH}?next=${next}`)
+  }
+}
+
+// ---- Fetch ----------------------------------------------------------------------
+/**
+ * Authenticated JSON fetch against the API: `apiFetch<Project[]>('/projects')`.
+ *  - adds the Bearer token + JSON headers (a FormData body skips Content-Type so the
+ *    browser can set the multipart boundary)
+ *  - 204 / empty body resolves to undefined
+ *  - non-2xx throws ApiError with the server message and 422 field errors
+ *  - 401 clears the token and redirects to /login (unless already there)
+ *
+ * `T` must come from `@/lib/api-client/types` (generated from the API), never be declared inline.
+ */
+export const apiFetch = async <T = unknown>(path: string, options: RequestInit = {}): Promise<T> => {
+  const token = getAuthToken()
+  const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData
+
+  const response = await fetch(`${BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      Accept: 'application/json',
+      ...(isForm ? {} : { 'Content-Type': 'application/json' }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
+  })
+
+  if (response.status === 204) return undefined as T
+
+  const text = await response.text()
+  let body: unknown = undefined
+  if (text) {
+    try {
+      body = JSON.parse(text)
+    } catch {
+      body = text
+    }
+  }
+
+  if (!response.ok) {
+    if (response.status === 401) handleUnauthorized(token)
+    const b = (body ?? {}) as { message?: string; error?: string; errors?: Record<string, string[]> }
+    const message = b.message || b.error || fallbackMessage(response.status)
+    throw new ApiError(response.status, message, body, b.errors ?? {})
+  }
+
+  return body as T
+}
+
+/** JSON body helper: `apiFetch('/projects', { method: 'POST', ...jsonBody(values) })`. */
+export const jsonBody = (data: unknown): Pick<RequestInit, 'body'> => ({ body: JSON.stringify(data) })
+
+/** Multipart helper: `apiUpload('/user/avatar', { avatar: file })`. */
+export const apiUpload = <T = unknown>(path: string, fields: Record<string, Blob | string>, options: RequestInit = {}) => {
+  const form = new FormData()
+  for (const [k, v] of Object.entries(fields)) form.append(k, v)
+  return apiFetch<T>(path, { method: 'POST', ...options, body: form })
+}
+
+/**
+ * `?a=1&b=x` from an object, skipping null / undefined / '' (so an empty filter isn't sent):
+ * `apiFetch<Project[]>(`/projects${queryString({ q, status })}`)`. Empty → ''.
+ */
+export const queryString = (params: Record<string, string | number | boolean | null | undefined>): string => {
+  const sp = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) {
+    if (v === null || v === undefined || v === '') continue
+    sp.set(k, String(v))
+  }
+  const s = sp.toString()
+  return s ? `?${s}` : ''
+}

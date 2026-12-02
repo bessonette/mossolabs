@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "@playwright/mcp@latest",
+        "--browser",
+        "chromium",
+        "--headless",
+        "--viewport-size",
+        "1280,800"
+      ]
+    },
+    "laravel-boost": {
+      "command": "php",
+      "args": [
+        "server/artisan",
+        "boost:mcp"
+      ],
+      "env": {
+        "APP_ENV": "local"
+      }
+    }
+  }
+}

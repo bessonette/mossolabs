@@ -1,0 +1,40 @@
+meta {
+  name: Login
+  type: http
+  seq: 0
+}
+
+post {
+  url: {{baseUrl}}/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "email": "{{email}}",
+    "password": "{{password}}"
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    bru.setEnvVar("token", res.getBody().access_token);
+  }
+}
+
+tests {
+  test("logged in", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().access_token).to.be.a("string");
+  });
+}
+
+docs {
+  Returns a bearer token for `Authorization: Bearer …`. Wrong email or password: 422 on
+  `email`. Throttled to 10 requests a minute per IP (429).
+}

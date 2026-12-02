@@ -1,0 +1,27 @@
+meta {
+  name: Create a project
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/projects
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "",
+    "description": "",
+    "status": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Owned by you. `status` defaults to draft.
+}

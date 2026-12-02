@@ -1,0 +1,26 @@
+meta {
+  name: Update the current user
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/user
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "",
+    "email": ""
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Name and email (unique).
+}

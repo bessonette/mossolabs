@@ -1,0 +1,16 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { Input } from './input'
+
+const meta = {
+  title: 'UI/Input',
+  component: Input,
+  tags: ['autodocs'],
+  args: { placeholder: 'Search projects…', 'aria-label': 'Search projects' },
+  decorators: [(Story) => <div className="w-72"><Story /></div>],
+} satisfies Meta<typeof Input>
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Default: Story = {}
+export const Invalid: Story = { args: { 'aria-invalid': true, defaultValue: 'not-an-email' } }
+export const Disabled: Story = { args: { disabled: true } }

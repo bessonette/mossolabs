@@ -1,0 +1,30 @@
+meta {
+  name: Create an invite
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/staff/invites
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "email": "",
+    "role": "admin",
+    "max_uses": "",
+    "expires_in_days": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  `role` admin or member; `email` (optional) restricts sign-up to that address and must
+  not have an account yet; `max_uses` 1–1000 (default 1); `expires_in_days` 1–90
+  (default 14). No email is sent: hand the returned `url` to the invitee.
+}

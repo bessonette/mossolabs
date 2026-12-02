@@ -1,0 +1,29 @@
+meta {
+  name: Acme API
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+docs {
+  # Acme API
+
+  Generated from server/api.json by scripts/bruno-gen.mjs. Requests under
+  api/ are regenerated on every run -- do not hand-edit them. Put ad-hoc or
+  scenario requests in a sibling folder (e.g. scenarios/) instead.
+
+  ## Getting a token
+  Run **api/Auth/Login**. Its post-response script stores
+  `access_token` into the `token` environment variable, and the
+  collection-level bearer auth sends it on every other request.
+
+  ## Environments
+  - local: php artisan serve on 127.0.0.1:8000, seeded via `php artisan db:seed`
+    (admin@acme.example / passwordpassword).
+  - acme: the same API through Captain Zevo, https://api.acme.localhost.
+}

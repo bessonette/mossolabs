@@ -1,0 +1,31 @@
+meta {
+  name: Grant or revoke staff access
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/staff/users/:user
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The user ID')
+  user: 
+}
+
+body:json {
+  {
+    "is_staff": false
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  You can't remove your own staff access, and the last staff user can't be demoted
+  (both 422 on `is_staff`). Each change is logged.
+}

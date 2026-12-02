@@ -1,0 +1,19 @@
+meta {
+  name: Staff overview
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/staff/overview
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Installation-wide counts. `pending_invites` = invites that can still be used.
+}

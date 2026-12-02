@@ -1,0 +1,29 @@
+node_modules/
+
+# playwright
+e2e/.artifacts/
+e2e/.artifacts-live/
+e2e/screenshots/
+playwright-report/
+test-results/
+server/database/e2e.sqlite
+server/database/e2e.sqlite.lock/
+
+# Claude Code: keep only the project settings and the Boost skills.
+.claude/*
+!.claude/settings.json
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/deploying-to-cloud/
+!.claude/skills/infer-conventions/
+!.claude/skills/laravel-best-practices/
+!.claude/skills/tailwindcss-development/
+!.claude/skills/testing-best-practices/
+
+# Captain Zevo: tool state kept across rebuilds (credentials, history) and the
+# per-checkout address file it writes (customizations.zevo.envFile).
+.devcontainer/home/
+.devcontainer/zevo.env
+
+# scripts/stack.sh (npm start / npm stop): pids + logs
+.stack/

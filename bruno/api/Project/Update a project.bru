@@ -1,0 +1,32 @@
+meta {
+  name: Update a project
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/projects/:project
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The project ID')
+  project: 
+}
+
+body:json {
+  {
+    "name": "",
+    "description": "",
+    "status": "draft"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Only the fields sent change.
+}

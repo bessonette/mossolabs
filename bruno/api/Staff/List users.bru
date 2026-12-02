@@ -1,0 +1,24 @@
+meta {
+  name: List users
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/staff/users
+  body: none
+  auth: inherit
+}
+
+params:query {
+  @description('Case-insensitive match on the name or email.')
+  ~q: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Newest first. `q` matches the name or email, case-insensitively.
+}

@@ -1,0 +1,29 @@
+meta {
+  name: List projects
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/projects
+  body: none
+  auth: inherit
+}
+
+params:query {
+  @description('Case-insensitive match on the name or description.')
+  ~q: 
+  ~status: 
+  @description('Opt in to a paginator envelope {data, links, meta}; without it the list is a plain array.')
+  ~per_page: 1
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Your own projects; an admin sees every project. Newest first. `q` matches the name or
+  description (case-insensitive), `status` filters. A plain array by default; pass
+  `per_page` (max 100) for a paginator envelope `{data, links, meta}` instead.
+}

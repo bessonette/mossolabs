@@ -1,0 +1,33 @@
+meta {
+  name: Register with an invite
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "invite_token": "",
+    "name": "",
+    "email": "",
+    "password": "",
+    "password_confirmation": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Accounts are by invitation only: `invite_token` is the last segment of an invite link.
+  The new user gets the invite's role and is logged in (201, same body as login).
+  Without a token: 403. An unknown, expired, revoked or used-up token: 422 on
+  `invite_token`. An email that already has an account, or that differs from the one
+  the invite names: 422 on `email`.
+}

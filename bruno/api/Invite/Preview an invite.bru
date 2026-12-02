@@ -1,0 +1,25 @@
+meta {
+  name: Preview an invite
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/invites/:invite
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The invite token')
+  invite: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Public: the token is the credential. What the sign-up page shows (the invited email,
+  if any, and the role) and whether the invite can still be used. Unknown token: 404.
+}

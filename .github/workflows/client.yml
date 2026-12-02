@@ -1,0 +1,31 @@
+name: Client
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: client
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      # `vite build && tsc -b`. Any URL works for a CI build; client/deploy/build.sh is what
+      # validates VITE_API_URL for a real deploy.
+      - run: npm run build
+        env:
+          VITE_API_URL: http://127.0.0.1:8000/api

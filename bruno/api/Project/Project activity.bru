@@ -1,0 +1,25 @@
+meta {
+  name: Project activity
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/projects/:project/activity
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The project ID')
+  project: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The project's change history, newest first: who created or changed it and which
+  fields changed (`changes.old` → `changes.attributes`).
+}

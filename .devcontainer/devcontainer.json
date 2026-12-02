@@ -1,0 +1,85 @@
+// For format details, see https://aka.ms/devcontainer.json.
+// Run by Captain Zevo (https://github.com/bessonette/captain-zevo): `customizations.zevo`
+// declares the project's https://*.acme.localhost addresses. See README.md.
+{
+	"name": "Acme",
+	"build": {
+		"dockerfile": "Dockerfile",
+		"context": "."
+	},
+
+	// Claude Code, the same feature Zevo's `claude-code` extra uses. Its login and history
+	// are kept across rebuilds by persist-home.sh (postStartCommand).
+	"features": {
+		"ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {}
+	},
+
+	"customizations": {
+		"zevo": {
+			"name": "Acme",
+			"slug": "acme",
+			"routes": [
+				{ "port": 5173 },
+				{ "subdomain": "api", "port": 8000 },
+				{ "subdomain": "storybook", "port": 6006 }
+			],
+			// Zevo writes this checkout's addresses here (ZEVO_URL, ZEVO_URL_API, ...). Gitignored.
+			"envFile": ".devcontainer/zevo.env"
+		},
+		"vscode": {
+			"extensions": [
+				"anthropic.claude-code",
+				"bmewburn.vscode-intelephense-client",
+				"bradlc.vscode-tailwindcss",
+				"dbaeumer.vscode-eslint",
+				"esbenp.prettier-vscode"
+			],
+			"settings": {
+				"terminal.integrated.defaultProfile.linux": "bash",
+				// Dependency trees are tens of thousands of files; watching/searching
+				// them pegs a CPU for nothing.
+				"files.watcherExclude": {
+					"**/node_modules/**": true,
+					"**/vendor/**": true,
+					"**/dist/**": true,
+					"**/storage/app/**": true,
+					"**/storage/framework/**": true,
+					"**/storage/logs/**": true,
+					"**/bootstrap/cache/**": true,
+					"**/e2e/screenshots/**": true,
+					"**/.devcontainer/home/**": true
+				},
+				"search.exclude": {
+					"**/vendor": true,
+					"**/dist": true,
+					"**/storage/app": true,
+					"**/storage/framework": true,
+					"**/bootstrap/cache": true,
+					"**/.devcontainer/home": true
+				}
+			}
+		}
+	},
+
+	"containerEnv": {
+		// Belt and braces with the Dockerfile's xdebug.mode=off.
+		"XDEBUG_MODE": "off",
+		// Shell history kept across rebuilds (Zevo's `shell-history` extra).
+		"HISTFILE": "${containerWorkspaceFolder}/.devcontainer/home/shell_history"
+	},
+
+	// api, web, storybook. Through Zevo they are also https://api.acme.localhost,
+	// https://acme.localhost and https://storybook.acme.localhost.
+	"forwardPorts": [8000, 5173, 6006],
+
+	// npm install (+ client deps), composer install, .env + key, a seeded SQLite
+	// database, Playwright's Chromium. Safe to re-run.
+	"postCreateCommand": "bash .devcontainer/post-create.sh",
+
+	"postStartCommand": {
+		"home": "sh .devcontainer/persist-home.sh",
+		"postgres": "bash .devcontainer/start-postgres.sh"
+	},
+
+	"remoteUser": "vscode"
+}

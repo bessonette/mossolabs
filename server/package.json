@@ -1,0 +1,12 @@
+{
+    "$schema": "https://www.schemastore.org/package.json",
+    "name": "acme-server",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "apigen": "npx openapi-typescript@latest ./api.json -o ../client/src/lib/api-client/schema.d.ts"
+    },
+    "devDependencies": {
+        "concurrently": "^9.0.1"
+    }
+}

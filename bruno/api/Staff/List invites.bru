@@ -1,0 +1,19 @@
+meta {
+  name: List invites
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/staff/invites
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Every invite, newest first, with its `status` (pending / used / expired / revoked).
+}

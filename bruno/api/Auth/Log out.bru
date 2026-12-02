@@ -1,0 +1,29 @@
+meta {
+  name: Log out
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/logout
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: lt 300
+}
+
+script:pre-request {
+  const login = await bru.sendRequest({
+    method: "POST",
+    url: bru.getEnvVar("baseUrl") + "/login",
+    headers: { Accept: "application/json" },
+    data: { email: bru.getEnvVar("email"), password: bru.getEnvVar("password") },
+  });
+  req.setHeader("Authorization", "Bearer " + login.data.access_token);
+}
+
+docs {
+  Revokes the token used for this request.
+}
