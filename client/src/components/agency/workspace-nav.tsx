@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 
 const SECTIONS = [
   { section: 'blocks', to: '/a/$agency/w/$workspace/blocks', label: 'Blocks', managers: false },
+  { section: 'images', to: '/a/$agency/w/$workspace/images', label: 'Images', managers: false },
   { section: 'styles', to: '/a/$agency/w/$workspace/styles', label: 'Styles', managers: false },
   { section: 'settings', to: '/a/$agency/w/$workspace/settings', label: 'Settings', managers: true },
 ] as const
@@ -22,7 +23,7 @@ export interface WorkspaceNavProps {
   className?: string
 }
 
-/** A workspace's sections: Templates (its index), Blocks, Styles, and Settings for managers. */
+/** A workspace's sections: Templates (its index), Blocks, Images, Styles, and Settings for managers. */
 export function WorkspaceNav({ agency, workspace, manager, className }: WorkspaceNavProps) {
   const { pathname } = useLocation()
   const base = `/a/${agency}/w/${workspace}`

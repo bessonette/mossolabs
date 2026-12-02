@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react'
 import { toast } from 'sonner'
 import { CodeEditor, type CodeEditorHandle } from '@/components/builder/code-editor'
@@ -9,17 +9,21 @@ import { EditorUnavailable } from '@/components/builder/editor-unavailable'
 import { EmailPreview } from '@/components/builder/email-preview'
 import { ExportMenu } from '@/components/builder/export-menu'
 import { InsertBlockMenu } from '@/components/builder/insert-block-menu'
+import { InsertImageMenu } from '@/components/builder/insert-image-menu'
 import { IssuesPanel } from '@/components/builder/issues-panel'
 import { TemplateDetails } from '@/components/builder/template-details'
 import { UnsavedChangesDialog } from '@/components/builder/unsaved-changes-dialog'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
+import { useAssets, type Asset } from '@/hooks/useAssets'
 import { useBlocks, type Block } from '@/hooks/useBlocks'
 import { useSaveShortcut, useUnsavedChangesGuard } from '@/hooks/useEditorGuards'
 import { usePreview } from '@/hooks/usePreview'
 import { useStyles, type Style } from '@/hooks/useStyles'
 import { useTemplate, useUpdateTemplate, type Template, type UpdateTemplateBody } from '@/hooks/useTemplates'
+import { useWorkspace, type Workspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
+import { previewAssetUrls } from '@/lib/builder'
 import { errorMessage } from '@/lib/errors'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace_/t/$template')({
@@ -32,6 +36,8 @@ function TemplateEditorPage() {
   const template = useTemplate(agency, workspace, Number(id))
   const blocks = useBlocks(agency, workspace)
   const styles = useStyles(agency, workspace)
+  const assets = useAssets(agency, workspace)
+  const ws = useWorkspace(agency, workspace)
 
   const back = (
     <Link to="/a/$agency/w/$workspace" params={{ agency, workspace }} className="inline-flex items-center gap-1 hover:text-foreground">
@@ -40,8 +46,8 @@ function TemplateEditorPage() {
     </Link>
   )
 
-  const error = template.error ?? blocks.error ?? styles.error
-  if (error || !template.data || !blocks.data || !styles.data) return <EditorUnavailable what="Template" back={back} error={error} />
+  const error = template.error ?? blocks.error ?? styles.error ?? assets.error ?? ws.error
+  if (error || !template.data || !blocks.data || !styles.data || !assets.data || !ws.data) return <EditorUnavailable what="Template" back={back} error={error} />
   return (
     <TemplateEditor
       key={template.data.id}
@@ -50,6 +56,8 @@ function TemplateEditorPage() {
       template={template.data}
       blocks={blocks.data}
       styles={styles.data}
+      assets={assets.data}
+      imageBaseUrl={ws.data.image_base_url}
       back={back}
     />
   )
@@ -82,6 +90,8 @@ function TemplateEditor({
   template,
   blocks,
   styles,
+  assets,
+  imageBaseUrl,
   back,
 }: {
   agency: string
@@ -89,12 +99,15 @@ function TemplateEditor({
   template: Template
   blocks: Block[]
   styles: Style[]
+  assets: Asset[]
+  imageBaseUrl: Workspace['image_base_url']
   back: React.ReactNode
 }) {
   const [draft, setDraft] = useState(() => draftOf(template))
   const [showDetails, setShowDetails] = useState(false)
   const editor = useRef<CodeEditorHandle>(null)
   const update = useUpdateTemplate(agency, workspace, template.id)
+  const navigate = useNavigate()
 
   const changes = changesOf(draft, template)
   const dirty = Object.keys(changes).length > 0
@@ -108,10 +121,14 @@ function TemplateEditor({
   const brand = useMemo(() => styles.find((s) => s.is_base) ?? null, [styles])
   const overlays = useMemo(() => styles.filter((s) => !s.is_base), [styles])
   const overlay = useMemo(() => overlays.find((s) => s.id === draft.style_id) ?? null, [overlays, draft.style_id])
+  // In the editor, images are the clean signed links; the export picks its own URLs.
+  const images = useMemo(() => previewAssetUrls(assets), [assets])
   const source = useMemo(
-    () => ({ mjml: draft.mjml, blocks, brand, overlay, subject: draft.subject, preheader: draft.preheader }),
-    [draft.mjml, draft.subject, draft.preheader, blocks, brand, overlay],
+    () => ({ mjml: draft.mjml, blocks, brand, overlay, subject: draft.subject, preheader: draft.preheader, assets: images }),
+    [draft.mjml, draft.subject, draft.preheader, blocks, brand, overlay, images],
   )
+  const setImageHost = () =>
+    void navigate({ to: '/a/$agency/w/$workspace/images', params: { agency, workspace }, hash: 'image-host' })
   const preview = usePreview(source)
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
   const fieldError = (f: string) => (isApiError(update.error) ? update.error.fieldError(f) : undefined)
@@ -148,7 +165,8 @@ function TemplateEditor({
             actions={
               <>
                 <InsertBlockMenu blocks={blocks} onInsert={(tag) => editor.current?.insert(tag)} />
-                <ExportMenu source={source} name={draft.name} />
+                <InsertImageMenu assets={assets} agency={agency} workspace={workspace} onInsert={(tag) => editor.current?.insert(tag)} />
+                <ExportMenu source={source} name={draft.name} assets={assets} imageBaseUrl={imageBaseUrl} onSetImageHost={setImageHost} />
               </>
             }
           />

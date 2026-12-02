@@ -130,9 +130,31 @@ const handleUnauthorized = (tokenUsed: string | null) => {
  * `T` must come from `@/lib/api-client/types` (generated from the API), never be declared inline.
  */
 export const apiFetch = async <T = unknown>(path: string, options: RequestInit = {}): Promise<T> => {
+  const { response, token } = await send(path, options)
+
+  if (response.status === 204) return undefined as T
+  const body = await readBody(response)
+  if (!response.ok) throw toApiError(response, body, token)
+  return body as T
+}
+
+/**
+ * A file from the API (a zip, an export) as a Blob, with the same token, 401 handling and errors
+ * as apiFetch: `const { blob, filename } = await apiBlob('/…/assets/zip')`. `filename` comes from
+ * Content-Disposition when the browser may read it (CORS exposes it), else null.
+ */
+export const apiBlob = async (path: string, options: RequestInit = {}): Promise<{ blob: Blob; filename: string | null }> => {
+  // Accept stays JSON, so Laravel answers an error as JSON; a success is the file whatever we accept.
+  const { response, token } = await send(path, options)
+  if (!response.ok) throw toApiError(response, await readBody(response), token)
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const filename = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)?.[1] ?? null
+  return { blob: await response.blob(), filename: filename ? decodeURIComponent(filename) : null }
+}
+
+async function send(path: string, options: RequestInit): Promise<{ response: Response; token: string | null }> {
   const token = getAuthToken()
   const isForm = typeof FormData !== 'undefined' && options.body instanceof FormData
-
   const response = await fetch(`${BASE_URL}${path}`, {
     ...options,
     headers: {
@@ -142,27 +164,24 @@ export const apiFetch = async <T = unknown>(path: string, options: RequestInit =
       ...options.headers,
     },
   })
+  return { response, token }
+}
 
-  if (response.status === 204) return undefined as T
-
+async function readBody(response: Response): Promise<unknown> {
   const text = await response.text()
-  let body: unknown = undefined
-  if (text) {
-    try {
-      body = JSON.parse(text)
-    } catch {
-      body = text
-    }
+  if (!text) return undefined
+  try {
+    return JSON.parse(text)
+  } catch {
+    return text
   }
+}
 
-  if (!response.ok) {
-    if (response.status === 401) handleUnauthorized(token)
-    const b = (body ?? {}) as { message?: string; error?: string; errors?: Record<string, string[]> }
-    const message = b.message || b.error || fallbackMessage(response.status)
-    throw new ApiError(response.status, message, body, b.errors ?? {})
-  }
-
-  return body as T
+function toApiError(response: Response, body: unknown, token: string | null): ApiError {
+  if (response.status === 401) handleUnauthorized(token)
+  const b = (body && typeof body === 'object' ? body : {}) as { message?: string; error?: string; errors?: Record<string, string[]> }
+  const message = b.message || b.error || fallbackMessage(response.status)
+  return new ApiError(response.status, message, body, b.errors ?? {})
 }
 
 /** JSON body helper: `apiFetch('/agencies/acme/workspaces', { method: 'POST', ...jsonBody(values) })`. */

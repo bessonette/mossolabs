@@ -30,9 +30,9 @@ export const includeTag = (slug: string) => `<mj-include path="${slug}" />`
 /** A file name from a record's name: "December offer" → "december-offer.html". */
 export const fileName = (name: string, ext: 'mjml' | 'html') => `${slugify(name) || 'email'}.${ext}`
 
-/** Save `content` as a file through a temporary link (no server round trip). */
-export function downloadFile(name: string, content: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([content], { type }))
+/** Save `content` as a file through a temporary link (no server round trip). A Blob keeps its own type. */
+export function downloadFile(name: string, content: string | Blob, type?: string): void {
+  const url = URL.createObjectURL(content instanceof Blob ? content : new Blob([content], { type }))
   const a = document.createElement('a')
   a.href = url
   a.download = name

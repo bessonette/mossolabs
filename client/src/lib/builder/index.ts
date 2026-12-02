@@ -3,3 +3,4 @@
 export * from './files'
 export * from './settings-draft'
 export * from './mjml-schema'
+export * from './assets'

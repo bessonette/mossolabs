@@ -14,13 +14,14 @@ import { VariablesList } from '@/components/builder/variables-list'
 import { Segmented } from '@/components/segmented'
 import { Badge } from '@/components/ui/badge'
 import { NativeSelect } from '@/components/ui/native-select'
+import { useAssets, type Asset } from '@/hooks/useAssets'
 import { useBlocks, type Block } from '@/hooks/useBlocks'
 import { useSaveShortcut, useUnsavedChangesGuard } from '@/hooks/useEditorGuards'
 import { usePreview } from '@/hooks/usePreview'
 import { useStyle, useStyles, useUpdateStyle, type Style, type UpdateStyleBody } from '@/hooks/useStyles'
 import { useTemplate, useTemplates, type TemplateSummary } from '@/hooks/useTemplates'
 import { isApiError } from '@/lib/api'
-import { sameSettings } from '@/lib/builder'
+import { previewAssetUrls, sameSettings } from '@/lib/builder'
 import { errorMessage } from '@/lib/errors'
 import { resolveSettings, STYLE_SAMPLE, toVariables } from '@/lib/mjml'
 
@@ -35,6 +36,7 @@ function StyleEditorPage() {
   const styles = useStyles(agency, workspace)
   const blocks = useBlocks(agency, workspace)
   const templates = useTemplates(agency, workspace)
+  const assets = useAssets(agency, workspace)
 
   const back = (
     <Link to="/a/$agency/w/$workspace/styles" params={{ agency, workspace }} className="inline-flex items-center gap-1 hover:text-foreground">
@@ -43,8 +45,8 @@ function StyleEditorPage() {
     </Link>
   )
 
-  const error = style.error ?? styles.error ?? blocks.error ?? templates.error
-  if (error || !style.data || !styles.data || !blocks.data || !templates.data) {
+  const error = style.error ?? styles.error ?? blocks.error ?? templates.error ?? assets.error
+  if (error || !style.data || !styles.data || !blocks.data || !templates.data || !assets.data) {
     return <EditorUnavailable what="Style" back={back} error={error} />
   }
   return (
@@ -56,6 +58,7 @@ function StyleEditorPage() {
       brand={style.data.is_base ? null : (styles.data.find((s) => s.is_base) ?? null)}
       blocks={blocks.data}
       templates={templates.data}
+      assets={assets.data}
       back={back}
     />
   )
@@ -86,6 +89,7 @@ function StyleEditor({
   brand,
   blocks,
   templates,
+  assets,
   back,
 }: {
   agency: string
@@ -95,6 +99,7 @@ function StyleEditor({
   brand: Style | null
   blocks: Block[]
   templates: TemplateSummary[]
+  assets: Asset[]
   back: React.ReactNode
 }) {
   const [draft, setDraft] = useState<Draft>(() => ({ name: style.name, settings: style.settings, css: style.css ?? '' }))
@@ -121,6 +126,8 @@ function StyleEditor({
   )
 
   const previewTemplate = previewId ? sample.data : undefined
+  // The CSS can use url(asset:…) too: clean signed links in the preview.
+  const images = useMemo(() => previewAssetUrls(assets), [assets])
   const source = useMemo(
     () => ({
       mjml: previewTemplate?.mjml ?? STYLE_SAMPLE,
@@ -129,8 +136,9 @@ function StyleEditor({
       blocks,
       brand: brand ?? own,
       overlay: brand ? own : null,
+      assets: images,
     }),
-    [previewTemplate, blocks, brand, own],
+    [previewTemplate, blocks, brand, own, images],
   )
   const preview = usePreview(source)
   const issues = useMemo(() => preview.issues.map((i) => ({ ...i, line: undefined })), [preview.issues])

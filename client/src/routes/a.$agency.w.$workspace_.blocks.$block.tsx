@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import { BlockDetails } from '@/components/builder/block-details'
@@ -10,14 +10,18 @@ import { EditorUnavailable } from '@/components/builder/editor-unavailable'
 import { EmailPreview } from '@/components/builder/email-preview'
 import { ExportMenu } from '@/components/builder/export-menu'
 import { InsertBlockMenu } from '@/components/builder/insert-block-menu'
+import { InsertImageMenu } from '@/components/builder/insert-image-menu'
 import { IssuesPanel } from '@/components/builder/issues-panel'
 import { UnsavedChangesDialog } from '@/components/builder/unsaved-changes-dialog'
 import { NativeSelect } from '@/components/ui/native-select'
+import { useAssets, type Asset } from '@/hooks/useAssets'
 import { useBlock, useBlocks, useUpdateBlock, type Block, type UpdateBlockBody } from '@/hooks/useBlocks'
 import { useSaveShortcut, useUnsavedChangesGuard } from '@/hooks/useEditorGuards'
 import { usePreview } from '@/hooks/usePreview'
 import { useStyles, type Style } from '@/hooks/useStyles'
+import { useWorkspace, type Workspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
+import { previewAssetUrls } from '@/lib/builder'
 import { errorMessage } from '@/lib/errors'
 import { includedSlugs } from '@/lib/mjml'
 
@@ -31,6 +35,8 @@ function BlockEditorPage() {
   const block = useBlock(agency, workspace, Number(id))
   const blocks = useBlocks(agency, workspace)
   const styles = useStyles(agency, workspace)
+  const assets = useAssets(agency, workspace)
+  const ws = useWorkspace(agency, workspace)
 
   const back = (
     <Link to="/a/$agency/w/$workspace/blocks" params={{ agency, workspace }} className="inline-flex items-center gap-1 hover:text-foreground">
@@ -39,8 +45,8 @@ function BlockEditorPage() {
     </Link>
   )
 
-  const error = block.error ?? blocks.error ?? styles.error
-  if (error || !block.data || !blocks.data || !styles.data) return <EditorUnavailable what="Block" back={back} error={error} />
+  const error = block.error ?? blocks.error ?? styles.error ?? assets.error ?? ws.error
+  if (error || !block.data || !blocks.data || !styles.data || !assets.data || !ws.data) return <EditorUnavailable what="Block" back={back} error={error} />
   return (
     <BlockEditor
       key={block.data.id}
@@ -49,6 +55,8 @@ function BlockEditorPage() {
       block={block.data}
       blocks={blocks.data}
       styles={styles.data}
+      assets={assets.data}
+      imageBaseUrl={ws.data.image_base_url}
       back={back}
     />
   )
@@ -70,6 +78,8 @@ function BlockEditor({
   block,
   blocks,
   styles,
+  assets,
+  imageBaseUrl,
   back,
 }: {
   agency: string
@@ -77,6 +87,8 @@ function BlockEditor({
   block: Block
   blocks: Block[]
   styles: Style[]
+  assets: Asset[]
+  imageBaseUrl: Workspace['image_base_url']
   back: React.ReactNode
 }) {
   const [draft, setDraft] = useState<Draft>(() => ({ name: block.name, description: block.description ?? '', mjml: block.mjml }))
@@ -84,6 +96,7 @@ function BlockEditor({
   const [overlayId, setOverlayId] = useState('')
   const editor = useRef<CodeEditorHandle>(null)
   const update = useUpdateBlock(agency, workspace, block.id)
+  const navigate = useNavigate()
 
   const changes = changesOf(draft, block)
   const dirty = Object.keys(changes).length > 0
@@ -100,7 +113,14 @@ function BlockEditor({
   // The other blocks as saved, this one as it is being edited (so a block it includes that includes it back is caught).
   const withDraft = useMemo(() => blocks.map((b) => (b.id === block.id ? { ...b, mjml: draft.mjml } : b)), [blocks, block.id, draft.mjml])
   const usedBy = useMemo(() => blocks.filter((b) => b.id !== block.id && includedSlugs(b.mjml).includes(block.slug)), [blocks, block])
-  const source = useMemo(() => ({ mjml: draft.mjml, blocks: withDraft, brand, overlay }), [draft.mjml, withDraft, brand, overlay])
+  // In the editor, images are the clean signed links; the export picks its own URLs.
+  const images = useMemo(() => previewAssetUrls(assets), [assets])
+  const source = useMemo(
+    () => ({ mjml: draft.mjml, blocks: withDraft, brand, overlay, assets: images }),
+    [draft.mjml, withDraft, brand, overlay, images],
+  )
+  const setImageHost = () =>
+    void navigate({ to: '/a/$agency/w/$workspace/images', params: { agency, workspace }, hash: 'image-host' })
   const preview = usePreview(source)
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
   const fieldError = (f: string) => (isApiError(update.error) ? update.error.fieldError(f) : undefined)
@@ -121,7 +141,8 @@ function BlockEditor({
             actions={
               <>
                 <InsertBlockMenu blocks={blocks.filter((b) => b.id !== block.id)} onInsert={(tag) => editor.current?.insert(tag)} />
-                <ExportMenu source={source} name={draft.name} />
+                <InsertImageMenu assets={assets} agency={agency} workspace={workspace} onInsert={(tag) => editor.current?.insert(tag)} />
+                <ExportMenu source={source} name={draft.name} assets={assets} imageBaseUrl={imageBaseUrl} onSetImageHost={setImageHost} />
               </>
             }
           />

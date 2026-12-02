@@ -10,7 +10,7 @@ import { isApiError } from '@/lib/api'
 import { canManage } from '@/lib/constants'
 
 // Layout for a workspace's sections (/a/{agency}/w/{workspace}/…): its name as the page's h1, the
-// section tabs (Templates, Blocks, Styles, Settings), then the section. The editors
+// section tabs (Templates, Blocks, Images, Styles, Settings), then the section. The editors
 // (`$workspace_.t.$template` etc.) are outside this layout: they take the whole page.
 export const Route = createFileRoute('/a/$agency/w/$workspace')({
   component: WorkspaceLayout,

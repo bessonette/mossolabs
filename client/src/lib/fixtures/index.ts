@@ -5,6 +5,7 @@ import type {
   Activity,
   Agency,
   ApiToken,
+  Asset,
   Block,
   Invite,
   InvitePreview,
@@ -70,9 +71,9 @@ export const membersFixture: Member[] = [
 ]
 
 export const workspacesFixture: Workspace[] = [
-  { id: 1, name: 'Aurora Coffee', slug: 'aurora-coffee', member_ids: [4], created_at: '2026-10-05T09:00:00.000000Z', updated_at: '2026-10-05T09:00:00.000000Z' },
-  { id: 2, name: 'Fjord Outdoor', slug: 'fjord-outdoor', member_ids: [], created_at: '2026-10-06T09:00:00.000000Z', updated_at: '2026-11-20T09:00:00.000000Z' },
-  { id: 3, name: 'Lumen Bank', slug: 'lumen-bank', member_ids: [4, 5], created_at: '2026-10-07T09:00:00.000000Z', updated_at: '2026-10-07T09:00:00.000000Z' },
+  { id: 1, name: 'Aurora Coffee', slug: 'aurora-coffee', member_ids: [4], image_base_url: null, created_at: '2026-10-05T09:00:00.000000Z', updated_at: '2026-10-05T09:00:00.000000Z' },
+  { id: 2, name: 'Fjord Outdoor', slug: 'fjord-outdoor', member_ids: [], image_base_url: 'https://cdn.fjord-outdoor.example/email', created_at: '2026-10-06T09:00:00.000000Z', updated_at: '2026-11-20T09:00:00.000000Z' },
+  { id: 3, name: 'Lumen Bank', slug: 'lumen-bank', member_ids: [4, 5], image_base_url: null, created_at: '2026-10-07T09:00:00.000000Z', updated_at: '2026-10-07T09:00:00.000000Z' },
 ]
 
 export const workspaceFixture: Workspace = workspacesFixture[0]
@@ -307,6 +308,42 @@ export const templatesFixture: TemplateSummary[] = [
     updated_at: '2026-11-24T16:00:00.000000Z',
   },
 ]
+
+// ---- Workspace images ------------------------------------------------------------------------
+/** A flat placeholder picture as a data URI, so stories show thumbnails with no network. */
+const picture = (w: number, h: number, fill: string, label: string, band = false) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">` +
+      `<rect width="100%" height="100%" fill="${fill}"/>` +
+      `<text x="50%" y="50%" fill="#F3EEE7" font-family="Georgia,serif" font-size="${Math.round(h / 6)}" text-anchor="middle" dominant-baseline="middle">${label}</text>` +
+      (band
+        ? `<rect y="${h - Math.round(h / 12)}" width="100%" height="${Math.round(h / 12)}" fill="#000" opacity=".7"/>` +
+          `<text x="50%" y="${h - Math.round(h / 24)}" fill="#fff" font-family="monospace" font-size="${Math.round(h / 30)}" text-anchor="middle" dominant-baseline="middle">PREVIEW IMAGE - HOSTED BY MOSSO LABS</text>`
+        : '') +
+      '</svg>',
+  )}`
+
+const asset = (id: number, name: string, mime: string, size: number, width: number, height: number, fill: string, label: string): Asset => ({
+  id,
+  name,
+  mime,
+  size,
+  width,
+  height,
+  url: picture(width, height, fill, label),
+  url_expires_at: '2026-11-25T16:00:00.000000Z',
+  public_url: picture(width, height, fill, label, true),
+  created_at: '2026-11-20T09:00:00.000000Z',
+  updated_at: '2026-11-24T16:00:00.000000Z',
+})
+
+/** The Aurora Coffee images, by name (as the API lists them). */
+export const assetsFixture: Asset[] = [
+  asset(2, 'beans-close-up.png', 'image/png', 1_482_113, 1600, 1600, '#2B211B', 'Beans'),
+  asset(1, 'hero.jpg', 'image/jpeg', 22_630, 1200, 600, '#7B3F1D', 'Aurora Coffee'),
+  asset(3, 'logo.gif', 'image/gif', 4_210, 240, 80, '#C8873A', 'Logo'),
+]
+export const assetFixture: Asset = assetsFixture[1]
 
 /** Builder entries in an agency's log: they record the workspace's id in `properties`. */
 export const builderActivitiesFixture: Activity[] = [

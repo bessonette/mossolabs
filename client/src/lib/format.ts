@@ -54,3 +54,15 @@ export function fmtRelative(v: string | number | Date | null | undefined, now: D
   if (abs < 14 * 86400) return rtf.format(Math.round(secs / 86400), 'day')
   return fmtDate(d)
 }
+
+/**
+ * A file size: "512 bytes", "22 KB", "1.4 MB", "12.4 MB". Binary units (1 MB = 1,048,576 bytes), as
+ * the API's limits are, so "2 MB" here is the 2 MB the server allows.
+ */
+export function fmtBytes(val: number | null | undefined): string {
+  if (val === null || val === undefined || !Number.isFinite(val)) return EMPTY
+  const a = Math.abs(val)
+  if (a < 1024) return `${fmtNum(val)} ${a === 1 ? 'byte' : 'bytes'}`
+  if (a < 1024 * 1024) return `${fmtNum(val / 1024)} KB`
+  return `${fmtNum(val / (1024 * 1024), { decimals: 1 })} MB`
+}

@@ -60,3 +60,15 @@ export const toOptions = <T extends string>(values: readonly T[], labels: Record
 
 /** Fallback label for a value no map knows: "in_progress" → "In progress". */
 export const humanize = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase())
+
+// ---- Workspace images -------------------------------------------------------------------
+// Must match config/builder.php (asset_max_kb, asset_quota_mb) and StoreAssetRequest.
+/** The image types an upload accepts (by content on the server; by the file's type here). */
+export const ASSET_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] as const
+export const ASSET_TYPE_LABEL = 'JPEG, PNG, GIF or WebP'
+/** Largest image, in bytes (2 MB). */
+export const ASSET_MAX_BYTES = 2 * 1024 * 1024
+/** Largest side of an image, in pixels. */
+export const ASSET_MAX_SIDE = 4000
+/** What a workspace's images may add up to, in bytes (50 MB). */
+export const ASSET_QUOTA_BYTES = 50 * 1024 * 1024
