@@ -49,11 +49,9 @@ class AuthController extends Controller
         }
 
         // Drop this user's expired tokens so a login per page-load doesn't pile them up.
-        if ($minutes = config('sanctum.expiration')) {
-            $user->tokens()->where('created_at', '<', now()->subMinutes($minutes))->delete();
-        }
+        $user->tokens()->where('expires_at', '<', now())->delete();
 
-        return new AuthTokenResource($user, $user->createToken('auth_token')->plainTextToken);
+        return new AuthTokenResource($user, $user->issueSessionToken());
     }
 
     /**
@@ -117,7 +115,7 @@ class AuthController extends Controller
         // Reload so the response carries every column (defaults included), like login.
         $user->refresh();
 
-        return (new AuthTokenResource($user, $user->createToken('auth_token')->plainTextToken))
+        return (new AuthTokenResource($user, $user->issueSessionToken()))
             ->response()
             ->setStatusCode(201);
     }

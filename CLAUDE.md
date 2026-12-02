@@ -130,8 +130,29 @@ navigates away).
 ## Server conventions
 
 - **Auth:** Sanctum bearer tokens (the SPA is on another origin, so no cookies). `POST /login` →
-  `{access_token, token_type, user}`; the client stores the token in localStorage `auth_token`. Tokens expire after
-  `SANCTUM_EXPIRATION_MINUTES` (30 days); `sanctum:prune-expired` runs daily.
+  `{access_token, token_type, user}`; the client stores the token in localStorage `auth_token`. Every token carries
+  its own `expires_at` (`sanctum.expiration` is null): a login token (`User::issueSessionToken()`, ability `*`)
+  lasts `SANCTUM_EXPIRATION_MINUTES` (30 days); `sanctum:prune-expired` runs daily.
+- **API tokens** (`/user/tokens`, `ApiTokenController`) are for agents: abilities `mcp` + `agency:{id}`
+  (`McpContext::abilitiesFor`), 30/90/365 days, secret shown once. The `app-token` middleware on every
+  authenticated API group refuses them (403), so add it to any new `auth:sanctum` group; the `mcp-token`
+  middleware on `/mcp` refuses everything else.
+- **MCP server** (`laravel/mcp`; `routes/ai.php` → `POST /mcp`, `App\Mcp\Servers\MossoServer`, tools in
+  `App\Mcp\Tools`). Rules for a tool:
+  - Extend `BuilderTool` and get the agency, workspace and overlay from `McpContext`, never from a model lookup
+    by id: the agency comes from the token, the workspace through that agency and `WorkspacePolicy::build`.
+    A workspace the user cannot open is the same error as one that does not exist.
+  - Return data from `respond()`; say in the description what the tool does and when. Mark read-only tools
+    `#[IsReadOnly]`. Writes save even when the render reports problems, and return them (`ok`, `issues`,
+    `warnings`) so the agent can fix and save again.
+  - The agent can read brand, blocks and templates and write blocks and templates. It cannot change styles,
+    members or the agency; widen that deliberately, with a boundary test in `tests/Feature/Mcp`.
+  - Test with `MossoServer::actingAs($user->withAccessToken($token))->tool(...)` (see `McpServerTest`).
+- **Server render:** `App\Services\EmailRenderer` pipes JSON to `node resources/render/render.cjs`, a committed
+  bundle of `client/src/lib/mjml` + `mjml-browser`, built by `npm run build:render` in `client/` (CI fails when it
+  is stale). So the server renders exactly what the editor previews. One process per render (~300 ms), no file or
+  network access from MJML. PHP still never parses or evaluates MJML itself. Needs `node` at runtime
+  (`NODE_BINARY`).
 - **CORS** is locked to `CORS_ALLOWED_ORIGINS` (defaults: `FRONTEND_URL`, the local Vite origins, the Zevo hostname).
   Never `*`.
 - **Tenancy:** an `Agency` is the tenant (and, later, the billable account). Users belong to it through a
@@ -148,8 +169,9 @@ navigates away).
 - **Email builder:** a workspace owns `Template`s, `Block`s and `Style`s (`BelongsToWorkspace` trait; routes
   `agencies/{agency}/workspaces/{workspace}/{templates|blocks|styles}/{id}`, all authorized with
   `Gate::authorize('build', $workspace)`: whoever can open a workspace builds in it).
-  - The server **stores MJML and never compiles, evaluates or interpolates it.** No Blade, no `eval`, no template
-    engine over user content, ever. Assembly and compiling happen in `client/src/lib/mjml` (see Client conventions).
+  - **PHP stores MJML and never parses, evaluates or interpolates it.** No Blade, no `eval`, no template engine
+    over user content, ever. Assembly and compiling are `client/src/lib/mjml` (see Client conventions); the server
+    renders only by running that same code in Node (`EmailRenderer`, below).
   - A `Block` is included by its `slug` (`<mj-include path="footer" />`); the slug is unique per workspace and
     fixed (`prohibited` on update).
   - A `Style` is `settings` (JSON, set keys only: `Style::compact`) + `css`. Each workspace has exactly one base
@@ -348,10 +370,10 @@ makes a good email quicker to build. MJML stays the source of truth.
   workspace. Billing actions (comping an account) will live there.
 - **Styling model:** one brand style per workspace (settings that generate the defaults, plus CSS) and optional
   overlays for a series (a holiday design). An overlay holds only what it changes.
-- **Planned, not built:** block parameters; merge-tag preview data; template version history; a server-side
-  render (Node running `lib/mjml`) for test sends and thumbnails; an **MCP server** (with the first-party `laravel/mcp` package) so a developer's agent can
-  read a workspace's brand, blocks and templates and create emails from existing creative (Figma, Sketch), which
-  needs that server render to give the agent validation errors, and per-user API tokens scoped to an agency;
+- **Planned, not built:** block parameters; merge-tag preview data; template version history; test
+  sends and thumbnails (the server render is there for them); image hosting (an agent building from Figma or
+  Sketch creative has nowhere to put the images yet: emails need absolute https URLs); OAuth for the MCP server
+  (Passport), so an agent connects without a pasted token; MCP tools for styles;
   Stripe billing on the agency (Cashier); staff comping. `legacy-platform/` (gitignored) is the previous prototype: take
   ideas from it, not code. It evaluates user MJML as Blade (remote code execution) and never enforces tenancy.
 

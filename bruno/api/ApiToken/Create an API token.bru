@@ -1,0 +1,28 @@
+meta {
+  name: Create an API token
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/user/tokens
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "",
+    "agency": "",
+    "expires_in_days": "30"
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  For one agency you belong to. `expires_in_days` is 30, 90 (default) or 365. The
+  `token` in the answer is shown this once: copy it into the agent's MCP configuration.
+}

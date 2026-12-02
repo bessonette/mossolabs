@@ -1,0 +1,23 @@
+meta {
+  name: Revoke an API token
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/user/tokens/:token
+  body: none
+  auth: inherit
+}
+
+params:path {
+  token: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  204. It stops working at once. Someone else's token, or a login token: 404.
+}

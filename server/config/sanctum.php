@@ -50,7 +50,11 @@ return [
     |
     */
 
-    'expiration' => env('SANCTUM_EXPIRATION_MINUTES', 60 * 24 * 30),
+    // No global lifetime: every token carries its own `expires_at`. A login token lasts
+    // `session_minutes` (User::issueSessionToken); an API token as long as it was made for.
+    'expiration' => null,
+
+    'session_minutes' => (int) env('SANCTUM_EXPIRATION_MINUTES', 60 * 24 * 30),
 
     /*
     |--------------------------------------------------------------------------

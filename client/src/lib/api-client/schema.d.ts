@@ -162,6 +162,51 @@ export interface paths {
         patch: operations["agencyMember.update"];
         trace?: never;
     };
+    "/user/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List API tokens
+         * @description Newest first. Never includes the secret.
+         */
+        get: operations["apiToken.index"];
+        put?: never;
+        /**
+         * Create an API token
+         * @description For one agency you belong to. `expires_in_days` is 30, 90 (default) or 365. The
+         *     `token` in the answer is shown this once: copy it into the agent's MCP configuration.
+         */
+        post: operations["apiToken.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/tokens/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke an API token
+         * @description 204. It stops working at once. Someone else's token, or a login token: 404.
+         */
+        delete: operations["apiToken.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/login": {
         parameters: {
             query?: never;
@@ -774,6 +819,19 @@ export interface components {
          * @enum {string}
          */
         AgencyRole: "owner" | "admin" | "member";
+        /** ApiTokenResource */
+        ApiTokenResource: {
+            id: number;
+            name: string;
+            agency: {
+                name: string;
+                slug: string;
+            } | null;
+            token: string | null;
+            last_used_at: string | null;
+            expires_at: string | null;
+            created_at: string;
+        };
         /** AuthTokenResource */
         AuthTokenResource: {
             access_token: string;
@@ -934,6 +992,17 @@ export interface components {
             role: "admin" | "member";
             max_uses?: number | null;
             expires_in_days?: number | null;
+        };
+        /**
+         * StoreApiTokenRequest
+         * @description POST /user/tokens.
+         */
+        StoreApiTokenRequest: {
+            name: string;
+            /** @description The slug of an agency you belong to: the token works there and nowhere else. */
+            agency: string;
+            /** @enum {integer|null} */
+            expires_in_days?: "30" | "90" | "365" | null;
         };
         /**
          * StoreBlockRequest
@@ -1563,6 +1632,75 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "apiToken.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ApiTokenResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTokenResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "apiToken.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreApiTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description `ApiTokenResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTokenResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "apiToken.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "auth.login": {

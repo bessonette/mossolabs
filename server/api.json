@@ -478,6 +478,101 @@
                 }
             }
         },
+        "/user/tokens": {
+            "get": {
+                "operationId": "apiToken.index",
+                "description": "Newest first. Never includes the secret.",
+                "summary": "List API tokens",
+                "tags": [
+                    "ApiToken"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ApiTokenResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ApiTokenResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "apiToken.store",
+                "description": "For one agency you belong to. `expires_in_days` is 30, 90 (default) or 365. The\n`token` in the answer is shown this once: copy it into the agent's MCP configuration.",
+                "summary": "Create an API token",
+                "tags": [
+                    "ApiToken"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreApiTokenRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`ApiTokenResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiTokenResource"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/user/tokens/{token}": {
+            "delete": {
+                "operationId": "apiToken.destroy",
+                "description": "204. It stops working at once. Someone else's token, or a login token: 404.",
+                "summary": "Revoke an API token",
+                "tags": [
+                    "ApiToken"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/login": {
             "post": {
                 "operationId": "auth.login",
@@ -2589,6 +2684,66 @@
                 ],
                 "title": "AgencyRole"
             },
+            "ApiTokenResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "agency": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "slug": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "slug"
+                        ]
+                    },
+                    "token": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "last_used_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "agency",
+                    "token",
+                    "last_used_at",
+                    "expires_at",
+                    "created_at"
+                ],
+                "title": "ApiTokenResource"
+            },
             "AuthTokenResource": {
                 "type": "object",
                 "properties": {
@@ -3111,6 +3266,37 @@
                     "role"
                 ],
                 "title": "StoreAgencyInviteRequest"
+            },
+            "StoreApiTokenRequest": {
+                "type": "object",
+                "description": "POST /user/tokens.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "agency": {
+                        "type": "string",
+                        "description": "The slug of an agency you belong to: the token works there and nowhere else."
+                    },
+                    "expires_in_days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "enum": [
+                            "30",
+                            "90",
+                            "365",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "name",
+                    "agency"
+                ],
+                "title": "StoreApiTokenRequest"
             },
             "StoreBlockRequest": {
                 "type": "object",

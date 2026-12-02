@@ -37,6 +37,7 @@ export type Block = Schemas['BlockResource']
 export type Style = Schemas['StyleResource']
 export type StyleSettings = Style['settings']
 export type Invite = Schemas['InviteResource']
+export type ApiToken = Schemas['ApiTokenResource']
 export type InvitePreview = Schemas['InvitePreviewResource']
 export type StaffOverview = Schemas['StaffOverviewResource']
 export type StaffUser = Schemas['StaffUserResource']
@@ -64,6 +65,9 @@ export type UpdateBlockBody = Schemas['UpdateBlockRequest']
 type OptionalSettings<T extends { settings: unknown }> = Omit<T, 'settings'> & { settings?: T['settings'] }
 export type StoreStyleBody = OptionalSettings<Schemas['StoreStyleRequest']>
 export type UpdateStyleBody = OptionalSettings<Schemas['UpdateStyleRequest']>
+// Scramble types Rule::in([30, 90, 365]) as the strings "30" | "90" | "365"; the rule is `integer`.
+// Verified against StoreApiTokenRequest.php.
+export type StoreApiTokenBody = Omit<Schemas['StoreApiTokenRequest'], 'expires_in_days'> & { expires_in_days?: 30 | 90 | 365 | null }
 export type StoreAgencyInviteBody = Schemas['StoreAgencyInviteRequest']
 export type StoreInviteBody = Schemas['StoreInviteRequest']
 export type UpdateStaffUserBody = Schemas['UpdateStaffUserRequest']

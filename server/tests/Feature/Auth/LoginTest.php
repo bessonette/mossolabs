@@ -58,7 +58,7 @@ class LoginTest extends TestCase
     {
         $user = User::factory()->create();
         $old = $user->createToken('auth_token')->accessToken;
-        $old->forceFill(['created_at' => now()->subMinutes(config('sanctum.expiration') + 1)])->save();
+        $old->forceFill(['expires_at' => now()->subMinute()])->save();
 
         $this->postJson('/api/login', ['email' => $user->email, 'password' => UserFactory::PASSWORD])->assertOk();
 

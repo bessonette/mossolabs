@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AgencyController;
 use App\Http\Controllers\Api\AgencyInviteController;
 use App\Http\Controllers\Api\AgencyMemberController;
+use App\Http\Controllers\Api\ApiTokenController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\InviteController;
@@ -27,12 +28,18 @@ Route::middleware('throttle:auth')->group(function () {
 // Invite preview for the sign-up page — public, the token is the credential.
 Route::get('/invites/{invite:token}', [InviteController::class, 'show'])->middleware('throttle:60,1');
 
-Route::middleware('auth:sanctum')->group(function () {
+// `app-token`: an API token made for an agent works on the MCP server only (routes/ai.php).
+Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::get('/user', [UserController::class, 'show']);
     Route::put('/user', [UserController::class, 'update']);
     Route::put('/user/password', [UserController::class, 'updatePassword']);
+
+    // API tokens for agents (the MCP server). The plain token is shown once, on creation.
+    Route::get('/user/tokens', [ApiTokenController::class, 'index']);
+    Route::post('/user/tokens', [ApiTokenController::class, 'store']);
+    Route::delete('/user/tokens/{token}', [ApiTokenController::class, 'destroy']);
 
     // An existing user uses an invite (signing up with one is POST /register).
     Route::post('/invites/{invite:token}/accept', [InviteController::class, 'accept'])->middleware('throttle:auth');
@@ -78,7 +85,7 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 // Staff back office (global users.is_staff; EnsureStaff → 403 "Staff only.").
-Route::prefix('staff')->middleware(['auth:sanctum', 'staff'])->group(function () {
+Route::prefix('staff')->middleware(['auth:sanctum', 'app-token', 'staff'])->group(function () {
     Route::get('overview', [StaffController::class, 'overview']);
     Route::get('users', [StaffController::class, 'users']);
     Route::patch('users/{user}', [StaffController::class, 'updateUser']);

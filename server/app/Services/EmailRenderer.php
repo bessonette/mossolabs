@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Style;
+use App\Models\Workspace;
+use Illuminate\Process\Exceptions\ProcessTimedOutException;
+use Illuminate\Support\Facades\Process;
+
+/**
+ * Renders MJML on the server the way the editor does in the browser: the same assembly
+ * code (client/src/lib/mjml: blocks, brand style, overlay, variables) and the same MJML
+ * compiler, bundled into resources/render/render.cjs and run with Node, one short-lived
+ * process per render. PHP never parses, evaluates or interpolates the MJML itself.
+ *
+ * The process gets the source and the workspace's blocks and styles on stdin and answers
+ * on stdout. It reads no files and opens no connections, whatever the MJML says.
+ */
+class EmailRenderer
+{
+    public function render(Workspace $workspace, string $mjml, ?Style $overlay = null, ?string $subject = null, ?string $preheader = null): RenderResult
+    {
+        $out = $this->run([
+            'op' => 'render',
+            'mjml' => $mjml,
+            'blocks' => $workspace->blocks()->get(['slug', 'mjml'])->map->only(['slug', 'mjml'])->all(),
+            'subject' => $subject,
+            'preheader' => $preheader,
+            ...$this->styles($workspace, $overlay),
+        ]);
+
+        return new RenderResult($out['html'] ?? '', $out['warnings'] ?? [], $out['issues'] ?? []);
+    }
+
+    /**
+     * The variables (`var(--name)`) and mj-class names an email in this workspace can use,
+     * with the values they resolve to under the brand style and, if given, an overlay.
+     *
+     * @return array{variables: array<string, string>, classes: list<string>}
+     */
+    public function describe(Workspace $workspace, ?Style $overlay = null): array
+    {
+        $out = $this->run(['op' => 'describe', ...$this->styles($workspace, $overlay)]);
+
+        return ['variables' => $out['variables'] ?? [], 'classes' => $out['classes'] ?? []];
+    }
+
+    /**
+     * @return array{brand: array<string, mixed>, overlay: array<string, mixed>|null}
+     */
+    private function styles(Workspace $workspace, ?Style $overlay): array
+    {
+        $sheet = fn (Style $style) => ['settings' => (object) $style->settings, 'css' => $style->css ?? ''];
+
+        return ['brand' => $sheet($workspace->brand()), 'overlay' => $overlay ? $sheet($overlay) : null];
+    }
+
+    /**
+     * @param  array<string, mixed>  $request
+     * @return array<string, mixed>
+     */
+    private function run(array $request): array
+    {
+        try {
+            $result = Process::timeout(config('builder.render_timeout'))
+                ->input(json_encode($request, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE))
+                ->run([config('builder.node'), '--max-old-space-size=256', resource_path('render/render.cjs')]);
+        } catch (ProcessTimedOutException) {
+            throw new RenderFailed('The render took too long.');
+        }
+
+        $out = json_decode($result->output(), true);
+
+        if (! is_array($out) || isset($out['error']) || $result->failed()) {
+            throw new RenderFailed('The email could not be rendered: '.($out['error'] ?? trim($result->errorOutput()) ?: 'the render process did not answer.'));
+        }
+
+        return $out;
+    }
+}

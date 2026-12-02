@@ -75,4 +75,10 @@ class User extends Authenticatable
             ->logOnlyDirty()
             ->dontLogEmptyChanges();
     }
+
+    /** The token the SPA holds after login or sign-up: every ability, `session_minutes` long. */
+    public function issueSessionToken(): string
+    {
+        return $this->createToken('auth_token', ['*'], now()->addMinutes(config('sanctum.session_minutes')))->plainTextToken;
+    }
 }

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureAppToken;
+use App\Http\Middleware\EnsureMcpToken;
 use App\Http\Middleware\EnsureStaff;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -26,14 +28,18 @@ return Application::configure(basePath: dirname(__DIR__))
             $middleware->trustProxies(at: ['127.0.0.1', '::1']);
         }
 
-        // `staff` = global users.is_staff (routes/api.php `staff/*`).
+        // `staff` = global users.is_staff (routes/api.php `staff/*`). `app-token` keeps an
+        // API token (made for an agent) out of the app's own API; `mcp-token` is the reverse
+        // check on the MCP server (routes/ai.php).
         $middleware->alias([
             'staff' => EnsureStaff::class,
+            'app-token' => EnsureAppToken::class,
+            'mcp-token' => EnsureMcpToken::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A JSON API: errors under /api are always JSON, whatever the Accept header says.
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*', 'mcp') || $request->expectsJson(),
         );
     })->create();

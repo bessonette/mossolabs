@@ -24,6 +24,11 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
+      - run: npm test
+      # The server renders with a bundle of src/lib/mjml (server/resources/render/render.cjs).
+      # It is committed, so a change to the library must come with a rebuilt bundle.
+      - name: Render bundle is up to date
+        run: npm run build:render && git diff --exit-code -- ../server/resources/render
       # `vite build && tsc -b`. Any URL works for a CI build; client/deploy/build.sh is what
       # validates VITE_API_URL for a real deploy.
       - run: npm run build
