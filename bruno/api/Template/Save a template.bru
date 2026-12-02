@@ -1,0 +1,38 @@
+meta {
+  name: Save a template
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/templates/:template
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The template ID')
+  template: 
+}
+
+body:json {
+  {
+    "name": "",
+    "subject": "",
+    "preheader": "",
+    "mjml": "",
+    "style_id": ""
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Send only what changes. `style_id: null` takes the overlay off.
+}

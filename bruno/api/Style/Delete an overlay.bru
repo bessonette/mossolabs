@@ -1,0 +1,29 @@
+meta {
+  name: Delete an overlay
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/styles/:style
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The style ID')
+  style: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  204. Templates wearing it go back to the brand style alone. The brand style itself
+  cannot be deleted (422).
+}

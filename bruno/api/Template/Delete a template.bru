@@ -1,0 +1,28 @@
+meta {
+  name: Delete a template
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/templates/:template
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The template ID')
+  template: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  204.
+}

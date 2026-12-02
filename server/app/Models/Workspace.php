@@ -9,14 +9,15 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
 /**
- * A client workspace inside an agency: one per client (or per internal team). Templates
- * and blocks will belong to it. Owners and admins of the agency see every workspace; a
+ * A client workspace inside an agency: one per client (or per internal team). It owns the
+ * email builder's templates, blocks and styles. Owners and admins of the agency see every workspace; a
  * `member` sees the ones they are assigned to (`user_workspace`).
  *
  * Bound in routes by `slug`, scoped to the agency: /agencies/{agency}/workspaces/{workspace}.
@@ -66,6 +67,31 @@ class Workspace extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class);
+    }
+
+    /** @return HasMany<Template, $this> */
+    public function templates(): HasMany
+    {
+        return $this->hasMany(Template::class);
+    }
+
+    /** @return HasMany<Block, $this> */
+    public function blocks(): HasMany
+    {
+        return $this->hasMany(Block::class);
+    }
+
+    /** The brand style and the overlays. @return HasMany<Style, $this> */
+    public function styles(): HasMany
+    {
+        return $this->hasMany(Style::class);
+    }
+
+    /** The workspace's one base style, made the first time it is asked for. */
+    public function brand(): Style
+    {
+        return $this->styles()->where('is_base', true)->first()
+            ?? tap($this->styles()->make(['name' => 'Brand'])->forceFill(['is_base' => true]))->save();
     }
 
     /**

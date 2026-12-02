@@ -1,0 +1,29 @@
+meta {
+  name: Delete a block
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/blocks/:block
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The block ID')
+  block: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  204. Templates that include it keep the include; it resolves to nothing until a block
+  with that slug exists again.
+}

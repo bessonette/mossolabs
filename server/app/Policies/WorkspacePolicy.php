@@ -28,6 +28,15 @@ class WorkspacePolicy
         return $allowed ? Response::allow() : Response::denyAsNotFound();
     }
 
+    /**
+     * Work in the workspace: its templates, blocks and styles. Everyone who can open a
+     * workspace builds in it, so this is `view` under the name the builder asks for.
+     */
+    public function build(User $user, Workspace $workspace): Response
+    {
+        return $this->view($user, $workspace);
+    }
+
     public function create(User $user, Agency $agency): Response
     {
         return $this->managers($user, $agency);

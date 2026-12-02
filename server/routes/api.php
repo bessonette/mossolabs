@@ -4,8 +4,11 @@ use App\Http\Controllers\Api\AgencyController;
 use App\Http\Controllers\Api\AgencyInviteController;
 use App\Http\Controllers\Api\AgencyMemberController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\InviteController;
 use App\Http\Controllers\Api\StaffController;
+use App\Http\Controllers\Api\StyleController;
+use App\Http\Controllers\Api\TemplateController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -59,6 +62,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('workspaces/{workspace}', [WorkspaceController::class, 'update']);
         Route::delete('workspaces/{workspace}', [WorkspaceController::class, 'destroy']);
         Route::put('workspaces/{workspace}/members', [WorkspaceController::class, 'syncMembers']);
+
+        // The email builder: everything a workspace owns, bound through it (by id).
+        Route::prefix('workspaces/{workspace}')->group(function () {
+            foreach (['templates' => TemplateController::class, 'blocks' => BlockController::class, 'styles' => StyleController::class] as $name => $controller) {
+                $key = '{'.rtrim($name, 's').'}';
+                Route::get($name, [$controller, 'index']);
+                Route::post($name, [$controller, 'store']);
+                Route::get("$name/$key", [$controller, 'show']);
+                Route::patch("$name/$key", [$controller, 'update']);
+                Route::delete("$name/$key", [$controller, 'destroy']);
+            }
+        });
     });
 });
 

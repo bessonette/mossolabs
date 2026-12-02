@@ -1,0 +1,37 @@
+meta {
+  name: Save a block
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/blocks/:block
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The block ID')
+  block: 
+}
+
+body:json {
+  {
+    "name": "",
+    "slug": "",
+    "description": "",
+    "mjml": ""
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Send only what changes. The slug cannot change.
+}

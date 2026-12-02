@@ -1,0 +1,36 @@
+meta {
+  name: Create a template
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/templates
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "name": "",
+    "subject": "",
+    "preheader": "",
+    "mjml": "",
+    "style_id": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  `mjml` is stored as written. `style_id` is an overlay of this workspace, or null.
+}

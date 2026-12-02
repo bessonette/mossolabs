@@ -278,6 +278,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List blocks
+         * @description By name, with their MJML.
+         */
+        get: operations["block.index"];
+        put?: never;
+        /**
+         * Create a block
+         * @description `slug` is what includes refer to: lowercase letters, digits, `-` and `_`, unique in
+         *     the workspace, fixed once created. Left out, it is derived from the name.
+         */
+        post: operations["block.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/blocks/{block}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show a block */
+        get: operations["block.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a block
+         * @description 204. Templates that include it keep the include; it resolves to nothing until a block
+         *     with that slug exists again.
+         */
+        delete: operations["block.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Save a block
+         * @description Send only what changes. The slug cannot change.
+         */
+        patch: operations["block.update"];
+        trace?: never;
+    };
     "/invites/{invite}": {
         parameters: {
             query?: never;
@@ -452,6 +503,105 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/styles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List styles
+         * @description The brand style first (`is_base`), then the overlays by name.
+         */
+        get: operations["style.index"];
+        put?: never;
+        /**
+         * Create an overlay
+         * @description Set only what differs from the brand style; everything else is inherited.
+         */
+        post: operations["style.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/styles/{style}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show a style */
+        get: operations["style.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an overlay
+         * @description 204. Templates wearing it go back to the brand style alone. The brand style itself
+         *     cannot be deleted (422).
+         */
+        delete: operations["style.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Save a style
+         * @description Send only what changes; `settings`, when sent, replaces the whole object.
+         */
+        patch: operations["style.update"];
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List templates
+         * @description Most recently edited first, without their MJML.
+         */
+        get: operations["template.index"];
+        put?: never;
+        /**
+         * Create a template
+         * @description `mjml` is stored as written. `style_id` is an overlay of this workspace, or null.
+         */
+        post: operations["template.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/templates/{template}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show a template */
+        get: operations["template.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a template
+         * @description 204.
+         */
+        delete: operations["template.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Save a template
+         * @description Send only what changes. `style_id: null` takes the overlay off.
+         */
+        patch: operations["template.update"];
         trace?: never;
     };
     "/user": {
@@ -631,6 +781,16 @@ export interface components {
             token_type: "Bearer";
             user: components["schemas"]["UserResource"];
         };
+        /** BlockResource */
+        BlockResource: {
+            id: number;
+            name: string;
+            slug: string;
+            description: string | null;
+            mjml: string;
+            created_at: string;
+            updated_at: string;
+        };
         /**
          * ForgotPasswordRequest
          * @description POST /forgot-password. Only a malformed email is an error (see AuthController).
@@ -776,6 +936,16 @@ export interface components {
             expires_in_days?: number | null;
         };
         /**
+         * StoreBlockRequest
+         * @description POST …/workspaces/{workspace}/blocks.
+         */
+        StoreBlockRequest: {
+            name: string;
+            slug?: string;
+            description?: string | null;
+            mjml?: string | null;
+        };
+        /**
          * StoreInviteRequest
          * @description POST /staff/invites: an invite to sign up and found a new agency.
          */
@@ -789,11 +959,115 @@ export interface components {
             expires_in_days?: number | null;
         };
         /**
+         * StoreStyleRequest
+         * @description POST …/workspaces/{workspace}/styles: a new overlay.
+         */
+        StoreStyleRequest: {
+            name: string;
+            css?: string | null;
+            settings: {
+                colors?: {
+                    background?: string | null;
+                    surface?: string | null;
+                    text?: string | null;
+                    muted?: string | null;
+                    primary?: string | null;
+                    on_primary?: string | null;
+                    link?: string | null;
+                };
+                fonts?: {
+                    body?: string | null;
+                    heading?: string | null;
+                    web?: {
+                        name: string;
+                        /** Format: uri */
+                        url: string;
+                    }[];
+                };
+                type?: {
+                    base_size?: number | null;
+                    line_height?: number | null;
+                    h1?: number | null;
+                    h2?: number | null;
+                    h3?: number | null;
+                };
+                button?: {
+                    radius?: number | null;
+                };
+                layout?: {
+                    width?: number | null;
+                    gutter?: number | null;
+                };
+                custom?: {
+                    name: string;
+                    value: string;
+                }[];
+            };
+        };
+        /**
+         * StoreTemplateRequest
+         * @description POST …/workspaces/{workspace}/templates.
+         */
+        StoreTemplateRequest: {
+            name: string;
+            subject?: string | null;
+            preheader?: string | null;
+            mjml?: string | null;
+            /** @description An overlay of THIS workspace (never the brand style, which always applies). */
+            style_id?: number | null;
+        };
+        /**
          * StoreWorkspaceRequest
          * @description POST /agencies/{agency}/workspaces.
          */
         StoreWorkspaceRequest: {
             name: string;
+        };
+        /** StyleResource */
+        StyleResource: {
+            id: number;
+            name: string;
+            is_base: boolean;
+            settings: {
+                colors?: {
+                    background?: string;
+                    surface?: string;
+                    text?: string;
+                    muted?: string;
+                    primary?: string;
+                    on_primary?: string;
+                    link?: string;
+                };
+                fonts?: {
+                    body?: string;
+                    heading?: string;
+                    web?: {
+                        name: string;
+                        url: string;
+                    }[];
+                };
+                type?: {
+                    base_size?: number;
+                    line_height?: number;
+                    h1?: number;
+                    h2?: number;
+                    h3?: number;
+                };
+                button?: {
+                    radius?: number;
+                };
+                layout?: {
+                    width?: number;
+                    gutter?: number;
+                };
+                custom?: {
+                    name: string;
+                    value: string;
+                }[];
+            };
+            css: string;
+            created_at: string;
+            updated_at: string;
         };
         /**
          * SyncWorkspaceMembersRequest
@@ -802,12 +1076,43 @@ export interface components {
         SyncWorkspaceMembersRequest: {
             user_ids: number[];
         };
+        /** TemplateResource */
+        TemplateResource: {
+            id: number;
+            name: string;
+            subject: string | null;
+            preheader: string | null;
+            style_id: number | null;
+            mjml: string;
+            created_at: string;
+            updated_at: string;
+        };
+        /** TemplateSummaryResource */
+        TemplateSummaryResource: {
+            id: number;
+            name: string;
+            subject: string | null;
+            preheader: string | null;
+            style_id: number | null;
+            created_at: string;
+            updated_at: string;
+        };
         /**
          * UpdateAgencyRequest
          * @description PATCH /agencies/{agency}. The slug never changes.
          */
         UpdateAgencyRequest: {
             name: string;
+        };
+        /**
+         * UpdateBlockRequest
+         * @description PATCH …/blocks/{block}. Send only what changes; the slug is fixed.
+         */
+        UpdateBlockRequest: {
+            name?: string;
+            slug?: string;
+            description?: string | null;
+            mjml?: string | null;
         };
         /**
          * UpdateMemberRequest
@@ -841,6 +1146,64 @@ export interface components {
          */
         UpdateStaffUserRequest: {
             is_staff: boolean;
+        };
+        /**
+         * UpdateStyleRequest
+         * @description PATCH …/styles/{style}. `settings`, when sent, replaces the whole object.
+         */
+        UpdateStyleRequest: {
+            name?: string;
+            css?: string | null;
+            settings: {
+                colors?: {
+                    background?: string | null;
+                    surface?: string | null;
+                    text?: string | null;
+                    muted?: string | null;
+                    primary?: string | null;
+                    on_primary?: string | null;
+                    link?: string | null;
+                };
+                fonts?: {
+                    body?: string | null;
+                    heading?: string | null;
+                    web?: {
+                        name: string;
+                        /** Format: uri */
+                        url: string;
+                    }[];
+                };
+                type?: {
+                    base_size?: number | null;
+                    line_height?: number | null;
+                    h1?: number | null;
+                    h2?: number | null;
+                    h3?: number | null;
+                };
+                button?: {
+                    radius?: number | null;
+                };
+                layout?: {
+                    width?: number | null;
+                    gutter?: number | null;
+                };
+                custom?: {
+                    name: string;
+                    value: string;
+                }[];
+            };
+        };
+        /**
+         * UpdateTemplateRequest
+         * @description PATCH …/templates/{template}. Send only what changes.
+         */
+        UpdateTemplateRequest: {
+            name?: string;
+            subject?: string | null;
+            preheader?: string | null;
+            mjml?: string | null;
+            /** @description An overlay of THIS workspace (never the brand style, which always applies). */
+            style_id?: number | null;
         };
         /**
          * UpdateWorkspaceRequest
@@ -1372,6 +1735,160 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "block.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `BlockResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "block.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreBlockRequest"];
+            };
+        };
+        responses: {
+            /** @description `BlockResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "block.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The block ID */
+                block: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `BlockResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "block.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The block ID */
+                block: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "block.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The block ID */
+                block: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateBlockRequest"];
+            };
+        };
+        responses: {
+            /** @description `BlockResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "invite.show": {
         parameters: {
             query?: never;
@@ -1621,6 +2138,329 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "style.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `StyleResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StyleResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "style.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreStyleRequest"];
+            };
+        };
+        responses: {
+            /** @description `StyleResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StyleResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "style.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The style ID */
+                style: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `StyleResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StyleResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "style.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The style ID */
+                style: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description An error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example The brand style cannot be deleted.
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "style.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The style ID */
+                style: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStyleRequest"];
+            };
+        };
+        responses: {
+            /** @description `StyleResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StyleResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "template.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `TemplateSummaryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateSummaryResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "template.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description `TemplateResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "template.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The template ID */
+                template: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `TemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "template.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The template ID */
+                template: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "template.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The template ID */
+                template: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description `TemplateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "user.show": {

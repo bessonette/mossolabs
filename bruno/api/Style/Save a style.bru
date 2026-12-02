@@ -1,0 +1,68 @@
+meta {
+  name: Save a style
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/styles/:style
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The style ID')
+  style: 
+}
+
+body:json {
+  {
+    "name": "",
+    "css": "",
+    "settings": {
+      "colors": [],
+      "fonts": {
+        "body": "",
+        "heading": "",
+        "web": [
+          {
+            "name": "",
+            "url": ""
+          }
+        ]
+      },
+      "type": {
+        "base_size": "",
+        "line_height": "",
+        "h1": "",
+        "h2": "",
+        "h3": ""
+      },
+      "button": {
+        "radius": ""
+      },
+      "layout": {
+        "width": "",
+        "gutter": ""
+      },
+      "custom": [
+        {
+          "name": "",
+          "value": ""
+        }
+      ]
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Send only what changes; `settings`, when sent, replaces the whole object.
+}

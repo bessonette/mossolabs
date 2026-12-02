@@ -1,0 +1,36 @@
+meta {
+  name: Create a block
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/blocks
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "name": "",
+    "slug": "",
+    "description": "",
+    "mjml": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  `slug` is what includes refer to: lowercase letters, digits, `-` and `_`, unique in
+  the workspace, fixed once created. Left out, it is derived from the name.
+}

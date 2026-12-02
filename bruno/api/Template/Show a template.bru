@@ -1,0 +1,24 @@
+meta {
+  name: Show a template
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/templates/:template
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The template ID')
+  template: 
+}
+
+assert {
+  res.status: eq 200
+}

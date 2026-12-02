@@ -1,0 +1,24 @@
+meta {
+  name: Show a style
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/styles/:style
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The style ID')
+  style: 
+}
+
+assert {
+  res.status: eq 200
+}

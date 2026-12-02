@@ -1,0 +1,24 @@
+meta {
+  name: Show a block
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/blocks/:block
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The block ID')
+  block: 
+}
+
+assert {
+  res.status: eq 200
+}

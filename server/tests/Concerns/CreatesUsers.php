@@ -9,7 +9,8 @@ use App\Models\Workspace;
 
 /**
  * Users, agencies and memberships in each of the app's shapes. Factory users' password is
- * UserFactory::PASSWORD. For a request as a user use Sanctum::actingAs($user), or
+ * UserFactory::PASSWORD. Builder records come straight from their factories:
+ * Template::factory()->for($workspace)->create(). For a request as a user use Sanctum::actingAs($user), or
  * withToken($this->tokenFor($user)) when the test needs a real token row.
  */
 trait CreatesUsers

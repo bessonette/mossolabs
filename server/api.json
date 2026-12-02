@@ -722,6 +722,302 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/blocks": {
+            "get": {
+                "operationId": "block.index",
+                "description": "By name, with their MJML.",
+                "summary": "List blocks",
+                "tags": [
+                    "Block"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `BlockResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/BlockResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "block.store",
+                "description": "`slug` is what includes refer to: lowercase letters, digits, `-` and `_`, unique in\nthe workspace, fixed once created. Left out, it is derived from the name.",
+                "summary": "Create a block",
+                "tags": [
+                    "Block"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreBlockRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`BlockResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BlockResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/blocks/{block}": {
+            "get": {
+                "operationId": "block.show",
+                "summary": "Show a block",
+                "tags": [
+                    "Block"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "block",
+                        "in": "path",
+                        "required": true,
+                        "description": "The block ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`BlockResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BlockResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "block.update",
+                "description": "Send only what changes. The slug cannot change.",
+                "summary": "Save a block",
+                "tags": [
+                    "Block"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "block",
+                        "in": "path",
+                        "required": true,
+                        "description": "The block ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateBlockRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`BlockResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BlockResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "block.destroy",
+                "description": "204. Templates that include it keep the include; it resolves to nothing until a block\nwith that slug exists again.",
+                "summary": "Delete a block",
+                "tags": [
+                    "Block"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "block",
+                        "in": "path",
+                        "required": true,
+                        "description": "The block ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/invites/{invite}": {
             "get": {
                 "operationId": "invite.show",
@@ -1106,6 +1402,621 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/styles": {
+            "get": {
+                "operationId": "style.index",
+                "description": "The brand style first (`is_base`), then the overlays by name.",
+                "summary": "List styles",
+                "tags": [
+                    "Style"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `StyleResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/StyleResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "style.store",
+                "description": "Set only what differs from the brand style; everything else is inherited.",
+                "summary": "Create an overlay",
+                "tags": [
+                    "Style"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreStyleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`StyleResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StyleResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/styles/{style}": {
+            "get": {
+                "operationId": "style.show",
+                "summary": "Show a style",
+                "tags": [
+                    "Style"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "style",
+                        "in": "path",
+                        "required": true,
+                        "description": "The style ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`StyleResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StyleResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "style.update",
+                "description": "Send only what changes; `settings`, when sent, replaces the whole object.",
+                "summary": "Save a style",
+                "tags": [
+                    "Style"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "style",
+                        "in": "path",
+                        "required": true,
+                        "description": "The style ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateStyleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`StyleResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StyleResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "style.destroy",
+                "description": "204. Templates wearing it go back to the brand style alone. The brand style itself\ncannot be deleted (422).",
+                "summary": "Delete an overlay",
+                "tags": [
+                    "Style"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "style",
+                        "in": "path",
+                        "required": true,
+                        "description": "The style ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "422": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                "The brand style cannot be deleted."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/templates": {
+            "get": {
+                "operationId": "template.index",
+                "description": "Most recently edited first, without their MJML.",
+                "summary": "List templates",
+                "tags": [
+                    "Template"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `TemplateSummaryResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/TemplateSummaryResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "template.store",
+                "description": "`mjml` is stored as written. `style_id` is an overlay of this workspace, or null.",
+                "summary": "Create a template",
+                "tags": [
+                    "Template"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreTemplateRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`TemplateResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TemplateResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/templates/{template}": {
+            "get": {
+                "operationId": "template.show",
+                "summary": "Show a template",
+                "tags": [
+                    "Template"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "template",
+                        "in": "path",
+                        "required": true,
+                        "description": "The template ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`TemplateResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TemplateResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "template.update",
+                "description": "Send only what changes. `style_id: null` takes the overlay off.",
+                "summary": "Save a template",
+                "tags": [
+                    "Template"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "template",
+                        "in": "path",
+                        "required": true,
+                        "description": "The template ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateTemplateRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`TemplateResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TemplateResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "template.destroy",
+                "description": "204.",
+                "summary": "Delete a template",
+                "tags": [
+                    "Template"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "template",
+                        "in": "path",
+                        "required": true,
+                        "description": "The template ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -1699,6 +2610,45 @@
                 ],
                 "title": "AuthTokenResource"
             },
+            "BlockResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "mjml": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "description",
+                    "mjml",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "BlockResource"
+            },
             "ForgotPasswordRequest": {
                 "type": "object",
                 "description": "POST /forgot-password. Only a malformed email is an error (see AuthController).",
@@ -2162,6 +3112,39 @@
                 ],
                 "title": "StoreAgencyInviteRequest"
             },
+            "StoreBlockRequest": {
+                "type": "object",
+                "description": "POST \u2026/workspaces/{workspace}/blocks.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "slug": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                        "maxLength": 80
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "mjml": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500000
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "StoreBlockRequest"
+            },
             "StoreInviteRequest": {
                 "type": "object",
                 "description": "POST /staff/invites: an invite to sign up and found a new agency.",
@@ -2194,6 +3177,277 @@
                 },
                 "title": "StoreInviteRequest"
             },
+            "StoreStyleRequest": {
+                "type": "object",
+                "description": "POST \u2026/workspaces/{workspace}/styles: a new overlay.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "css": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 60000
+                    },
+                    "settings": {
+                        "type": "object",
+                        "properties": {
+                            "colors": {
+                                "type": "object",
+                                "properties": {
+                                    "background": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    },
+                                    "surface": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    },
+                                    "text": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    },
+                                    "muted": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    },
+                                    "primary": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    },
+                                    "on_primary": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    },
+                                    "link": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    }
+                                }
+                            },
+                            "fonts": {
+                                "type": "object",
+                                "properties": {
+                                    "body": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^[^<>\"{};]*$",
+                                        "maxLength": 200
+                                    },
+                                    "heading": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^[^<>\"{};]*$",
+                                        "maxLength": 200
+                                    },
+                                    "web": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string",
+                                                    "pattern": "^[^<>\"{};]*$",
+                                                    "maxLength": 60
+                                                },
+                                                "url": {
+                                                    "type": "string",
+                                                    "format": "uri",
+                                                    "pattern": "^[^<>\"{};]*$",
+                                                    "maxLength": 500
+                                                }
+                                            },
+                                            "required": [
+                                                "name",
+                                                "url"
+                                            ]
+                                        },
+                                        "maxItems": 6
+                                    }
+                                }
+                            },
+                            "type": {
+                                "type": "object",
+                                "properties": {
+                                    "base_size": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 8,
+                                        "maximum": 96
+                                    },
+                                    "line_height": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 3
+                                    },
+                                    "h1": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 8,
+                                        "maximum": 96
+                                    },
+                                    "h2": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 8,
+                                        "maximum": 96
+                                    },
+                                    "h3": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 8,
+                                        "maximum": 96
+                                    }
+                                }
+                            },
+                            "button": {
+                                "type": "object",
+                                "properties": {
+                                    "radius": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 48
+                                    }
+                                }
+                            },
+                            "layout": {
+                                "type": "object",
+                                "properties": {
+                                    "width": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 320,
+                                        "maximum": 800
+                                    },
+                                    "gutter": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 64
+                                    }
+                                }
+                            },
+                            "custom": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9-]*$",
+                                            "maxLength": 40
+                                        },
+                                        "value": {
+                                            "type": "string",
+                                            "pattern": "^[^<>\"{};]*$",
+                                            "maxLength": 200
+                                        }
+                                    },
+                                    "required": [
+                                        "name",
+                                        "value"
+                                    ]
+                                },
+                                "maxItems": 40,
+                                "uniqueItems": true
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "name",
+                    "settings"
+                ],
+                "title": "StoreStyleRequest"
+            },
+            "StoreTemplateRequest": {
+                "type": "object",
+                "description": "POST \u2026/workspaces/{workspace}/templates.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "subject": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "preheader": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "mjml": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500000
+                    },
+                    "style_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "An overlay of THIS workspace (never the brand style, which always applies)."
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "StoreTemplateRequest"
+            },
             "StoreWorkspaceRequest": {
                 "type": "object",
                 "description": "POST /agencies/{agency}/workspaces.",
@@ -2207,6 +3461,156 @@
                     "name"
                 ],
                 "title": "StoreWorkspaceRequest"
+            },
+            "StyleResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "is_base": {
+                        "type": "boolean"
+                    },
+                    "settings": {
+                        "type": "object",
+                        "properties": {
+                            "colors": {
+                                "type": "object",
+                                "properties": {
+                                    "background": {
+                                        "type": "string"
+                                    },
+                                    "surface": {
+                                        "type": "string"
+                                    },
+                                    "text": {
+                                        "type": "string"
+                                    },
+                                    "muted": {
+                                        "type": "string"
+                                    },
+                                    "primary": {
+                                        "type": "string"
+                                    },
+                                    "on_primary": {
+                                        "type": "string"
+                                    },
+                                    "link": {
+                                        "type": "string"
+                                    }
+                                }
+                            },
+                            "fonts": {
+                                "type": "object",
+                                "properties": {
+                                    "body": {
+                                        "type": "string"
+                                    },
+                                    "heading": {
+                                        "type": "string"
+                                    },
+                                    "web": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "url": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "name",
+                                                "url"
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "type": {
+                                "type": "object",
+                                "properties": {
+                                    "base_size": {
+                                        "type": "integer"
+                                    },
+                                    "line_height": {
+                                        "type": "number"
+                                    },
+                                    "h1": {
+                                        "type": "integer"
+                                    },
+                                    "h2": {
+                                        "type": "integer"
+                                    },
+                                    "h3": {
+                                        "type": "integer"
+                                    }
+                                }
+                            },
+                            "button": {
+                                "type": "object",
+                                "properties": {
+                                    "radius": {
+                                        "type": "integer"
+                                    }
+                                }
+                            },
+                            "layout": {
+                                "type": "object",
+                                "properties": {
+                                    "width": {
+                                        "type": "integer"
+                                    },
+                                    "gutter": {
+                                        "type": "integer"
+                                    }
+                                }
+                            },
+                            "custom": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "value": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "name",
+                                        "value"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "css": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "is_base",
+                    "settings",
+                    "css",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "StyleResource"
             },
             "SyncWorkspaceMembersRequest": {
                 "type": "object",
@@ -2227,6 +3631,100 @@
                 ],
                 "title": "SyncWorkspaceMembersRequest"
             },
+            "TemplateResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "subject": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "preheader": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "style_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "mjml": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "subject",
+                    "preheader",
+                    "style_id",
+                    "mjml",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "TemplateResource"
+            },
+            "TemplateSummaryResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "subject": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "preheader": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "style_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "subject",
+                    "preheader",
+                    "style_id",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "TemplateSummaryResource"
+            },
             "UpdateAgencyRequest": {
                 "type": "object",
                 "description": "PATCH /agencies/{agency}. The slug never changes.",
@@ -2240,6 +3738,34 @@
                     "name"
                 ],
                 "title": "UpdateAgencyRequest"
+            },
+            "UpdateBlockRequest": {
+                "type": "object",
+                "description": "PATCH \u2026/blocks/{block}. Send only what changes; the slug is fixed.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "mjml": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500000
+                    }
+                },
+                "title": "UpdateBlockRequest"
             },
             "UpdateMemberRequest": {
                 "type": "object",
@@ -2310,6 +3836,273 @@
                     "is_staff"
                 ],
                 "title": "UpdateStaffUserRequest"
+            },
+            "UpdateStyleRequest": {
+                "type": "object",
+                "description": "PATCH \u2026/styles/{style}. `settings`, when sent, replaces the whole object.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "css": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 60000
+                    },
+                    "settings": {
+                        "type": "object",
+                        "properties": {
+                            "colors": {
+                                "type": "object",
+                                "properties": {
+                                    "background": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    },
+                                    "surface": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    },
+                                    "text": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    },
+                                    "muted": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    },
+                                    "primary": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    },
+                                    "on_primary": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    },
+                                    "link": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                                    }
+                                }
+                            },
+                            "fonts": {
+                                "type": "object",
+                                "properties": {
+                                    "body": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^[^<>\"{};]*$",
+                                        "maxLength": 200
+                                    },
+                                    "heading": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "pattern": "^[^<>\"{};]*$",
+                                        "maxLength": 200
+                                    },
+                                    "web": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "name": {
+                                                    "type": "string",
+                                                    "pattern": "^[^<>\"{};]*$",
+                                                    "maxLength": 60
+                                                },
+                                                "url": {
+                                                    "type": "string",
+                                                    "format": "uri",
+                                                    "pattern": "^[^<>\"{};]*$",
+                                                    "maxLength": 500
+                                                }
+                                            },
+                                            "required": [
+                                                "name",
+                                                "url"
+                                            ]
+                                        },
+                                        "maxItems": 6
+                                    }
+                                }
+                            },
+                            "type": {
+                                "type": "object",
+                                "properties": {
+                                    "base_size": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 8,
+                                        "maximum": 96
+                                    },
+                                    "line_height": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 1,
+                                        "maximum": 3
+                                    },
+                                    "h1": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 8,
+                                        "maximum": 96
+                                    },
+                                    "h2": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 8,
+                                        "maximum": 96
+                                    },
+                                    "h3": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 8,
+                                        "maximum": 96
+                                    }
+                                }
+                            },
+                            "button": {
+                                "type": "object",
+                                "properties": {
+                                    "radius": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 48
+                                    }
+                                }
+                            },
+                            "layout": {
+                                "type": "object",
+                                "properties": {
+                                    "width": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 320,
+                                        "maximum": 800
+                                    },
+                                    "gutter": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 64
+                                    }
+                                }
+                            },
+                            "custom": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "name": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9-]*$",
+                                            "maxLength": 40
+                                        },
+                                        "value": {
+                                            "type": "string",
+                                            "pattern": "^[^<>\"{};]*$",
+                                            "maxLength": 200
+                                        }
+                                    },
+                                    "required": [
+                                        "name",
+                                        "value"
+                                    ]
+                                },
+                                "maxItems": 40,
+                                "uniqueItems": true
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "settings"
+                ],
+                "title": "UpdateStyleRequest"
+            },
+            "UpdateTemplateRequest": {
+                "type": "object",
+                "description": "PATCH \u2026/templates/{template}. Send only what changes.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "subject": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "preheader": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "mjml": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500000
+                    },
+                    "style_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "An overlay of THIS workspace (never the brand style, which always applies)."
+                    }
+                },
+                "title": "UpdateTemplateRequest"
             },
             "UpdateWorkspaceRequest": {
                 "type": "object",

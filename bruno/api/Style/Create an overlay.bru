@@ -1,0 +1,66 @@
+meta {
+  name: Create an overlay
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/styles
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "name": "",
+    "css": "",
+    "settings": {
+      "colors": [],
+      "fonts": {
+        "body": "",
+        "heading": "",
+        "web": [
+          {
+            "name": "",
+            "url": ""
+          }
+        ]
+      },
+      "type": {
+        "base_size": "",
+        "line_height": "",
+        "h1": "",
+        "h2": "",
+        "h3": ""
+      },
+      "button": {
+        "radius": ""
+      },
+      "layout": {
+        "width": "",
+        "gutter": ""
+      },
+      "custom": [
+        {
+          "name": "",
+          "value": ""
+        }
+      ]
+    }
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Set only what differs from the brand style; everything else is inherited.
+}
