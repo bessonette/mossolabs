@@ -42,6 +42,17 @@ export const INVITE_STATUS_STYLES: Record<InviteStatus, BadgeVariant> = {
   revoked: 'destructive',
 }
 
+// ---- API tokens ---------------------------------------------------------------------
+/** How long a new API token lasts, in days (StoreApiTokenRequest::LIFETIMES). */
+export const TOKEN_LIFETIMES = ['30', '90', '365'] as const
+export type TokenLifetime = (typeof TOKEN_LIFETIMES)[number]
+export const TOKEN_LIFETIME_LABELS: Record<TokenLifetime, string> = {
+  '30': '30 days',
+  '90': '90 days',
+  '365': '1 year',
+}
+export const DEFAULT_TOKEN_LIFETIME: TokenLifetime = '90'
+
 // ---- Helpers ----------------------------------------------------------------------
 /** `<NativeSelect options={toOptions(AGENCY_ROLES, AGENCY_ROLE_LABELS)} />` */
 export const toOptions = <T extends string>(values: readonly T[], labels: Record<T, string>): Option<T>[] =>

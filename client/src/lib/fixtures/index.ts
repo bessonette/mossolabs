@@ -4,6 +4,7 @@ import { ApiError } from '@/lib/api'
 import type {
   Activity,
   Agency,
+  ApiToken,
   Block,
   Invite,
   InvitePreview,
@@ -340,6 +341,50 @@ export const builderActivitiesFixture: Activity[] = [
     created_at: '2026-11-23T10:00:00.000000Z',
   },
 ]
+
+// ---- API tokens ----------------------------------------------------------------------------
+/** My API tokens, newest first, as GET /user/tokens lists them (no secret). Relative to FIXED_NOW. */
+export const apiTokensFixture: ApiToken[] = [
+  {
+    id: 14,
+    name: 'Claude Code on my laptop',
+    agency: { name: 'Northwind Studio', slug: 'northwind-studio' },
+    token: null,
+    last_used_at: '2026-11-25T13:12:00.000000Z',
+    expires_at: '2027-02-23T09:00:00.000000Z',
+    created_at: '2026-11-25T09:00:00.000000Z',
+  },
+  {
+    id: 9,
+    name: 'Cursor, Harbour & Pine',
+    agency: { name: 'Harbour & Pine', slug: 'harbour-pine' },
+    token: null,
+    last_used_at: null,
+    expires_at: '2027-11-12T09:00:00.000000Z',
+    created_at: '2026-11-12T09:00:00.000000Z',
+  },
+  {
+    id: 3,
+    name: 'CI preview bot',
+    agency: { name: 'Northwind Studio', slug: 'northwind-studio' },
+    token: null,
+    last_used_at: '2026-10-30T16:40:00.000000Z',
+    expires_at: '2026-11-01T09:00:00.000000Z',
+    created_at: '2026-10-02T09:00:00.000000Z',
+  },
+]
+
+/** The answer to POST /user/tokens: the only time `token` (the secret) is present. */
+export const createdApiTokenFixture: ApiToken = {
+  ...apiTokensFixture[0],
+  id: 15,
+  name: 'Claude Code on my laptop',
+  token: '15|q8Zr2LwXk4mYb7NpT1sVd9HcJfA3uE6oGiR0xKnP5e1b2c3d',
+  last_used_at: null,
+}
+
+/** The MCP server URL stories show. */
+export const mcpUrlFixture = 'https://api.mossolabs.localhost/mcp'
 
 // ---- Errors, as apiFetch throws them -------------------------------------------------------
 /** A Laravel 422 for stories: `validationError({ email: 'The email has already been taken.' })`. */

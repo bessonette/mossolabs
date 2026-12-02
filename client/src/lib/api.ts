@@ -2,6 +2,9 @@
 // builds get it from deploy/build.sh. The server's CORS_ALLOWED_ORIGINS must list this app's origin.
 export const BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api'
 
+/** The MCP server an agent talks to with an API token: the API's origin + `/mcp` (not under `/api`). */
+export const MCP_URL = `${BASE_URL.replace(/\/+$/, '').replace(/\/api$/, '')}/mcp`
+
 // ---- Token management -----------------------------------------------------------
 // The API issues Sanctum bearer tokens (POST /login → access_token); the SPA is on another
 // origin, so no cookies. The token lives in localStorage `auth_token`.
