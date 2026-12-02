@@ -30,14 +30,15 @@ test('an owner creates, renames and deletes a workspace', async ({ page }) => {
   await page.getByRole('button', { name: 'Create workspace' }).click()
   await expect(page).toHaveURL(new RegExp(`/a/${owner.agency.slug}/w/client-`))
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
-  await expect(page.getByText('Templates are not built yet')).toBeVisible()
+  await expect(page.getByText('No templates yet')).toBeVisible()
   const detailUrl = page.url()
 
-  // Rename: the address stays the same.
+  // Rename (Settings tab): the address stays the same.
+  await page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Settings' }).click()
   await page.getByLabel('Workspace name').fill(renamed)
   await page.getByRole('button', { name: 'Rename' }).click()
   await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible()
-  expect(page.url()).toBe(detailUrl)
+  expect(page.url()).toBe(`${detailUrl}/settings`)
 
   // The agency's activity names it.
   await page.getByRole('navigation', { name: 'Agency' }).getByRole('link', { name: 'Activity' }).click()
@@ -48,7 +49,8 @@ test('an owner creates, renames and deletes a workspace', async ({ page }) => {
   await page.getByRole('navigation', { name: 'Agency' }).getByRole('link', { name: 'Workspaces' }).click()
   await page.getByRole('link', { name: renamed }).click()
 
-  // Delete
+  // Delete (Settings tab)
+  await page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Delete' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Delete this workspace?')
@@ -76,12 +78,16 @@ test('a member sees only their assigned workspace and no manager controls', asyn
     await expect(nav.getByRole('link', { name: section })).toHaveCount(0)
   }
 
-  // Their workspace: no rename, members or delete.
+  // Their workspace: its templates, but no Settings tab (rename, members, delete).
   await page.getByRole('link', { name: SEEDED_AGENCY.memberWorkspace }).click()
   await expect(page.getByRole('heading', { level: 1, name: SEEDED_AGENCY.memberWorkspace })).toBeVisible()
-  await expect(page.getByText('Templates are not built yet')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Welcome' })).toBeVisible()
+  const wsNav = page.getByRole('navigation', { name: 'Workspace' })
+  await expect(wsNav.getByRole('link', { name: 'Blocks' })).toBeVisible()
+  await expect(wsNav.getByRole('link', { name: 'Settings' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Rename' })).toHaveCount(0)
+  await page.goto(`${base}/w/aurora-coffee/settings`)
+  await expect(page).toHaveURL(new RegExp(`${base}$`))
 
   // Another workspace's URL: the API answers 404.
   await page.goto(`${base}/w/fjord-outdoor`)
@@ -167,7 +173,7 @@ test('a manager assigns a member to a workspace, and the member then sees it', a
   await expect(asMember.getByText('No workspaces assigned to you')).toBeVisible()
 
   await injectToken(page, owner.token)
-  await page.goto(`/a/${owner.agency.slug}/w/${ws.slug}`)
+  await page.goto(`/a/${owner.agency.slug}/w/${ws.slug}/settings`)
   const form = page.getByRole('form', { name: 'Assigned members' })
   await form.getByLabel(member.name).check()
   await form.getByRole('button', { name: 'Save members' }).click()

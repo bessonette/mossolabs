@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { ActivityList } from './activity-list'
-import { activitiesFixture } from '@/lib/fixtures'
+import { activitiesFixture, builderActivitiesFixture, workspacesFixture } from '@/lib/fixtures'
 
 const meta = {
   title: 'Data/ActivityList',
@@ -25,5 +25,9 @@ export const CustomEvent: Story = {
       { id: 9, event: 'invite_created', description: 'Invite created', causer: { id: 1, name: 'Staff User' }, subject: null, changes: {}, properties: { email: 'ana@example.test' }, created_at: '2026-11-25T14:00:00.000000Z' },
     ],
   },
+}
+/** Templates, blocks and styles: the kind of record and, given the workspaces, where. */
+export const BuilderEntries: Story = {
+  args: { activities: [...builderActivitiesFixture, ...activitiesFixture], workspaces: workspacesFixture },
 }
 export const Empty: Story = { args: { activities: [] } }

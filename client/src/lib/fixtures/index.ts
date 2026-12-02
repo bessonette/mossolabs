@@ -4,12 +4,16 @@ import { ApiError } from '@/lib/api'
 import type {
   Activity,
   Agency,
+  Block,
   Invite,
   InvitePreview,
   Member,
   StaffAgency,
   StaffOverview,
   StaffUser,
+  Style,
+  Template,
+  TemplateSummary,
   User,
   Workspace,
 } from '@/lib/api-client/types'
@@ -196,6 +200,146 @@ export const staffInvitePreviewFixture: InvitePreview = {
   expires_at: '2026-12-04T10:00:00.000000Z',
   valid: true,
 }
+
+// ---- Email builder (the seeded Aurora Coffee workspace) -------------------------------------
+const builderDates = { created_at: '2026-11-20T09:00:00.000000Z', updated_at: '2026-11-24T16:00:00.000000Z' }
+
+/** The brand style (first, `is_base`) and a Holiday overlay that only changes what it needs. */
+export const stylesFixture: Style[] = [
+  {
+    ...builderDates,
+    id: 1,
+    name: 'Brand',
+    is_base: true,
+    settings: {
+      colors: { background: '#F3EEE7', text: '#2B211B', muted: '#7A6A5E', primary: '#7B3F1D' },
+      fonts: { heading: "Georgia, 'Times New Roman', serif" },
+      type: { h1: 34 },
+      button: { radius: 2 },
+      custom: [{ name: 'accent', value: '#C8873A' }],
+    },
+    css: '.eyebrow { letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }\n',
+  },
+  {
+    ...builderDates,
+    id: 2,
+    name: 'Holiday',
+    is_base: false,
+    settings: {
+      colors: { background: '#0F3B2E', primary: '#B3261E' },
+      custom: [{ name: 'accent', value: '#B3261E' }],
+    },
+    css: '.eyebrow { letter-spacing: 3px; }\n',
+  },
+]
+export const brandStyleFixture: Style = stylesFixture[0]
+export const overlayStyleFixture: Style = stylesFixture[1]
+
+export const blocksFixture: Block[] = [
+  {
+    ...builderDates,
+    id: 3,
+    name: 'Footer',
+    slug: 'footer',
+    description: null,
+    mjml: '<mj-section padding="24px 0">\n  <mj-column>\n    <mj-text mj-class="muted" align="center" font-size="13px">Aurora Coffee, 12 Harbour Street, Bergen<br /><a href="https://example.com/unsubscribe">Unsubscribe</a></mj-text>\n  </mj-column>\n</mj-section>\n',
+  },
+  {
+    ...builderDates,
+    id: 2,
+    name: 'Header',
+    slug: 'header',
+    description: null,
+    mjml: '<mj-section mj-class="surface" padding="24px 0 8px">\n  <mj-column>\n    <mj-include path="wordmark" />\n    <mj-divider border-color="var(--accent)" />\n  </mj-column>\n</mj-section>\n',
+  },
+  {
+    ...builderDates,
+    id: 1,
+    name: 'Wordmark',
+    slug: 'wordmark',
+    description: 'The name, set in the heading font. Used by the header.',
+    mjml: '<mj-text mj-class="h2" align="center" color="var(--color-primary)">Aurora Coffee</mj-text>\n',
+  },
+]
+
+export const templateFixture: Template = {
+  ...builderDates,
+  id: 1,
+  name: 'Welcome',
+  subject: 'Welcome to Aurora Coffee',
+  preheader: 'Your first bag ships this week.',
+  style_id: null,
+  mjml: `<mjml>
+  <mj-body>
+    <mj-include path="header" />
+    <mj-section mj-class="surface" padding="16px 0 32px">
+      <mj-column>
+        <mj-text css-class="eyebrow" font-size="12px">Welcome</mj-text>
+        <mj-text mj-class="h1">Good coffee, on a schedule.</mj-text>
+        <mj-text>Thanks for subscribing. Your first bag is roasted on Monday and ships the same day.</mj-text>
+        <mj-button href="https://example.com">See your subscription</mj-button>
+      </mj-column>
+    </mj-section>
+    <mj-include path="footer" />
+  </mj-body>
+</mjml>
+`,
+}
+
+export const templatesFixture: TemplateSummary[] = [
+  {
+    id: 2,
+    name: 'December offer',
+    subject: 'A winter roast, for three weeks only',
+    preheader: null,
+    style_id: 2,
+    created_at: '2026-11-21T09:00:00.000000Z',
+    updated_at: '2026-11-25T11:30:00.000000Z',
+  },
+  {
+    id: 1,
+    name: 'Welcome',
+    subject: 'Welcome to Aurora Coffee',
+    preheader: 'Your first bag ships this week.',
+    style_id: null,
+    created_at: '2026-11-20T09:00:00.000000Z',
+    updated_at: '2026-11-24T16:00:00.000000Z',
+  },
+]
+
+/** Builder entries in an agency's log: they record the workspace's id in `properties`. */
+export const builderActivitiesFixture: Activity[] = [
+  {
+    id: 13,
+    event: 'updated',
+    description: 'updated',
+    causer: { id: 3, name: 'Admin User' },
+    subject: { type: 'template', id: 2 },
+    changes: { attributes: { name: 'December offer' }, old: { name: 'Winter offer' } },
+    properties: { workspace_id: 1 },
+    created_at: '2026-11-25T11:30:00.000000Z',
+  },
+  {
+    id: 12,
+    event: 'created',
+    description: 'created',
+    causer: { id: 4, name: 'Member User' },
+    subject: { type: 'block', id: 3 },
+    changes: { attributes: { name: 'Footer' } },
+    properties: { workspace_id: 1 },
+    created_at: '2026-11-24T10:00:00.000000Z',
+  },
+  {
+    id: 11,
+    event: 'deleted',
+    description: 'deleted',
+    causer: { id: 2, name: 'Owner User' },
+    subject: { type: 'style', id: 5 },
+    changes: { old: { name: 'Black Friday' } },
+    properties: { workspace_id: 1 },
+    created_at: '2026-11-23T10:00:00.000000Z',
+  },
+]
 
 // ---- Errors, as apiFetch throws them -------------------------------------------------------
 /** A Laravel 422 for stories: `validationError({ email: 'The email has already been taken.' })`. */

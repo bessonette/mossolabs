@@ -45,3 +45,11 @@ export const ActiveByPrefix: Story = {
   parameters: { router: { initialEntries: ['/a/northwind-studio'] } },
   args: { nav: <AppNav items={[{ to: '/agencies', label: 'Agencies', alsoActiveOn: ['/a/'] }, { to: '/staff', label: 'Staff' }]} /> },
 }
+/** An editor page: the shell is the viewport's height and the page fills what is under the top bar. */
+export const FullHeight: Story = {
+  args: {
+    footer: false,
+    fullHeight: true,
+    children: <div className="grid min-h-96 flex-1 grid-cols-2 border-t lg:min-h-0"><div className="border-r" /><div className="bg-muted" /></div>,
+  },
+}

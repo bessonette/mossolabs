@@ -1,37 +1,25 @@
-import { useState } from 'react'
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, LayoutTemplate, Trash2 } from 'lucide-react'
-import { toast } from 'sonner'
-import { WorkspaceMembersForm } from '@/components/agency/workspace-members-form'
-import { ConfirmDialog } from '@/components/confirm-dialog'
-import { NameForm } from '@/components/name-form'
+import { createFileRoute, Link, Outlet } from '@tanstack/react-router'
+import { ArrowLeft } from 'lucide-react'
+import { WorkspaceNav } from '@/components/agency/workspace-nav'
 import { PageContainer } from '@/components/page-container'
 import { PageHeader } from '@/components/page-header'
-import { EmptyState, ErrorAlert, PageLoader } from '@/components/query-state'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ErrorAlert, PageLoader } from '@/components/query-state'
 import { useAgency } from '@/hooks/useAgencies'
-import { useMembers } from '@/hooks/useMembers'
-import {
-  useDeleteWorkspace,
-  useSyncWorkspaceMembers,
-  useUpdateWorkspace,
-  useWorkspace,
-  type Workspace,
-} from '@/hooks/useWorkspaces'
+import { useWorkspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
 import { canManage } from '@/lib/constants'
-import { fmtDate } from '@/lib/format'
 
+// Layout for a workspace's sections (/a/{agency}/w/{workspace}/…): its name as the page's h1, the
+// section tabs (Templates, Blocks, Styles, Settings), then the section. The editors
+// (`$workspace_.t.$template` etc.) are outside this layout: they take the whole page.
 export const Route = createFileRoute('/a/$agency/w/$workspace')({
-  component: WorkspacePage,
+  component: WorkspaceLayout,
 })
 
-function WorkspacePage() {
+function WorkspaceLayout() {
   const { agency, workspace: slug } = Route.useParams()
   const { data: workspace, isPending, error } = useWorkspace(agency, slug)
   const { data: me } = useAgency(agency)
-  const manager = canManage(me?.role)
 
   const backLink = (
     <Link to="/a/$agency" params={{ agency }} className="inline-flex items-center gap-1 hover:text-foreground">
@@ -59,121 +47,9 @@ function WorkspacePage() {
 
   return (
     <PageContainer width="wide">
-      {manager ? <ManagerView agency={agency} workspace={workspace} backLink={backLink} /> : <Header workspace={workspace} backLink={backLink} />}
-      {!manager && <Templates />}
+      <PageHeader eyebrow={backLink} title={workspace.name} className="mb-4" />
+      <WorkspaceNav agency={agency} workspace={slug} manager={canManage(me?.role)} />
+      <Outlet />
     </PageContainer>
-  )
-}
-
-function Header({ workspace, backLink, actions }: { workspace: Workspace; backLink: React.ReactNode; actions?: React.ReactNode }) {
-  return (
-    <PageHeader
-      eyebrow={backLink}
-      title={workspace.name}
-      description={`Created ${fmtDate(workspace.created_at)}`}
-      actions={actions}
-    />
-  )
-}
-
-function Templates() {
-  return (
-    <EmptyState
-      icon={LayoutTemplate}
-      title="Templates are not built yet"
-      description="This workspace will hold the client's email templates. That part of the app comes next."
-    />
-  )
-}
-
-/** Owners and admins: the same page plus rename, assign members and delete. */
-function ManagerView({ agency, workspace, backLink }: { agency: string; workspace: Workspace; backLink: React.ReactNode }) {
-  const navigate = useNavigate()
-  const rename = useUpdateWorkspace(agency, workspace.slug)
-  const assign = useSyncWorkspaceMembers(agency, workspace.slug)
-  const remove = useDeleteWorkspace(agency)
-  const members = useMembers(agency)
-  const [confirmOpen, setConfirmOpen] = useState(false)
-
-  return (
-    <>
-      <Header
-        workspace={workspace}
-        backLink={backLink}
-        actions={
-          <Button variant="outline" onClick={() => setConfirmOpen(true)}>
-            <Trash2 />
-            Delete
-          </Button>
-        }
-      />
-      <div className="grid items-start gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <Templates />
-        </div>
-        <div className="flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Name</CardTitle>
-              <CardDescription>The address stays the same when you rename it.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <NameForm
-                key={workspace.name}
-                label="Workspace name"
-                defaultValue={workspace.name}
-                submitLabel="Rename"
-                error={rename.error}
-                isPending={rename.isPending}
-                onSubmit={(body) => rename.mutate(body, { onSuccess: (ws) => toast.success(`Renamed to “${ws.name}”`) })}
-              />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Members</CardTitle>
-              <CardDescription>Members only see the workspaces they are assigned to. Owners and admins see all of them.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {members.isPending ? (
-                <PageLoader />
-              ) : members.error ? (
-                <ErrorAlert error={members.error} />
-              ) : (
-                <WorkspaceMembersForm
-                  key={workspace.member_ids.join(',')}
-                  members={members.data.filter((m) => m.role === 'member')}
-                  assignedIds={workspace.member_ids}
-                  error={assign.error}
-                  isPending={assign.isPending}
-                  onSubmit={(user_ids) => assign.mutate({ user_ids }, { onSuccess: () => toast.success('Members saved') })}
-                />
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={(open) => {
-          setConfirmOpen(open)
-          if (!open) remove.reset()
-        }}
-        title="Delete this workspace?"
-        description={`“${workspace.name}” will be removed for everyone in the agency. This can't be undone.`}
-        confirmLabel="Delete workspace"
-        variant="destructive"
-        isPending={remove.isPending}
-        error={remove.error}
-        onConfirm={() =>
-          remove.mutate(workspace.slug, {
-            onSuccess: () => {
-              toast.success(`Deleted “${workspace.name}”`)
-              void navigate({ to: '/a/$agency', params: { agency } })
-            },
-          })
-        }
-      />
-    </>
   )
 }

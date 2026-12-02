@@ -1,0 +1,175 @@
+import { useMemo, useRef, useState } from 'react'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { ArrowLeft, ChevronDown, ChevronUp } from 'lucide-react'
+import { toast } from 'sonner'
+import { CodeEditor, type CodeEditorHandle } from '@/components/builder/code-editor'
+import { EditorFrame } from '@/components/builder/editor-frame'
+import { EditorToolbar } from '@/components/builder/editor-toolbar'
+import { EditorUnavailable } from '@/components/builder/editor-unavailable'
+import { EmailPreview } from '@/components/builder/email-preview'
+import { ExportMenu } from '@/components/builder/export-menu'
+import { InsertBlockMenu } from '@/components/builder/insert-block-menu'
+import { IssuesPanel } from '@/components/builder/issues-panel'
+import { TemplateDetails } from '@/components/builder/template-details'
+import { UnsavedChangesDialog } from '@/components/builder/unsaved-changes-dialog'
+import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/native-select'
+import { useBlocks, type Block } from '@/hooks/useBlocks'
+import { useSaveShortcut, useUnsavedChangesGuard } from '@/hooks/useEditorGuards'
+import { usePreview } from '@/hooks/usePreview'
+import { useStyles, type Style } from '@/hooks/useStyles'
+import { useTemplate, useUpdateTemplate, type Template, type UpdateTemplateBody } from '@/hooks/useTemplates'
+import { isApiError } from '@/lib/api'
+import { errorMessage } from '@/lib/errors'
+
+export const Route = createFileRoute('/a/$agency/w/$workspace_/t/$template')({
+  staticData: { fullHeight: true },
+  component: TemplateEditorPage,
+})
+
+function TemplateEditorPage() {
+  const { agency, workspace, template: id } = Route.useParams()
+  const template = useTemplate(agency, workspace, Number(id))
+  const blocks = useBlocks(agency, workspace)
+  const styles = useStyles(agency, workspace)
+
+  const back = (
+    <Link to="/a/$agency/w/$workspace" params={{ agency, workspace }} className="inline-flex items-center gap-1 hover:text-foreground">
+      <ArrowLeft className="size-4" aria-hidden />
+      Templates
+    </Link>
+  )
+
+  const error = template.error ?? blocks.error ?? styles.error
+  if (error || !template.data || !blocks.data || !styles.data) return <EditorUnavailable what="Template" back={back} error={error} />
+  return (
+    <TemplateEditor
+      key={template.data.id}
+      agency={agency}
+      workspace={workspace}
+      template={template.data}
+      blocks={blocks.data}
+      styles={styles.data}
+      back={back}
+    />
+  )
+}
+
+type Draft = { name: string; subject: string; preheader: string; mjml: string; style_id: number | null }
+
+const draftOf = (t: Template): Draft => ({
+  name: t.name,
+  subject: t.subject ?? '',
+  preheader: t.preheader ?? '',
+  mjml: t.mjml,
+  style_id: t.style_id,
+})
+
+/** Only what differs from the saved template (PATCH sends only what changes). */
+function changesOf(draft: Draft, saved: Template): UpdateTemplateBody {
+  const out: UpdateTemplateBody = {}
+  if (draft.name !== saved.name) out.name = draft.name.trim()
+  if ((draft.subject || null) !== saved.subject) out.subject = draft.subject || null
+  if ((draft.preheader || null) !== saved.preheader) out.preheader = draft.preheader || null
+  if (draft.mjml !== saved.mjml) out.mjml = draft.mjml
+  if (draft.style_id !== saved.style_id) out.style_id = draft.style_id
+  return out
+}
+
+function TemplateEditor({
+  agency,
+  workspace,
+  template,
+  blocks,
+  styles,
+  back,
+}: {
+  agency: string
+  workspace: string
+  template: Template
+  blocks: Block[]
+  styles: Style[]
+  back: React.ReactNode
+}) {
+  const [draft, setDraft] = useState(() => draftOf(template))
+  const [showDetails, setShowDetails] = useState(false)
+  const editor = useRef<CodeEditorHandle>(null)
+  const update = useUpdateTemplate(agency, workspace, template.id)
+
+  const changes = changesOf(draft, template)
+  const dirty = Object.keys(changes).length > 0
+  const save = () => {
+    if (!dirty || update.isPending) return
+    update.mutate(changes, { onError: (e) => toast.error(errorMessage(e)) })
+  }
+  useSaveShortcut(save)
+  const blocker = useUnsavedChangesGuard(dirty)
+
+  const brand = useMemo(() => styles.find((s) => s.is_base) ?? null, [styles])
+  const overlays = useMemo(() => styles.filter((s) => !s.is_base), [styles])
+  const overlay = useMemo(() => overlays.find((s) => s.id === draft.style_id) ?? null, [overlays, draft.style_id])
+  const source = useMemo(
+    () => ({ mjml: draft.mjml, blocks, brand, overlay, subject: draft.subject, preheader: draft.preheader }),
+    [draft.mjml, draft.subject, draft.preheader, blocks, brand, overlay],
+  )
+  const preview = usePreview(source)
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
+  const fieldError = (f: string) => (isApiError(update.error) ? update.error.fieldError(f) : undefined)
+
+  return (
+    <>
+      <EditorFrame
+        className="lg:flex-1"
+        toolbar={
+          <EditorToolbar
+            back={back}
+            name={draft.name}
+            onNameChange={(v) => set('name', v)}
+            nameLabel="Template name"
+            nameError={fieldError('name')}
+            status={update.isPending ? 'saving' : dirty ? 'dirty' : 'saved'}
+            onSave={save}
+            controls={
+              <>
+                <Button variant="ghost" size="sm" onClick={() => setShowDetails((v) => !v)} aria-expanded={showDetails}>
+                  Details
+                  {showDetails ? <ChevronUp /> : <ChevronDown />}
+                </Button>
+                <NativeSelect
+                  size="sm"
+                  aria-label="Overlay"
+                  className="w-40"
+                  value={draft.style_id === null ? '' : String(draft.style_id)}
+                  onChange={(e) => set('style_id', e.target.value ? Number(e.target.value) : null)}
+                  options={[{ value: '', label: 'Brand only' }, ...overlays.map((s) => ({ value: String(s.id), label: s.name }))]}
+                />
+              </>
+            }
+            actions={
+              <>
+                <InsertBlockMenu blocks={blocks} onInsert={(tag) => editor.current?.insert(tag)} />
+                <ExportMenu source={source} name={draft.name} />
+              </>
+            }
+          />
+        }
+        details={
+          showDetails && (
+            <TemplateDetails
+              subject={draft.subject}
+              preheader={draft.preheader}
+              onSubjectChange={(v) => set('subject', v)}
+              onPreheaderChange={(v) => set('preheader', v)}
+              subjectError={fieldError('subject')}
+              preheaderError={fieldError('preheader')}
+            />
+          )
+        }
+        code={<CodeEditor ref={editor} value={draft.mjml} onChange={(v) => set('mjml', v)} language="mjml" label="MJML" />}
+        below={<IssuesPanel issues={preview.issues} onSelect={(line) => editor.current?.goToLine(line)} />}
+        preview={<EmailPreview html={preview.html} compiling={preview.compiling} />}
+      />
+      <UnsavedChangesDialog open={blocker.status === 'blocked'} onStay={() => blocker.reset?.()} onLeave={() => blocker.proceed?.()} />
+    </>
+  )
+}

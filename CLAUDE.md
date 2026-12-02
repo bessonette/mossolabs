@@ -21,6 +21,7 @@ mossolabs/
 │       ├── lib/api-client/
 │       │   ├── schema.d.ts         GENERATED from api.json (never hand-edit)
 │       │   └── types.ts            short aliases over schema.d.ts (edit when adding resources)
+│       ├── lib/mjml/               assemble() + compile(): blocks, styles, variables → MJML → HTML
 │       ├── hooks/                  React Query hooks, one file per resource
 │       ├── routes/                 TanStack Router file routes
 │       └── components/             shared UI (ui/ = shadcn primitives); every component has a story
@@ -144,6 +145,18 @@ navigates away).
     A non-member gets `Response::denyAsNotFound()` (404, so slugs can't be probed); a member without the right
     gets 403. `WorkspaceController` + `WorkspacePolicy` are the worked example.
   - Test the boundary both ways: another agency's user, and this agency's slug with another agency's child.
+- **Email builder:** a workspace owns `Template`s, `Block`s and `Style`s (`BelongsToWorkspace` trait; routes
+  `agencies/{agency}/workspaces/{workspace}/{templates|blocks|styles}/{id}`, all authorized with
+  `Gate::authorize('build', $workspace)`: whoever can open a workspace builds in it).
+  - The server **stores MJML and never compiles, evaluates or interpolates it.** No Blade, no `eval`, no template
+    engine over user content, ever. Assembly and compiling happen in `client/src/lib/mjml` (see Client conventions).
+  - A `Block` is included by its `slug` (`<mj-include path="footer" />`); the slug is unique per workspace and
+    fixed (`prohibited` on update).
+  - A `Style` is `settings` (JSON, set keys only: `Style::compact`) + `css`. Each workspace has exactly one base
+    style, its brand (`$workspace->brand()`, made on first use, never deletable); the rest are overlays, and a
+    template wears at most one (`templates.style_id`, an overlay of the same workspace, null on delete).
+    Setting values are validated to characters that cannot close an attribute or a CSS rule (`StyleRules`).
+  - The activity log records create, rename and delete of these, never content saves.
 - **Sign-up** is built self-serve and switched off: `REGISTRATION_OPEN=false` (`config('app.registration_open')`).
   While it is off, `POST /register` needs an `invite_token`. Invites are links (the app sends no email; copy the
   `url`), of two kinds, told apart by `invites.agency_id`:
@@ -179,7 +192,7 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 
 ### Testing
 
-- PHPUnit Feature tests grouped by area: `server/tests/Feature/{Auth,Agencies,Workspaces,Staff,Invites}/`; shared
+- PHPUnit Feature tests grouped by area: `server/tests/Feature/{Auth,Agencies,Workspaces,Builder,Staff,Invites}/`; shared
   helpers in `tests/Concerns/` (`CreatesUsers`: `agency()`, `ownerOf()`, `adminOf()`, `memberOf()`, `workspaceIn()`;
   `AssertsJsonKeys`). Every endpoint gets tests for its happy path, its
   validation, and its authorization boundary.
@@ -205,6 +218,14 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   with the sub-nav) and workspaces under `/a/$agency/w/$workspace`. `/agencies` is the signed-in home: it goes
   straight into the agency when you have one. Manager-only pages use `requireManager`; the API is still what
   enforces it, so show its 403/422 messages instead of re-implementing the role rules in the client.
+- **MJML assembly (`lib/mjml`)** is the single implementation of what turns source into an email, pure TypeScript
+  with no DOM or React (so a Node render can reuse it; it has unit tests: `npm test` in `client/`):
+  `assemble()` wraps a fragment, expands `mj-include` (nested, cycle-safe), puts the brand style then the overlay
+  at the start of `<mj-head>` (the email's own head wins), adds subject/preheader, and resolves `var(--name)`
+  (email clients have no custom properties). `keepLines: true` keeps inserted content on one line so MJML's error
+  lines are the editor's lines; exports use `false`. `compile()` lazy-loads `mjml-browser`.
+  **Compiled HTML is untrusted:** show it only in `<iframe sandbox="">` (no `allow-scripts`, no
+  `allow-same-origin`), never with `dangerouslySetInnerHTML`.
 - **Guards:** `beforeLoad: requireAuth | requireGuest | requireStaff` (`lib/route-guards.ts`). After login, follow
   `?next=` with `consumeNextParam()`. The router context carries `queryClient` for `ensureQueryData` in loaders.
 - **Shared pieces — reuse, don't re-style:**
@@ -268,7 +289,9 @@ The Playwright MCP server (`.mcp.json`) drives a headless browser live.
 
 Seeded users (password `passwordpassword`): `staff@mossolabs.example` (staff, in no agency) and, in the agency
 Northwind Studio (`northwind-studio`), `owner@`, `admin@` and `member@mossolabs.example`. Its workspaces are Aurora
-Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee only.
+Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee only. Aurora Coffee has a brand
+style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, and two templates
+("December offer" wears Holiday).
 
 ## Running the app
 
@@ -323,8 +346,13 @@ makes a good email quicker to build. MJML stays the source of truth.
   lock on the agency's memberships. Only an owner changes who the owners are.
 - **Staff see accounts, not content.** The staff portal lists agencies, owners and sizes; it never reads a
   workspace. Billing actions (comping an account) will live there.
-- **Planned, not built:** templates and blocks (belong to a workspace), per-workspace brand settings, Stripe
-  billing on the agency (Cashier), staff comping. `legacy-platform/` (gitignored) is the previous prototype: take
+- **Styling model:** one brand style per workspace (settings that generate the defaults, plus CSS) and optional
+  overlays for a series (a holiday design). An overlay holds only what it changes.
+- **Planned, not built:** block parameters; merge-tag preview data; template version history; a server-side
+  render (Node running `lib/mjml`) for test sends and thumbnails; an **MCP server** (with the first-party `laravel/mcp` package) so a developer's agent can
+  read a workspace's brand, blocks and templates and create emails from existing creative (Figma, Sketch), which
+  needs that server render to give the agent validation errors, and per-user API tokens scoped to an agency;
+  Stripe billing on the agency (Cashier); staff comping. `legacy-platform/` (gitignored) is the previous prototype: take
   ideas from it, not code. It evaluates user MJML as Blade (remote code execution) and never enforces tenancy.
 
 <!-- Add rules as they appear: invariants, which service owns which write, what each feature's tests guard.

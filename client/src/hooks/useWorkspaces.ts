@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { apiFetch, jsonBody } from '@/lib/api'
 import type {
   StoreWorkspaceBody,
@@ -20,6 +20,33 @@ export const workspaceKeys = {
   all: (agency: string) => [...agencyKeys.detail(agency), 'workspaces'] as const,
   list: (agency: string) => [...agencyKeys.detail(agency), 'workspaces', 'list'] as const,
   detail: (agency: string, workspace: string) => [...agencyKeys.detail(agency), 'workspaces', 'detail', workspace] as const,
+  /** Everything the workspace owns (templates, blocks, styles: useTemplates / useBlocks / useStyles). */
+  owned: (agency: string, workspace: string) => [...agencyKeys.detail(agency), 'workspaces', workspace] as const,
+}
+
+/** `/agencies/{agency}/workspaces/{workspace}`: the base path of what a workspace owns. */
+export const workspacePath = (agency: string, workspace: string) => `${base(agency)}/${encodeURIComponent(workspace)}`
+
+/**
+ * After a change to something a workspace owns: refresh the workspace's queries and the agency's
+ * activity (the change is logged there). Not the whole agency: an editor saves often, and nothing
+ * else of the agency changes. `except` is a query key to leave alone (a record just deleted, whose
+ * page may still be mounted: see useDeleteWorkspace).
+ */
+export const invalidateOwned = (
+  queryClient: QueryClient,
+  agency: string,
+  workspace: string,
+  except?: readonly unknown[],
+) => {
+  const skip = except ? JSON.stringify(except) : null
+  return Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: workspaceKeys.owned(agency, workspace),
+      predicate: (query) => JSON.stringify(query.queryKey) !== skip,
+    }),
+    queryClient.invalidateQueries({ queryKey: agencyKeys.activity(agency) }),
+  ])
 }
 
 /** GET …/workspaces — by name; managers get every workspace, a member the ones they are assigned to. */

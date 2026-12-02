@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Toaster } from '@/components/ui/sonner'
 import { useAuthToken, useLogout, useUser } from '@/hooks/useAuth'
+import { useFullHeight } from '@/hooks/useFullHeight'
 import { SHOW_DEVTOOLS } from '@/lib/app'
 
 /** What every route's `beforeLoad` / `loader` receives as `context` (set in main.tsx). */
@@ -40,9 +41,10 @@ function RootLayout() {
   const token = useAuthToken()
   const { data: user } = useUser()
   const nav = token ? (user?.is_staff ? [...NAV, ...STAFF_NAV] : NAV) : []
+  const fullHeight = useFullHeight()
   return (
     <>
-      <AppShell nav={<AppNav items={nav} />} account={<Account />}>
+      <AppShell nav={<AppNav items={nav} />} account={<Account />} footer={!fullHeight} fullHeight={fullHeight}>
         <Outlet />
       </AppShell>
       <Toaster position="bottom-right" />

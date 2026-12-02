@@ -74,17 +74,22 @@ export interface AppShellProps extends TopBarProps {
   children: React.ReactNode
   /** Hide the footer (e.g. a full-height editor). */
   footer?: boolean
+  /**
+   * Exactly the viewport's height from `lg` up, with <main> a flex column, so a page can fill what
+   * is under the top bar (`lg:flex-1 lg:min-h-0`) and scroll inside its own panes: the editors.
+   */
+  fullHeight?: boolean
 }
 
 /**
  * The page frame every route renders inside (routes/__root.tsx): top bar, <main>, footer.
  * Pages put their content in a PageContainer; centred single-task pages use AuthCard.
  */
-export function AppShell({ nav, account, footer = true, children, className }: AppShellProps) {
+export function AppShell({ nav, account, footer = true, fullHeight, children, className }: AppShellProps) {
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className={cn('flex min-h-svh flex-col', fullHeight && 'lg:h-svh')}>
       <TopBar nav={nav} account={account} className={className} />
-      <main id="main" className="flex-1">
+      <main id="main" className={cn('flex-1', fullHeight && 'lg:flex lg:min-h-0 lg:flex-col')}>
         {children}
       </main>
       {footer && <SiteFooter />}

@@ -31,6 +31,11 @@ export type Activity = Schemas['ActivityResource']
 export type Agency = Schemas['AgencyResource']
 export type Member = Schemas['MemberResource']
 export type Workspace = Schemas['WorkspaceResource']
+export type Template = Schemas['TemplateResource']
+export type TemplateSummary = Schemas['TemplateSummaryResource']
+export type Block = Schemas['BlockResource']
+export type Style = Schemas['StyleResource']
+export type StyleSettings = Style['settings']
 export type Invite = Schemas['InviteResource']
 export type InvitePreview = Schemas['InvitePreviewResource']
 export type StaffOverview = Schemas['StaffOverviewResource']
@@ -50,6 +55,15 @@ export type UpdateMemberBody = Schemas['UpdateMemberRequest']
 export type StoreWorkspaceBody = Schemas['StoreWorkspaceRequest']
 export type UpdateWorkspaceBody = Schemas['UpdateWorkspaceRequest']
 export type SyncWorkspaceMembersBody = Schemas['SyncWorkspaceMembersRequest']
+export type StoreTemplateBody = Schemas['StoreTemplateRequest']
+export type UpdateTemplateBody = Schemas['UpdateTemplateRequest']
+export type StoreBlockBody = Schemas['StoreBlockRequest']
+export type UpdateBlockBody = Schemas['UpdateBlockRequest']
+// Scramble marks `settings` required as soon as a rule beneath it is (`settings.custom.*.name`);
+// the rule on `settings` itself is `sometimes`. Verified against StyleRules.php.
+type OptionalSettings<T extends { settings: unknown }> = Omit<T, 'settings'> & { settings?: T['settings'] }
+export type StoreStyleBody = OptionalSettings<Schemas['StoreStyleRequest']>
+export type UpdateStyleBody = OptionalSettings<Schemas['UpdateStyleRequest']>
 export type StoreAgencyInviteBody = Schemas['StoreAgencyInviteRequest']
 export type StoreInviteBody = Schemas['StoreInviteRequest']
 export type UpdateStaffUserBody = Schemas['UpdateStaffUserRequest']

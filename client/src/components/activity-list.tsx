@@ -1,6 +1,6 @@
 import { ArrowRight, History } from 'lucide-react'
 import { EmptyState } from '@/components/query-state'
-import type { Activity } from '@/lib/api-client/types'
+import type { Activity, Workspace } from '@/lib/api-client/types'
 import { humanize } from '@/lib/constants'
 import { EMPTY, fmtDate, fmtRelative } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -76,9 +76,25 @@ function custom(a: Activity): string | undefined {
   }
 }
 
+/** What a workspace owns, by `subject.type`: their entries name the kind ("the template “Welcome”"). */
+const WORKSPACE_RECORDS: Record<string, string> = { template: 'template', block: 'block', style: 'style' }
+
+/** "created the template “Welcome” in Aurora Coffee" (the workspace when it is known). */
+function workspaceRecord(a: Activity, verb: string, workspaces?: readonly Pick<Workspace, 'id' | 'name'>[]): string | undefined {
+  const kind = a.subject ? WORKSPACE_RECORDS[a.subject.type] : undefined
+  if (!kind) return undefined
+  const name = nameOf(a.changes)
+  const workspace = workspaces?.find((w) => w.id === a.properties.workspace_id)?.name
+  return `${verb} the ${kind}${name ? ` ${name}` : ''}${workspace ? ` in ${workspace}` : ''}`
+}
+
 /** "updated this workspace" / "created “Aurora Coffee”" / "removed Ana Lima" / the entry's own text. */
-function sentence(a: Activity, subject?: string): React.ReactNode {
+function sentence(a: Activity, subject?: string, workspaces?: readonly Pick<Workspace, 'id' | 'name'>[]): React.ReactNode {
   const verb = a.event ? VERBS[a.event] : undefined
+  if (verb && !subject) {
+    const record = workspaceRecord(a, verb, workspaces)
+    if (record) return record
+  }
   const what = subject ?? nameOf(a.changes)
   if (verb && what) return `${verb} ${what}`
   const told = custom(a)
@@ -100,11 +116,13 @@ export interface ActivityListProps {
    * that mixes records (an agency's): each entry then names its record ("created “Aurora Coffee”").
    */
   subject?: string
+  /** The agency's workspaces, to say where a template, block or style changed ("… in Aurora Coffee"). */
+  workspaces?: readonly Pick<Workspace, 'id' | 'name'>[]
   className?: string
 }
 
 /** An activity log (newest first): who did what, when, and which fields changed. */
-export function ActivityList({ activities, subject, className }: ActivityListProps) {
+export function ActivityList({ activities, subject, workspaces, className }: ActivityListProps) {
   if (!activities.length) {
     return <EmptyState variant="plain" icon={History} title="No activity yet" description="Changes will show up here." />
   }
@@ -116,7 +134,7 @@ export function ActivityList({ activities, subject, className }: ActivityListPro
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <p className="text-sm">
                 <span className="font-medium">{a.causer?.name ?? 'System'}</span>{' '}
-                {sentence(a, subject)}
+                {sentence(a, subject, workspaces)}
               </p>
               <time dateTime={a.created_at} title={fmtDate(a.created_at, { time: true })} className="text-sm text-muted-foreground">
                 {fmtRelative(a.created_at)}

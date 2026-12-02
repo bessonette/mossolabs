@@ -65,12 +65,18 @@ const apiOrigin = (() => {
 // anything. img-src allows https: for images served from another host (object
 // storage, signed URLs). Tighten img-src and switch to enforcing once production
 // has run clean.
+//
+// The email preview is an <iframe sandbox="" srcdoc=…>, and a srcdoc document inherits
+// this policy. Emails load their images from anywhere (img-src https:) and their web
+// fonts as a stylesheet <link> (mj-font: Google Fonts and the like) that pulls font
+// files from another host: hence style-src https: and font-src https:. The frame runs
+// no script (empty sandbox), so script-src stays 'self'.
 const CSP = [
   "default-src 'self'",
   `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}`,
   "img-src 'self' data: blob: https:",
-  "style-src 'self' 'unsafe-inline'",
-  "font-src 'self' data:",
+  "style-src 'self' 'unsafe-inline' https:",
+  "font-src 'self' data: https:",
   "script-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
