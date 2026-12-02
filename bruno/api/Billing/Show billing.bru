@@ -1,0 +1,24 @@
+meta {
+  name: Show billing
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/billing
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Status, plan, usage against the plan's limits, and the plans on offer.
+}

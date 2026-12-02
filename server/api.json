@@ -1149,6 +1149,145 @@
                 }
             }
         },
+        "/agencies/{agency}/billing": {
+            "get": {
+                "operationId": "billing.show",
+                "description": "Status, plan, usage against the plan's limits, and the plans on offer.",
+                "summary": "Show billing",
+                "tags": [
+                    "Billing"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`BillingResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BillingResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/billing/checkout": {
+            "post": {
+                "operationId": "billing.checkout",
+                "description": "Returns the `url` of a Stripe Checkout page for the plan, billed now for the first\nmonth or year. 422 when the agency already has a subscription (change it in the\nportal), when the plan holds less than the agency already has, or when the plan is\nnot for sale yet.",
+                "summary": "Start a subscription",
+                "tags": [
+                    "Billing"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CheckoutRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`RedirectResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RedirectResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/billing/portal": {
+            "post": {
+                "operationId": "billing.portal",
+                "description": "Returns the `url` of Stripe's portal for this agency: card, invoices, change or cancel\nthe plan. 422 before the agency has ever started a checkout.",
+                "summary": "Open the billing portal",
+                "tags": [
+                    "Billing"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`RedirectResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RedirectResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/agencies/{agency}/workspaces/{workspace}/blocks": {
             "get": {
                 "operationId": "block.index",
@@ -1733,6 +1872,146 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/staff/agencies/{agency}/grants": {
+            "get": {
+                "operationId": "staff.grants",
+                "description": "Newest first, ended and revoked ones included.",
+                "summary": "List an agency's grants",
+                "tags": [
+                    "Staff"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `GrantResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/GrantResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "staff.storeGrant",
+                "description": "Puts the agency on `plan` without Stripe (a comped account, a custom deal, a longer\ntrial) and/or raises `limits` above its plan's, until `ends_at` (null = until\nrevoked). `note` says why. It replaces the agency's current grant, if any.",
+                "summary": "Grant a plan or limits",
+                "tags": [
+                    "Staff"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreGrantRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`GrantResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GrantResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/staff/agencies/{agency}/grants/{grant}": {
+            "delete": {
+                "operationId": "staff.revokeGrant",
+                "description": "It stops applying at once: the agency falls back to its subscription, its trial, or\nread-only. Returns the grant.",
+                "summary": "Revoke a grant",
+                "tags": [
+                    "Staff"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "grant",
+                        "in": "path",
+                        "required": true,
+                        "description": "The grant ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`GrantResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GrantResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -2598,7 +2877,7 @@
             },
             "post": {
                 "operationId": "workspace.store",
-                "description": "Owners and admins. The `slug` is derived from the name, unique within the agency, and\nnever changes.",
+                "description": "Owners and admins. The `slug` is derived from the name, unique within the agency, and\nnever changes. 402 (`limit_reached`) when the plan's workspaces are used up.",
                 "summary": "Create a workspace",
                 "tags": [
                     "Workspace"
@@ -2990,6 +3269,42 @@
                     "workspaces_count": {
                         "type": "integer"
                     },
+                    "billing": {
+                        "type": "object",
+                        "properties": {
+                            "status": {
+                                "$ref": "#/components/schemas/BillingStatus"
+                            },
+                            "plan": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "plan_name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "can_write": {
+                                "type": "boolean"
+                            },
+                            "ends_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "status",
+                            "plan",
+                            "plan_name",
+                            "can_write",
+                            "ends_at"
+                        ]
+                    },
                     "created_at": {
                         "type": "string"
                     }
@@ -3001,6 +3316,7 @@
                     "role",
                     "members_count",
                     "workspaces_count",
+                    "billing",
                     "created_at"
                 ],
                 "title": "AgencyResource"
@@ -3148,6 +3464,192 @@
                 ],
                 "title": "AuthTokenResource"
             },
+            "BillingResource": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "$ref": "#/components/schemas/BillingStatus"
+                    },
+                    "plan": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "plan_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "interval": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "can_write": {
+                        "type": "boolean"
+                    },
+                    "ends_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cancelled": {
+                        "type": "boolean"
+                    },
+                    "has_subscription": {
+                        "type": "boolean"
+                    },
+                    "has_customer": {
+                        "type": "boolean"
+                    },
+                    "usage": {
+                        "type": "object",
+                        "properties": {
+                            "workspaces": {
+                                "type": "object",
+                                "properties": {
+                                    "used": {
+                                        "type": "integer"
+                                    },
+                                    "limit": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "used",
+                                    "limit"
+                                ]
+                            },
+                            "members": {
+                                "type": "object",
+                                "properties": {
+                                    "used": {
+                                        "type": "integer"
+                                    },
+                                    "limit": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "used",
+                                    "limit"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "workspaces",
+                            "members"
+                        ]
+                    },
+                    "currency": {
+                        "type": "string"
+                    },
+                    "plans": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "key": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "summary": {
+                                    "type": "string"
+                                },
+                                "limits": {
+                                    "type": "object",
+                                    "properties": {
+                                        "workspaces": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "members": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "workspaces",
+                                        "members"
+                                    ]
+                                },
+                                "prices": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "month": {
+                                            "type": "integer"
+                                        },
+                                        "year": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "month",
+                                        "year"
+                                    ]
+                                },
+                                "fits": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "key",
+                                "name",
+                                "summary",
+                                "limits",
+                                "prices",
+                                "fits"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "status",
+                    "plan",
+                    "plan_name",
+                    "interval",
+                    "can_write",
+                    "ends_at",
+                    "cancelled",
+                    "has_subscription",
+                    "has_customer",
+                    "usage",
+                    "currency",
+                    "plans"
+                ],
+                "title": "BillingResource"
+            },
+            "BillingStatus": {
+                "type": "string",
+                "description": "| |\n|---|\n| `trial` <br/> In the free trial. |\n| `active` <br/> A paid subscription in good standing (or cancelled and still inside the paid period). |\n| `comped` <br/> On a plan granted by staff. |\n| `past_due` <br/> A payment failed and Stripe is retrying. Nothing is taken away yet. |\n| `lapsed` <br/> No plan: the trial ended, or the subscription did. Read-only. |",
+                "enum": [
+                    "trial",
+                    "active",
+                    "comped",
+                    "past_due",
+                    "lapsed"
+                ],
+                "title": "BillingStatus"
+            },
             "BlockResource": {
                 "type": "object",
                 "properties": {
@@ -3187,6 +3689,32 @@
                 ],
                 "title": "BlockResource"
             },
+            "CheckoutRequest": {
+                "type": "object",
+                "description": "POST /agencies/{agency}/billing/checkout.",
+                "properties": {
+                    "plan": {
+                        "type": "string",
+                        "enum": [
+                            "solo",
+                            "studio",
+                            "agency"
+                        ]
+                    },
+                    "interval": {
+                        "type": "string",
+                        "enum": [
+                            "month",
+                            "year"
+                        ]
+                    }
+                },
+                "required": [
+                    "plan",
+                    "interval"
+                ],
+                "title": "CheckoutRequest"
+            },
             "ForgotPasswordRequest": {
                 "type": "object",
                 "description": "POST /forgot-password. Only a malformed email is an error (see AuthController).",
@@ -3201,6 +3729,85 @@
                     "email"
                 ],
                 "title": "ForgotPasswordRequest"
+            },
+            "GrantResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "plan": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "limits": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "workspaces": {
+                                "type": "integer"
+                            },
+                            "members": {
+                                "type": "integer"
+                            }
+                        }
+                    },
+                    "note": {
+                        "type": "string"
+                    },
+                    "active": {
+                        "type": "boolean"
+                    },
+                    "ends_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "revoked_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "granted_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "plan",
+                    "limits",
+                    "note",
+                    "active",
+                    "ends_at",
+                    "revoked_at",
+                    "granted_by",
+                    "created_at"
+                ],
+                "title": "GrantResource"
             },
             "InvitePreviewResource": {
                 "type": "object",
@@ -3400,6 +4007,18 @@
                 ],
                 "title": "MessageResource"
             },
+            "RedirectResource": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "url"
+                ],
+                "title": "RedirectResource"
+            },
             "RegisterRequest": {
                 "type": "object",
                 "description": "POST /register. With an `invite_token`: an agency invite joins that agency, a staff\ninvite founds a new one (`agency_name`). Without a token: only when sign-up is open\n(`app.registration_open`), and it founds a new agency.",
@@ -3513,6 +4132,42 @@
                     "workspaces_count": {
                         "type": "integer"
                     },
+                    "billing": {
+                        "type": "object",
+                        "properties": {
+                            "status": {
+                                "$ref": "#/components/schemas/BillingStatus"
+                            },
+                            "plan": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "plan_name": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "can_write": {
+                                "type": "boolean"
+                            },
+                            "ends_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "status",
+                            "plan",
+                            "plan_name",
+                            "can_write",
+                            "ends_at"
+                        ]
+                    },
                     "created_at": {
                         "type": "string"
                     }
@@ -3524,6 +4179,7 @@
                     "owners",
                     "members_count",
                     "workspaces_count",
+                    "billing",
                     "created_at"
                 ],
                 "title": "StaffAgencyResource"
@@ -3744,6 +4400,65 @@
                     "name"
                 ],
                 "title": "StoreBlockRequest"
+            },
+            "StoreGrantRequest": {
+                "type": "object",
+                "description": "POST /staff/agencies/{agency}/grants.",
+                "properties": {
+                    "plan": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A plan to put the agency on (any plan, Scale included), or null to only raise limits.",
+                        "enum": [
+                            "solo",
+                            "studio",
+                            "agency",
+                            "scale",
+                            null
+                        ]
+                    },
+                    "limits": {
+                        "type": "object",
+                        "description": "Raise limits above the plan's.",
+                        "properties": {
+                            "workspaces": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 10000
+                            },
+                            "members": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 10000
+                            }
+                        }
+                    },
+                    "note": {
+                        "type": "string",
+                        "description": "Why: a comp, a custom deal, a longer trial. Shown to other staff.",
+                        "maxLength": 255
+                    },
+                    "ends_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "When it stops by itself. Null = until revoked."
+                    }
+                },
+                "required": [
+                    "note"
+                ],
+                "title": "StoreGrantRequest"
             },
             "StoreInviteRequest": {
                 "type": "object",

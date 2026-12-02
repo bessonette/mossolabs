@@ -2,6 +2,7 @@
 
 namespace App\Mcp;
 
+use App\Billing\BillingException;
 use App\Http\Middleware\EnsureMcpToken;
 use App\Models\Agency;
 use App\Models\Style;
@@ -70,6 +71,16 @@ class McpContext
         }
 
         return $workspace;
+    }
+
+    /** For tools that change something: the agency must have a plan. */
+    public function ensureWritable(): void
+    {
+        try {
+            $this->requireAgency()->entitlements()->ensureWritable();
+        } catch (BillingException $e) {
+            throw new AuthorizationException($e->getMessage());
+        }
     }
 
     /** An overlay of the workspace by name or id; null for none. */

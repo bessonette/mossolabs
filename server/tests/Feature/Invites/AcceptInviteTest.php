@@ -34,7 +34,7 @@ class AcceptInviteTest extends TestCase
             ->assertJsonPath('role', 'admin')
             ->assertJsonPath('members_count', 1);
 
-        $this->assertExactKeys(['id', 'name', 'slug', 'role', 'members_count', 'workspaces_count', 'created_at'], $response);
+        $this->assertExactKeys(['id', 'name', 'slug', 'role', 'members_count', 'workspaces_count', 'billing', 'created_at'], $response);
         $this->assertSame(AgencyRole::Admin, $agency->roleOf($user));
         $this->assertSame(1, $invite->fresh()->uses);
         $this->assertSame(1, Activity::query()->forSubject($agency)->where('event', 'member_joined')->count());

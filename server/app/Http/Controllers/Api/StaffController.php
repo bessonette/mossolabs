@@ -3,20 +3,24 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Billing\StoreGrantRequest;
 use App\Http\Requests\Staff\StaffAgencyIndexRequest;
 use App\Http\Requests\Staff\StaffUserIndexRequest;
 use App\Http\Requests\Staff\StoreInviteRequest;
 use App\Http\Requests\Staff\UpdateStaffUserRequest;
+use App\Http\Resources\GrantResource;
 use App\Http\Resources\InviteResource;
 use App\Http\Resources\StaffAgencyResource;
 use App\Http\Resources\StaffOverviewResource;
 use App\Http\Resources\StaffUserResource;
 use App\Models\Agency;
+use App\Models\Grant;
 use App\Models\Invite;
 use App\Models\User;
 use App\Services\StaffAccess;
 use DomainException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -172,5 +176,61 @@ class StaffController extends Controller
         }
 
         return new InviteResource($invite->load('creator'));
+    }
+
+    /**
+     * List an agency's grants
+     *
+     * Newest first, ended and revoked ones included.
+     */
+    public function grants(Agency $agency)
+    {
+        return GrantResource::collection($agency->grants()->with('grantedBy')->latest('id')->get());
+    }
+
+    /**
+     * Grant a plan or limits
+     *
+     * Puts the agency on `plan` without Stripe (a comped account, a custom deal, a longer
+     * trial) and/or raises `limits` above its plan's, until `ends_at` (null = until
+     * revoked). `note` says why. It replaces the agency's current grant, if any.
+     */
+    public function storeGrant(StoreGrantRequest $request, Agency $agency)
+    {
+        $grant = DB::transaction(function () use ($request, $agency) {
+            $agency->grants()->active()->update(['revoked_at' => now()]);
+
+            return $agency->grants()->create([
+                'plan' => $request->validated('plan'),
+                'limits' => array_filter($request->validated('limits') ?? [], fn ($v) => $v !== null) ?: null,
+                'note' => $request->validated('note'),
+                'ends_at' => $request->validated('ends_at'),
+                'granted_by' => $request->user()->id,
+            ]);
+        });
+
+        activity()->performedOn($agency)->causedBy($request->user())->event('grant_created')
+            ->withProperties(['plan' => $grant->plan, 'limits' => $grant->limits, 'ends_at' => $grant->ends_at?->toJSON(), 'note' => $grant->note])
+            ->log('Plan granted by staff');
+
+        return (new GrantResource($grant->load('grantedBy')))->response()->setStatusCode(201);
+    }
+
+    /**
+     * Revoke a grant
+     *
+     * It stops applying at once: the agency falls back to its subscription, its trial, or
+     * read-only. Returns the grant.
+     */
+    public function revokeGrant(Request $request, Agency $agency, Grant $grant): GrantResource
+    {
+        if ($grant->isActive()) {
+            $grant->update(['revoked_at' => now()]);
+
+            activity()->performedOn($agency)->causedBy($request->user())->event('grant_revoked')
+                ->withProperties(['plan' => $grant->plan])->log('Staff grant revoked');
+        }
+
+        return new GrantResource($grant->load('grantedBy'));
     }
 }

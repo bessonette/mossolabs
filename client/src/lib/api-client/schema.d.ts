@@ -431,6 +431,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agencies/{agency}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show billing
+         * @description Status, plan, usage against the plan's limits, and the plans on offer.
+         */
+        get: operations["billing.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a subscription
+         * @description Returns the `url` of a Stripe Checkout page for the plan, billed now for the first
+         *     month or year. 422 when the agency already has a subscription (change it in the
+         *     portal), when the plan holds less than the agency already has, or when the plan is
+         *     not for sale yet.
+         */
+        post: operations["billing.checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/billing/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the billing portal
+         * @description Returns the `url` of Stripe's portal for this agency: card, invoices, change or cancel
+         *     the plan. 422 before the agency has ever started a checkout.
+         */
+        post: operations["billing.portal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agencies/{agency}/workspaces/{workspace}/blocks": {
         parameters: {
             query?: never;
@@ -603,6 +667,53 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/agencies/{agency}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List an agency's grants
+         * @description Newest first, ended and revoked ones included.
+         */
+        get: operations["staff.grants"];
+        put?: never;
+        /**
+         * Grant a plan or limits
+         * @description Puts the agency on `plan` without Stripe (a comped account, a custom deal, a longer
+         *     trial) and/or raises `limits` above its plan's, until `ends_at` (null = until
+         *     revoked). `note` says why. It replaces the agency's current grant, if any.
+         */
+        post: operations["staff.storeGrant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/agencies/{agency}/grants/{grant}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a grant
+         * @description It stops applying at once: the agency falls back to its subscription, its trial, or
+         *     read-only. Returns the grant.
+         */
+        delete: operations["staff.revokeGrant"];
         options?: never;
         head?: never;
         patch?: never;
@@ -817,7 +928,7 @@ export interface paths {
         /**
          * Create a workspace
          * @description Owners and admins. The `slug` is derived from the name, unique within the agency, and
-         *     never changes.
+         *     never changes. 402 (`limit_reached`) when the plan's workspaces are used up.
          */
         post: operations["workspace.store"];
         delete?: never;
@@ -921,6 +1032,13 @@ export interface components {
             role: components["schemas"]["AgencyRole"];
             members_count: number;
             workspaces_count: number;
+            billing: {
+                status: components["schemas"]["BillingStatus"];
+                plan: string | null;
+                plan_name: string | null;
+                can_write: boolean;
+                ends_at: string | null;
+            };
             created_at: string;
         };
         /**
@@ -963,6 +1081,55 @@ export interface components {
             token_type: "Bearer";
             user: components["schemas"]["UserResource"];
         };
+        /** BillingResource */
+        BillingResource: {
+            status: components["schemas"]["BillingStatus"];
+            plan: string | null;
+            plan_name: string | null;
+            interval: string | null;
+            can_write: boolean;
+            ends_at: string | null;
+            cancelled: boolean;
+            has_subscription: boolean;
+            has_customer: boolean;
+            usage: {
+                workspaces: {
+                    used: number;
+                    limit: number | null;
+                };
+                members: {
+                    used: number;
+                    limit: number | null;
+                };
+            };
+            currency: string;
+            plans: {
+                key: string;
+                name: string;
+                summary: string;
+                limits: {
+                    workspaces: number | null;
+                    members: number | null;
+                };
+                prices: {
+                    month: number;
+                    year: number;
+                } | null;
+                fits: boolean;
+            }[];
+        };
+        /**
+         * BillingStatus
+         * @description | |
+         *     |---|
+         *     | `trial` <br/> In the free trial. |
+         *     | `active` <br/> A paid subscription in good standing (or cancelled and still inside the paid period). |
+         *     | `comped` <br/> On a plan granted by staff. |
+         *     | `past_due` <br/> A payment failed and Stripe is retrying. Nothing is taken away yet. |
+         *     | `lapsed` <br/> No plan: the trial ended, or the subscription did. Read-only. |
+         * @enum {string}
+         */
+        BillingStatus: "trial" | "active" | "comped" | "past_due" | "lapsed";
         /** BlockResource */
         BlockResource: {
             id: number;
@@ -974,12 +1141,40 @@ export interface components {
             updated_at: string;
         };
         /**
+         * CheckoutRequest
+         * @description POST /agencies/{agency}/billing/checkout.
+         */
+        CheckoutRequest: {
+            /** @enum {string} */
+            plan: "solo" | "studio" | "agency";
+            /** @enum {string} */
+            interval: "month" | "year";
+        };
+        /**
          * ForgotPasswordRequest
          * @description POST /forgot-password. Only a malformed email is an error (see AuthController).
          */
         ForgotPasswordRequest: {
             /** Format: email */
             email: string;
+        };
+        /** GrantResource */
+        GrantResource: {
+            id: number;
+            plan: string | null;
+            limits: {
+                workspaces?: number;
+                members?: number;
+            } | null;
+            note: string;
+            active: boolean;
+            ends_at: string | null;
+            revoked_at: string | null;
+            granted_by: {
+                id: number;
+                name: string;
+            } | null;
+            created_at: string;
         };
         /** InvitePreviewResource */
         InvitePreviewResource: {
@@ -1035,6 +1230,10 @@ export interface components {
         MessageResource: {
             message: string;
         };
+        /** RedirectResource */
+        RedirectResource: {
+            url: string;
+        };
         /**
          * RegisterRequest
          * @description POST /register. With an `invite_token`: an agency invite joins that agency, a staff
@@ -1075,6 +1274,13 @@ export interface components {
             }[];
             members_count: number;
             workspaces_count: number;
+            billing: {
+                status: components["schemas"]["BillingStatus"];
+                plan: string | null;
+                plan_name: string | null;
+                can_write: boolean;
+                ends_at: string | null;
+            };
             created_at: string;
         };
         /** StaffOverviewResource */
@@ -1155,6 +1361,29 @@ export interface components {
             slug?: string;
             description?: string | null;
             mjml?: string | null;
+        };
+        /**
+         * StoreGrantRequest
+         * @description POST /staff/agencies/{agency}/grants.
+         */
+        StoreGrantRequest: {
+            /**
+             * @description A plan to put the agency on (any plan, Scale included), or null to only raise limits.
+             * @enum {string|null}
+             */
+            plan?: "solo" | "studio" | "agency" | "scale" | null;
+            /** @description Raise limits above the plan's. */
+            limits?: {
+                workspaces?: number | null;
+                members?: number | null;
+            };
+            /** @description Why: a comp, a custom deal, a longer trial. Shown to other staff. */
+            note: string;
+            /**
+             * Format: date-time
+             * @description When it stops by itself. Null = until revoked.
+             */
+            ends_at?: string | null;
         };
         /**
          * StoreInviteRequest
@@ -2187,6 +2416,89 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "billing.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `BillingResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "billing.checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutRequest"];
+            };
+        };
+        responses: {
+            /** @description `RedirectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "billing.portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `RedirectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedirectResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "block.index": {
         parameters: {
             query?: never;
@@ -2518,6 +2830,88 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "staff.grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `GrantResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "staff.storeGrant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreGrantRequest"];
+            };
+        };
+        responses: {
+            /** @description `GrantResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "staff.revokeGrant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The grant ID */
+                grant: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `GrantResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "staff.invites": {

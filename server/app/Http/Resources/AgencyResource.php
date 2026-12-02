@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Billing\BillingStatus;
+use App\Billing\BillingSummary;
 use App\Enums\AgencyRole;
 use App\Models\Agency;
 use Illuminate\Http\Request;
@@ -23,6 +25,7 @@ class AgencyResource extends JsonResource
      *   role: AgencyRole,
      *   members_count: int,
      *   workspaces_count: int,
+     *   billing: array{status: BillingStatus, plan: ?string, plan_name: ?string, can_write: bool, ends_at: ?string},
      *   created_at: string,
      * }
      */
@@ -38,6 +41,7 @@ class AgencyResource extends JsonResource
             'role' => $role,
             'members_count' => (int) $this->memberships_count,
             'workspaces_count' => (int) $this->workspaces_count,
+            'billing' => BillingSummary::for($this->resource),
             'created_at' => $this->created_at?->toJSON(),
         ];
     }

@@ -1,0 +1,34 @@
+meta {
+  name: Start a subscription
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/billing/checkout
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+body:json {
+  {
+    "plan": "solo",
+    "interval": "month"
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Returns the `url` of a Stripe Checkout page for the plan, billed now for the first
+  month or year. 422 when the agency already has a subscription (change it in the
+  portal), when the plan holds less than the agency already has, or when the plan is
+  not for sale yet.
+}

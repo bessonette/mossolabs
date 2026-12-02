@@ -1,0 +1,38 @@
+meta {
+  name: Grant a plan or limits
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/staff/agencies/:agency/grants
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+body:json {
+  {
+    "plan": "solo",
+    "limits": {
+      "workspaces": "",
+      "members": ""
+    },
+    "note": "",
+    "ends_at": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Puts the agency on `plan` without Stripe (a comped account, a custom deal, a longer
+  trial) and/or raises `limits` above its plan's, until `ends_at` (null = until
+  revoked). `note` says why. It replaces the agency's current grant, if any.
+}

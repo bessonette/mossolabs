@@ -25,6 +25,7 @@ class SaveBlock extends BuilderTool
 
     protected function respond(Request $request): array
     {
+        $this->context->ensureWritable();
         $workspace = $this->context->workspace($request->get('workspace'));
         $block = $workspace->blocks()->where('slug', (string) $request->get('slug'))->first();
 

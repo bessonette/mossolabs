@@ -149,9 +149,13 @@ class Invite extends Model
      */
     public function accept(User $user, ?string $agencyName = null): Agency
     {
-        $agency = $this->joinsAgency()
-            ? tap($this->agency, fn (Agency $agency) => $agency->addMember($user, $this->role ?? AgencyRole::Member))
-            : Agency::found((string) $agencyName, $user);
+        if ($this->joinsAgency()) {
+            // The plan may have filled up (or ended) since the invite was made.
+            $this->agency->entitlements()->ensureRoom('members', $this->agency->memberships()->count());
+            $agency = tap($this->agency, fn (Agency $agency) => $agency->addMember($user, $this->role ?? AgencyRole::Member));
+        } else {
+            $agency = Agency::found((string) $agencyName, $user);
+        }
         $this->increment('uses');
 
         return $agency;

@@ -1,0 +1,24 @@
+meta {
+  name: List an agency's grants
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/staff/agencies/:agency/grants
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Newest first, ended and revoked ones included.
+}

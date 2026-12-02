@@ -40,6 +40,7 @@ class AgencyInviteController extends Controller
     public function store(StoreAgencyInviteRequest $request, Agency $agency)
     {
         Gate::authorize('manageInvites', $agency);
+        $agency->entitlements()->ensureRoom('members', $agency->memberships()->count());
 
         $invite = Invite::issue($request->user(), [
             'email' => $request->validated('email'),

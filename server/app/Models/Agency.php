@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Billing\Entitlements;
 use App\Enums\AgencyRole;
 use Database\Factories\AgencyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
+use Laravel\Cashier\Billable;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -28,6 +30,18 @@ use Spatie\Activitylog\Support\LogOptions;
 #[Fillable(['name'])]
 class Agency extends Model
 {
+    use Billable;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['trial_ends_at' => 'datetime'];
+    }
+
+    private ?Entitlements $entitlements = null;
+
     /** @use HasFactory<AgencyFactory> */
     use HasFactory, LogsActivity;
 
@@ -59,9 +73,41 @@ class Agency extends Model
     public static function found(string $name, User $owner): self
     {
         $agency = self::create(['name' => $name]);
+        $agency->forceFill(['trial_ends_at' => now()->addDays(config('billing.trial_days'))])->save();
         $agency->addMember($owner, AgencyRole::Owner);
 
         return $agency;
+    }
+
+    /** Staff grants: comped plans, custom deals, raised limits. @return HasMany<Grant, $this> */
+    public function grants(): HasMany
+    {
+        return $this->hasMany(Grant::class);
+    }
+
+    /** What this agency may do right now (plan, limits, read-only or not). Read once per instance. */
+    public function entitlements(): Entitlements
+    {
+        return $this->entitlements ??= Entitlements::for($this);
+    }
+
+    /** After anything that changes them (a grant, a webhook) within the same request. */
+    public function forgetEntitlements(): static
+    {
+        $this->entitlements = null;
+
+        return $this;
+    }
+
+    /** Stripe shows the agency's name and sends receipts to its first owner. */
+    public function stripeName(): ?string
+    {
+        return $this->name;
+    }
+
+    public function stripeEmail(): ?string
+    {
+        return $this->owners()->orderBy('agency_user.created_at')->value('email');
     }
 
     /** @return HasMany<Membership, $this> */

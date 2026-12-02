@@ -1,0 +1,25 @@
+meta {
+  name: Open the billing portal
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/billing/portal
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Returns the `url` of Stripe's portal for this agency: card, invoices, change or cancel
+  the plan. 422 before the agency has ever started a checkout.
+}

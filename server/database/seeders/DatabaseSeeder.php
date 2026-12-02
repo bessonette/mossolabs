@@ -37,6 +37,8 @@ class DatabaseSeeder extends Seeder
         $member = User::factory()->create(['name' => 'Member User', 'email' => 'member@mossolabs.example']);
 
         $agency = Agency::found('Northwind Studio', $owner);
+        // On a staff grant with no end, so the dev and e2e data never go read-only.
+        $agency->grants()->create(['plan' => 'agency', 'note' => 'Seeded demo agency']);
         $agency->addMember($admin, AgencyRole::Admin);
         $agency->addMember($member, AgencyRole::Member);
 

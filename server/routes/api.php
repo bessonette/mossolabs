@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AgencyMemberController;
 use App\Http\Controllers\Api\ApiTokenController;
 use App\Http\Controllers\Api\AssetController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\InviteController;
 use App\Http\Controllers\Api\StaffController;
@@ -56,10 +57,16 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
     // THROUGH it (scopeBindings: a workspace or invite of another agency is a 404). Each
     // method authorizes against the user's membership in that agency (AgencyPolicy,
     // WorkspacePolicy); a non-member gets a 404.
-    Route::prefix('agencies/{agency}')->scopeBindings()->group(function () {
+    // `writable`: an agency with no plan is read-only (402 on anything but GET and DELETE).
+    Route::prefix('agencies/{agency}')->scopeBindings()->middleware('writable')->group(function () {
         Route::get('/', [AgencyController::class, 'show']);
         Route::patch('/', [AgencyController::class, 'update']);
         Route::get('activity', [AgencyController::class, 'activity']);
+
+        // Owners only. Paying and managing the plan happen on Stripe's pages.
+        Route::get('billing', [BillingController::class, 'show'])->name('billing.show');
+        Route::post('billing/checkout', [BillingController::class, 'checkout'])->name('billing.checkout');
+        Route::post('billing/portal', [BillingController::class, 'portal'])->name('billing.portal');
 
         Route::get('members', [AgencyMemberController::class, 'index']);
         Route::patch('members/{user}', [AgencyMemberController::class, 'update'])->withoutScopedBindings();
@@ -101,6 +108,9 @@ Route::prefix('staff')->middleware(['auth:sanctum', 'app-token', 'staff'])->grou
     Route::get('users', [StaffController::class, 'users']);
     Route::patch('users/{user}', [StaffController::class, 'updateUser']);
     Route::get('agencies', [StaffController::class, 'agencies']);
+    Route::get('agencies/{agency}/grants', [StaffController::class, 'grants']);
+    Route::post('agencies/{agency}/grants', [StaffController::class, 'storeGrant']);
+    Route::delete('agencies/{agency}/grants/{grant}', [StaffController::class, 'revokeGrant'])->scopeBindings();
     Route::get('invites', [StaffController::class, 'invites']);
     Route::post('invites', [StaffController::class, 'storeInvite']);
     Route::delete('invites/{invite}', [StaffController::class, 'destroyInvite']);

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAgencyWritable;
 use App\Http\Middleware\EnsureAppToken;
 use App\Http\Middleware\EnsureMcpToken;
 use App\Http\Middleware\EnsureStaff;
@@ -34,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'staff' => EnsureStaff::class,
             'app-token' => EnsureAppToken::class,
+            'writable' => EnsureAgencyWritable::class,
             'mcp-token' => EnsureMcpToken::class,
         ]);
     })

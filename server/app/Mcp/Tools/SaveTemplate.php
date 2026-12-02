@@ -26,6 +26,7 @@ class SaveTemplate extends BuilderTool
 
     protected function respond(Request $request): array
     {
+        $this->context->ensureWritable();
         $workspace = $this->context->workspace($request->get('workspace'));
         $template = $request->get('id') === null ? null : ($workspace->templates()->find((int) $request->get('id'))
             ?? throw ValidationException::withMessages(['id' => 'No template with that id. Call list-templates.']));

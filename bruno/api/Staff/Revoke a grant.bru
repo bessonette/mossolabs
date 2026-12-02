@@ -1,0 +1,27 @@
+meta {
+  name: Revoke a grant
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/staff/agencies/:agency/grants/:grant
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The grant ID')
+  grant: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  It stops applying at once: the agency falls back to its subscription, its trial, or
+  read-only. Returns the grant.
+}

@@ -17,6 +17,7 @@ class AgentImageController extends Controller
 {
     public function store(StoreAssetRequest $request, string $workspace, McpContext $context, AssetStore $store): JsonResponse
     {
+        $context->requireAgency()->entitlements()->ensureWritable();
         $asset = $store->store($context->workspace($workspace), $request->file('file'), $request->validated('name'), $request->boolean('replace'));
 
         return response()->json([

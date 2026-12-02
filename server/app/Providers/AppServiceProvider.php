@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Billing\BillingGateway;
+use App\Billing\StripeGateway;
+use App\Models\Agency;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -10,6 +13,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Cashier\Cashier;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -18,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(BillingGateway::class, StripeGateway::class);
     }
 
     /**
@@ -29,6 +33,11 @@ class AppServiceProvider extends ServiceProvider
         // Resources render bare (`{...}` / `[...]`), not `{data: ...}`. A paginated
         // collection (`?per_page=`) still gets Laravel's `{data, links, meta}` envelope.
         JsonResource::withoutWrapping();
+
+        // The agency is the Stripe customer. A failed payment that Stripe is still retrying
+        // (past_due) takes nothing away; the subscription ending does.
+        Cashier::useCustomerModel(Agency::class);
+        Cashier::keepPastDueSubscriptionsActive();
 
         // `throttle:auth` on login/register/forgot/reset (routes/api.php).
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));

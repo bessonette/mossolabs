@@ -31,7 +31,7 @@ class StaffAgenciesTest extends TestCase
             ->assertJsonPath('0.workspaces_count', 1)
             ->assertJsonPath('1.owners', []);
 
-        $this->assertExactKeys(['id', 'name', 'slug', 'owners', 'members_count', 'workspaces_count', 'created_at'], $response, '0');
+        $this->assertExactKeys(['id', 'name', 'slug', 'owners', 'members_count', 'workspaces_count', 'billing', 'created_at'], $response, '0');
     }
 
     public function test_q_matches_the_name_case_insensitively(): void

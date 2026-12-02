@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\AgencyRole;
 use App\Models\Agency;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
@@ -26,6 +27,18 @@ class AgencyPolicy
     }
 
     /** Owners and admins: change roles, remove people. (Owner-only cases are checked in the controller.) */
+    /** Owners only: the plan and the card are theirs. */
+    public function manageBilling(User $user, Agency $agency): Response
+    {
+        $role = $agency->roleOf($user);
+
+        return match (true) {
+            $role === null => Response::denyAsNotFound(),
+            $role === AgencyRole::Owner => Response::allow(),
+            default => Response::deny('Only owners of this agency manage billing.'),
+        };
+    }
+
     public function manageMembers(User $user, Agency $agency): Response
     {
         return $this->managers($user, $agency);

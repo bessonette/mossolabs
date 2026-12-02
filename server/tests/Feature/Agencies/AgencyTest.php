@@ -14,7 +14,7 @@ class AgencyTest extends TestCase
 {
     use AssertsJsonKeys, CreatesUsers, RefreshDatabase;
 
-    private const KEYS = ['id', 'name', 'slug', 'role', 'members_count', 'workspaces_count', 'created_at'];
+    private const KEYS = ['id', 'name', 'slug', 'role', 'members_count', 'workspaces_count', 'billing', 'created_at'];
 
     public function test_the_list_is_my_agencies_with_my_role_in_each(): void
     {

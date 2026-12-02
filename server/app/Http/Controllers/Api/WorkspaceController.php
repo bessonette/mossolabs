@@ -39,11 +39,12 @@ class WorkspaceController extends Controller
      * Create a workspace
      *
      * Owners and admins. The `slug` is derived from the name, unique within the agency, and
-     * never changes.
+     * never changes. 402 (`limit_reached`) when the plan's workspaces are used up.
      */
     public function store(StoreWorkspaceRequest $request, Agency $agency)
     {
         Gate::authorize('create', [Workspace::class, $agency]);
+        $agency->entitlements()->ensureRoom('workspaces', $agency->workspaces()->count());
 
         $workspace = $agency->workspaces()->create($request->validated());
 
