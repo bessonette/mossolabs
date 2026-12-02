@@ -16,7 +16,7 @@ export interface RouterContext {
 }
 
 /** Top-bar links for signed-in users. Add an entry per top-level page. */
-const NAV: NavItem[] = [{ to: '/projects', label: 'Projects' }]
+const NAV: NavItem[] = [{ to: '/agencies', label: 'Agencies', alsoActiveOn: ['/a/'] }]
 /** Added for staff (`users.is_staff`). */
 const STAFF_NAV: NavItem[] = [{ to: '/staff', label: 'Staff' }]
 

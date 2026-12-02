@@ -6,10 +6,10 @@ import { cn } from '@/lib/utils'
 
 // The three states every React Query page renders: loading, error, empty.
 //
-//   const { data, isPending, error } = useProjects()
+//   const { data, isPending, error } = useWorkspaces(agency)
 //   if (isPending) return <PageLoader />
 //   if (error) return <ErrorAlert error={error} />
-//   if (!data.length) return <EmptyState title="No projects yet" action={…} />
+//   if (!data.length) return <EmptyState title="No workspaces yet" action={…} />
 
 export interface SpinnerProps {
   className?: string
@@ -95,7 +95,7 @@ export interface EmptyStateProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   title: React.ReactNode
   description?: React.ReactNode
   icon?: React.ComponentType<{ className?: string }>
-  /** Primary CTA, e.g. a "Create your first project" button. */
+  /** Primary CTA, e.g. a "New workspace" button. */
   action?: React.ReactNode
   /** `card` stands alone on a page; `plain` sits inside an existing Card (no second border). */
   variant?: 'card' | 'plain'

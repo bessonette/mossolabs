@@ -73,8 +73,8 @@ function StaffUsersPage() {
         title={pending?.isStaff ? `Make ${pending.user.name} staff?` : `Remove staff access from ${pending?.user.name}?`}
         description={
           pending?.isStaff
-            ? 'Staff can see every user, grant staff access and create sign-up invites. It is logged.'
-            : 'They keep their account and projects but lose the staff pages. It is logged.'
+            ? 'Staff can see every user and agency, grant staff access and create invites for new agencies. It is logged.'
+            : 'They keep their account and agencies but lose the staff pages. It is logged.'
         }
         confirmLabel={pending?.isStaff ? 'Make staff' : 'Remove staff'}
         variant={pending?.isStaff ? 'default' : 'destructive'}

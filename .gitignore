@@ -27,3 +27,6 @@ server/database/e2e.sqlite.lock/
 
 # scripts/stack.sh (npm start / npm stop): pids + logs
 .stack/
+
+# The previous build, kept locally for reference only (its own git repo, ~500 MB).
+legacy-platform/

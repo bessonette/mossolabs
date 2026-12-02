@@ -2,11 +2,14 @@
 
 namespace Database\Factories;
 
-use App\Enums\Role;
+use App\Enums\AgencyRole;
+use App\Models\Agency;
 use App\Models\Invite;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
+ * A staff invite by default (no agency: whoever uses it founds one).
+ *
  * @extends Factory<Invite>
  */
 class InviteFactory extends Factory
@@ -18,15 +21,17 @@ class InviteFactory extends Factory
     {
         return [
             'email' => null,
-            'role' => Role::Member->value,
+            'agency_id' => null,
+            'role' => null,
             'max_uses' => 1,
             'expires_at' => now()->addDays(Invite::DEFAULT_DAYS),
         ];
     }
 
-    public function role(Role $role): static
+    /** An invite to join $agency (the default is a staff invite, which founds a new agency). */
+    public function forAgency(Agency $agency, AgencyRole $role = AgencyRole::Member): static
     {
-        return $this->state(fn (array $attributes) => ['role' => $role->value]);
+        return $this->state(fn (array $attributes) => ['agency_id' => $agency->id, 'role' => $role]);
     }
 
     public function expired(): static

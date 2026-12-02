@@ -6,8 +6,8 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { PageContainer } from '@/components/page-container'
 import { PageHeader } from '@/components/page-header'
 import { EmptyState, ErrorAlert, PageLoader } from '@/components/query-state'
-import { CreateInviteDialog } from '@/components/staff/create-invite-dialog'
-import { InvitesTable } from '@/components/staff/invites-table'
+import { CreateInviteDialog } from '@/components/invites/create-invite-dialog'
+import { InvitesTable } from '@/components/invites/invites-table'
 import { StaffNav } from '@/components/staff/staff-nav'
 import { Button } from '@/components/ui/button'
 import { useCreateInvite, useRevokeInvite, useStaffInvites, type Invite } from '@/hooks/useStaff'
@@ -44,7 +44,7 @@ function StaffInvitesPage() {
       <PageHeader
         eyebrow="Staff"
         title="Invites"
-        description="Sign-up is by invitation only. Create a link and send it yourself."
+        description="Whoever uses a staff invite creates a new agency and owns it. Create a link and send it yourself."
         actions={newButton}
       />
       <StaffNav />
@@ -53,13 +53,14 @@ function StaffInvitesPage() {
       ) : error ? (
         <ErrorAlert error={error} />
       ) : invites.length === 0 ? (
-        <EmptyState icon={MailPlus} title="No invites yet" description="Create one to let someone sign up." action={newButton} />
+        <EmptyState icon={MailPlus} title="No invites yet" description="Create one to let someone set up their agency." action={newButton} />
       ) : (
         <InvitesTable invites={invites} onRevoke={setRevoking} />
       )}
       <CreateInviteDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
+        description="Whoever uses the link creates a new agency and owns it."
         error={create.error}
         isPending={create.isPending}
         created={create.data}
@@ -69,7 +70,7 @@ function StaffInvitesPage() {
         open={!!revoking}
         onOpenChange={(open) => !open && closeRevoke()}
         title="Revoke this invite?"
-        description={`The link${revoking?.email ? ` for ${revoking.email}` : ''} stops working at once. People who already signed up with it keep their accounts.`}
+        description={`The link${revoking?.email ? ` for ${revoking.email}` : ''} stops working at once. Agencies already created with it are not affected.`}
         confirmLabel="Revoke invite"
         variant="destructive"
         isPending={revoke.isPending}

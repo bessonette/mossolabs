@@ -1,7 +1,7 @@
 import { test, expect, createUser, injectToken, uid } from './fixtures'
 
 test('forgot password answers with the same neutral message for any email', async ({ page }) => {
-  for (const email of ['member@acme.example', `nobody-${uid()}@example.com`]) {
+  for (const email of ['member@mossolabs.example', `nobody-${uid()}@example.com`]) {
     await page.goto('/forgot-password')
     await page.getByLabel('Email').fill(email)
     await page.getByRole('button', { name: 'Send reset link' }).click()
@@ -11,7 +11,7 @@ test('forgot password answers with the same neutral message for any email', asyn
 })
 
 test('a reset link without a token is refused', async ({ page }) => {
-  await page.goto('/reset-password?email=member%40acme.example')
+  await page.goto('/reset-password?email=member%40mossolabs.example')
   await expect(page.getByRole('heading', { level: 1, name: /invalid or has expired/i })).toBeVisible()
 })
 

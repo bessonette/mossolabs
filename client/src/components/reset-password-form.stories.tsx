@@ -12,7 +12,7 @@ const meta = {
   args: { onSubmit: fn() },
   decorators: [
     (Story) => (
-      <AuthCard title="Choose a new password" description="For member@acme.example.">
+      <AuthCard title="Choose a new password" description="For member@mossolabs.example.">
         <Story />
       </AuthCard>
     ),

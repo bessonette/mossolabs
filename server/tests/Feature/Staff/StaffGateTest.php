@@ -21,6 +21,7 @@ class StaffGateTest extends TestCase
             ['GET', '/api/staff/overview'],
             ['GET', '/api/staff/users'],
             ['PATCH', "/api/staff/users/{$user->id}"],
+            ['GET', '/api/staff/agencies'],
             ['GET', '/api/staff/invites'],
             ['POST', '/api/staff/invites'],
             ['DELETE', "/api/staff/invites/{$invite->id}"],
@@ -37,14 +38,14 @@ class StaffGateTest extends TestCase
         }
     }
 
-    public function test_non_staff_get_403_even_as_admin(): void
+    public function test_non_staff_get_403_even_as_an_agency_owner(): void
     {
-        $admin = $this->adminUser();
+        $admin = $this->ownerOf($this->agency());
         $invite = Invite::factory()->create();
         Sanctum::actingAs($admin);
 
         foreach ($this->routes($admin, $invite) as [$method, $uri]) {
-            $this->json($method, $uri, ['is_staff' => true, 'role' => 'member'])
+            $this->json($method, $uri, ['is_staff' => true])
                 ->assertForbidden()
                 ->assertExactJson(['message' => 'Staff only.']);
         }

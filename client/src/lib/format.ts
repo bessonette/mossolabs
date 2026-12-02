@@ -15,7 +15,7 @@ export function fmtNum(val: number | null | undefined, opts: { compact?: boolean
   return val.toLocaleString(LOCALE, { maximumFractionDigits: opts.decimals ?? 0 })
 }
 
-/** "3 projects", "1 project": the count with thousands separators, then the noun. */
+/** "3 workspaces", "1 workspace": the count with thousands separators, then the noun. */
 export const plural = (n: number, one: string, many = `${one}s`): string =>
   `${n.toLocaleString(LOCALE)} ${n === 1 ? one : many}`
 

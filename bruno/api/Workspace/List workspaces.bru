@@ -1,0 +1,25 @@
+meta {
+  name: List workspaces
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  By name. Owners and admins get every workspace of the agency; a member gets the ones
+  they are assigned to.
+}

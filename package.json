@@ -1,5 +1,5 @@
 {
-  "name": "acme-devtools",
+  "name": "mossolabs-devtools",
   "private": true,
   "description": "Repo-root dev tooling only (Playwright, Bruno). App deps live in client/ and server/.",
   "devDependencies": {

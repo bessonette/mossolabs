@@ -1,0 +1,21 @@
+meta {
+  name: List staff invites
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/staff/invites
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The invites that let someone sign up and found a new agency, newest first, with
+  their `status` (pending / used / expired / revoked). An agency's own invites are
+  not listed here.
+}

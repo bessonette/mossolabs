@@ -6,7 +6,7 @@ const meta = {
   title: 'Actions/CopyButton',
   component: CopyButton,
   tags: ['autodocs'],
-  args: { value: 'https://acme.localhost/invites/pQ7x' },
+  args: { value: 'https://mossolabs.localhost/invites/pQ7x' },
   decorators: [(Story) => <><Story /><Toaster /></>],
 } satisfies Meta<typeof CopyButton>
 export default meta

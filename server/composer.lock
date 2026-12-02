@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a5e062c3a50475451a8849a928fae902",
+    "content-hash": "b7fed203503ef770395fd1bfdf9ec343",
     "packages": [
         {
             "name": "brick/math",
@@ -3681,94 +3681,6 @@
             "time": "2026-09-28T07:16:50+00:00"
         },
         {
-            "name": "spatie/laravel-permission",
-            "version": "8.5.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/spatie/laravel-permission.git",
-                "reference": "31c6a4f649c6bc4703ae5546cebb7ce1a20a15e0"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/spatie/laravel-permission/zipball/31c6a4f649c6bc4703ae5546cebb7ce1a20a15e0",
-                "reference": "31c6a4f649c6bc4703ae5546cebb7ce1a20a15e0",
-                "shasum": ""
-            },
-            "require": {
-                "illuminate/auth": "^12.0|^13.0",
-                "illuminate/container": "^12.0|^13.0",
-                "illuminate/contracts": "^12.0|^13.0",
-                "illuminate/database": "^12.0|^13.0",
-                "php": "^8.3",
-                "spatie/laravel-package-tools": "^1.0"
-            },
-            "require-dev": {
-                "larastan/larastan": "^3.9",
-                "laravel/octane": "^2.0",
-                "laravel/passport": "^13.0",
-                "laravel/pint": "^1.0",
-                "orchestra/testbench": "^10.0|^11.0",
-                "pestphp/pest": "^4.7.8|^5.3.3",
-                "pestphp/pest-plugin-laravel": "^4.1|^5.0.1",
-                "phpstan/phpstan": "^2.1"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Spatie\\Permission\\PermissionServiceProvider"
-                    ]
-                },
-                "branch-alias": {
-                    "dev-main": "8.x-dev",
-                    "dev-master": "8.x-dev"
-                }
-            },
-            "autoload": {
-                "files": [
-                    "src/helpers.php"
-                ],
-                "psr-4": {
-                    "Spatie\\Permission\\": "src"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Freek Van der Herten",
-                    "email": "freek@spatie.be",
-                    "homepage": "https://spatie.be",
-                    "role": "Developer"
-                }
-            ],
-            "description": "Permission handling for Laravel 12 and up",
-            "homepage": "https://github.com/spatie/laravel-permission",
-            "keywords": [
-                "acl",
-                "laravel",
-                "permission",
-                "permissions",
-                "rbac",
-                "roles",
-                "security",
-                "spatie"
-            ],
-            "support": {
-                "issues": "https://github.com/spatie/laravel-permission/issues",
-                "source": "https://github.com/spatie/laravel-permission/tree/8.5.0"
-            },
-            "funding": [
-                {
-                    "url": "https://github.com/spatie",
-                    "type": "github"
-                }
-            ],
-            "time": "2026-11-06T11:43:27+00:00"
-        },
-        {
             "name": "symfony/clock",
             "version": "v8.1.9",
             "source": {
@@ -7026,12 +6938,12 @@
             "version": "v0.7.10",
             "source": {
                 "type": "git",
-                "url": "https://github.com/laravel/cloud-cli.git",
+                "url": "https://github.com/laravel/cloud-cli-php.git",
                 "reference": "b01180e1eb0c3b98dd9ddec181440060a34e233b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/cloud-cli/zipball/b01180e1eb0c3b98dd9ddec181440060a34e233b",
+                "url": "https://api.github.com/repos/laravel/cloud-cli-php/zipball/b01180e1eb0c3b98dd9ddec181440060a34e233b",
                 "reference": "b01180e1eb0c3b98dd9ddec181440060a34e233b",
                 "shasum": ""
             },
@@ -7088,7 +7000,9 @@
                 "issues": "https://github.com/laravel/cloud-cli/issues",
                 "source": "https://github.com/laravel/cloud-cli"
             },
-            "time": "2026-11-25T16:55:51+00:00"
+            "abandoned": "https://www.npmjs.com/package/@laravel/cloud-cli",
+            "time": "2026-11-25T16:55:51+00:00",
+            "published-time": "2026-11-25T16:56:01+00:00"
         },
         {
             "name": "laravel/mcp",
@@ -9328,5 +9242,5 @@
         "php": "^8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

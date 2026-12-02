@@ -11,6 +11,6 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         // Links the API hands out (reset, invites) are asserted against this.
-        config(['app.frontend_url' => 'https://app.acme.test']);
+        config(['app.frontend_url' => 'https://app.mossolabs.test']);
     }
 }

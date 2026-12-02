@@ -12,7 +12,7 @@
 // - A missing file that looks like a file (has an extension) is a 404, never
 //   index.html: an old tab asking for a chunk the last deploy removed must fail
 //   loudly, not get HTML with a JavaScript MIME type.
-// - Dotfiles (dist/.acme-build.json) are never served.
+// - Dotfiles (dist/.mossolabs-build.json) are never served.
 // - SIGTERM: stop accepting, let in-flight requests finish, exit (Cloud deploys and
 //   scale-downs send it).
 import { createServer } from 'node:http'
@@ -48,7 +48,7 @@ const TYPES = {
 
 const build = (() => {
   try {
-    return JSON.parse(readFileSync(join(DIST, '.acme-build.json'), 'utf8'))
+    return JSON.parse(readFileSync(join(DIST, '.mossolabs-build.json'), 'utf8'))
   } catch {
     return {}
   }
@@ -162,7 +162,7 @@ const server = createServer((req, res) => {
 })
 
 server.listen(PORT, () => {
-  console.log(`acme client on :${PORT} (api ${apiOrigin || 'unknown'})`)
+  console.log(`mossolabs client on :${PORT} (api ${apiOrigin || 'unknown'})`)
 })
 
 process.on('SIGTERM', () => {

@@ -1,0 +1,28 @@
+meta {
+  name: Remove a member
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/agencies/:agency/members/:user
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The user ID')
+  user: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Owners and admins remove others; anyone can remove themselves (leave). Removing an
+  owner takes an owner (403 otherwise), and the last owner can't go (422 on `role`).
+  The person keeps their account and loses this agency and its workspaces. 204.
+}

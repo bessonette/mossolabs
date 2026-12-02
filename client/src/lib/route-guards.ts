@@ -1,14 +1,17 @@
-import { redirect } from '@tanstack/react-router'
+import { notFound, redirect } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
+import { agencyQueryOptions } from '@/hooks/useAgencies'
 import { userQueryOptions } from '@/hooks/useAuth'
-import { LOGIN_PATH, getAuthToken } from './api'
+import type { Agency } from '@/lib/api-client/types'
+import { canManage } from '@/lib/constants'
+import { LOGIN_PATH, getAuthToken, isApiError } from './api'
 
 /**
  * `beforeLoad` guards shared by every route, so no route file carries its own token check.
  * They only look at whether a token is stored; the API still checks it on every request (a stale
  * token 401s and apiFetch sends the user to /login).
  *
- *   export const Route = createFileRoute('/projects')({ beforeLoad: requireAuth, component: … })
+ *   export const Route = createFileRoute('/agencies')({ beforeLoad: requireAuth, component: … })
  *   export const Route = createFileRoute('/login')({ beforeLoad: requireGuest, component: … })
  *
  * A guard that needs the user (`requireStaff`) calls `requireAuth` first, then reads the user
@@ -52,4 +55,30 @@ export const requireStaff = async ({
   requireAuth({ location })
   const user = await context.queryClient.ensureQueryData(userQueryOptions)
   if (!user.is_staff) throw redirect({ to: '/' })
+}
+
+/**
+ * The agency for a `/a/$agency/*` loader, through its query (shared with `useAgency`). The API
+ * answers 404 both for an unknown slug and for an agency you don't belong to; either way the
+ * route renders the not-found state.
+ */
+export const loadAgency = async (queryClient: QueryClient, slug: string): Promise<Agency> => {
+  try {
+    return await queryClient.ensureQueryData(agencyQueryOptions(slug))
+  } catch (e) {
+    if (isApiError(e) && e.status === 404) throw notFound()
+    throw e
+  }
+}
+
+/**
+ * Owners and admins only (invites, activity, settings): members go to the agency's workspaces.
+ * The API's policies are the real check (403); this keeps members off pages they can't use.
+ *
+ *   loader: ({ context, params }) => requireManager(context.queryClient, params.agency)
+ */
+export const requireManager = async (queryClient: QueryClient, slug: string) => {
+  const agency = await loadAgency(queryClient, slug)
+  if (!canManage(agency.role)) throw redirect({ to: '/a/$agency', params: { agency: slug } })
+  return agency
 }

@@ -1,0 +1,30 @@
+meta {
+  name: Rename an agency
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+body:json {
+  {
+    "name": ""
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Owners and admins. The `slug` (and so every URL) stays the same.
+}

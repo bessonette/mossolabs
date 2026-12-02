@@ -1,0 +1,27 @@
+meta {
+  name: Revoke one of the agency's invites
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/agencies/:agency/invites/:invite
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The invite ID')
+  invite: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Owners and admins. Its link stops working at once; the row stays (status `revoked`).
+  Revoking a revoked invite changes nothing.
+}

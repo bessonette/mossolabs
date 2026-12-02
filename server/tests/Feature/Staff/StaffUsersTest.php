@@ -17,20 +17,22 @@ class StaffUsersTest extends TestCase
 {
     use AssertsJsonKeys, CreatesUsers, RefreshDatabase;
 
-    public function test_users_are_listed_newest_first_with_roles(): void
+    public function test_users_are_listed_newest_first_with_their_agencies(): void
     {
         $staff = $this->staffUser(['created_at' => now()->subDay()]);
-        $admin = $this->adminUser();
+        $agency = $this->agency(['name' => 'Northwind Studio']);
+        $admin = $this->adminOf($agency);
         Sanctum::actingAs($staff);
 
         $response = $this->getJson('/api/staff/users')
             ->assertOk()
             ->assertJsonCount(2)
             ->assertJsonPath('0.id', $admin->id)
-            ->assertJsonPath('0.roles', ['admin'])
+            ->assertJsonPath('0.agencies', [['id' => $agency->id, 'name' => 'Northwind Studio', 'slug' => 'northwind-studio', 'role' => 'admin']])
+            ->assertJsonPath('1.agencies', [])
             ->assertJsonPath('1.is_staff', true);
 
-        $this->assertExactKeys(['id', 'name', 'email', 'is_staff', 'roles', 'created_at'], $response, '0');
+        $this->assertExactKeys(['id', 'name', 'email', 'is_staff', 'agencies', 'created_at'], $response, '0');
     }
 
     public function test_q_matches_name_or_email_case_insensitively(): void

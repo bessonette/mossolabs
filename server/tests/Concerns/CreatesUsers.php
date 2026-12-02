@@ -2,34 +2,50 @@
 
 namespace Tests\Concerns;
 
+use App\Enums\AgencyRole;
+use App\Models\Agency;
 use App\Models\User;
-use Database\Seeders\RolesSeeder;
+use App\Models\Workspace;
 
 /**
- * Users in each of the app's shapes. Factory users' password is
+ * Users, agencies and memberships in each of the app's shapes. Factory users' password is
  * UserFactory::PASSWORD. For a request as a user use Sanctum::actingAs($user), or
  * withToken($this->tokenFor($user)) when the test needs a real token row.
  */
 trait CreatesUsers
 {
-    protected function seedRoles(): void
-    {
-        $this->seed(RolesSeeder::class);
-    }
-
     protected function staffUser(array $attributes = []): User
     {
         return User::factory()->staff()->create($attributes);
     }
 
-    protected function adminUser(array $attributes = []): User
+    protected function agency(array $attributes = []): Agency
     {
-        return User::factory()->admin()->create($attributes);
+        return Agency::factory()->create($attributes);
     }
 
-    protected function memberUser(array $attributes = []): User
+    /** A new user who belongs to $agency with $role. */
+    protected function memberOf(Agency $agency, AgencyRole $role = AgencyRole::Member, array $attributes = []): User
     {
-        return User::factory()->member()->create($attributes);
+        $user = User::factory()->create($attributes);
+        $agency->addMember($user, $role);
+
+        return $user;
+    }
+
+    protected function ownerOf(Agency $agency, array $attributes = []): User
+    {
+        return $this->memberOf($agency, AgencyRole::Owner, $attributes);
+    }
+
+    protected function adminOf(Agency $agency, array $attributes = []): User
+    {
+        return $this->memberOf($agency, AgencyRole::Admin, $attributes);
+    }
+
+    protected function workspaceIn(Agency $agency, array $attributes = []): Workspace
+    {
+        return Workspace::factory()->for($agency)->create($attributes);
     }
 
     protected function tokenFor(User $user): string

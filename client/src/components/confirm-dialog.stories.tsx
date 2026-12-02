@@ -11,9 +11,9 @@ const meta = {
     open: true,
     onOpenChange: fn(),
     onConfirm: fn(),
-    title: 'Delete this project?',
+    title: 'Delete this workspace?',
     description: "“Website relaunch” and its activity will be removed. This can't be undone.",
-    confirmLabel: 'Delete project',
+    confirmLabel: 'Delete workspace',
     variant: 'destructive',
   },
 } satisfies Meta<typeof ConfirmDialog>

@@ -12,7 +12,7 @@ const meta = {
   args: { onSubmit: fn() },
   decorators: [
     (Story) => (
-      <AuthCard width="md" title="Create your account" description="You've been invited to Acme.">
+      <AuthCard width="md" title="Create your account" description="Join Northwind Studio as a member.">
         <Story />
       </AuthCard>
     ),
@@ -21,7 +21,10 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/** An agency invite: the person joins an existing agency. */
 export const AnyEmail: Story = {}
+/** A staff invite: the person founds a new agency and names it. */
+export const NewAgency: Story = { args: { askAgencyName: true } }
 export const EmailFromInvite: Story = { args: { lockedEmail: 'new.person@example.com' } }
 export const EmailTaken: Story = { args: { error: validationError({ email: 'The email has already been taken.' }) } }
 export const InviteNoLongerValid: Story = {

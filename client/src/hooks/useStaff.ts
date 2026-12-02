@@ -1,14 +1,15 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch, jsonBody, queryString } from '@/lib/api'
-import type { Invite, InviteStatus, StaffOverview, StaffUser, StoreInviteBody } from '@/lib/api-client/types'
+import type { Invite, InviteStatus, StaffAgency, StaffOverview, StaffUser, StoreInviteBody } from '@/lib/api-client/types'
 
-export type { Invite, InviteStatus, StaffOverview, StaffUser, StoreInviteBody }
+export type { Invite, InviteStatus, StaffAgency, StaffOverview, StaffUser, StoreInviteBody }
 
 /** Query keys, all under `['staff']`; mutations invalidate the prefix (counts change too). */
 export const staffKeys = {
   all: ['staff'] as const,
   overview: () => ['staff', 'overview'] as const,
   users: (q = '') => ['staff', 'users', q] as const,
+  agencies: (q = '') => ['staff', 'agencies', q] as const,
   invites: () => ['staff', 'invites'] as const,
 }
 
@@ -36,11 +37,21 @@ export const useSetStaff = () => {
   })
 }
 
-/** GET /staff/invites — every invite, newest first, with its derived `status`. */
+/** GET /staff/agencies?q= — newest first, with owners and sizes; `q` matches the name. */
+export const useStaffAgencies = (q = '') => {
+  const term = q.trim()
+  return useQuery({
+    queryKey: staffKeys.agencies(term),
+    queryFn: () => apiFetch<StaffAgency[]>(`/staff/agencies${queryString({ q: term })}`),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** GET /staff/invites — every staff invite (one founds a new agency), newest first, with its derived `status`. */
 export const useStaffInvites = () =>
   useQuery({ queryKey: staffKeys.invites(), queryFn: () => apiFetch<Invite[]>('/staff/invites') })
 
-/** POST /staff/invites. No email is sent: show the returned `url` so staff can copy it. */
+/** POST /staff/invites {email?, max_uses?, expires_in_days?}: whoever uses it founds a new agency. No email is sent: show the returned `url` so staff can copy it. */
 export const useCreateInvite = () => {
   const queryClient = useQueryClient()
   return useMutation({

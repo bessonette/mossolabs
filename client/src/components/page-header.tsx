@@ -7,7 +7,7 @@ export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   meta?: React.ReactNode
   /** Right-aligned actions (buttons, links), bottom-aligned with the title block. */
   actions?: React.ReactNode
-  /** Rendered above the title, e.g. a breadcrumb or a "← Projects" link. */
+  /** Rendered above the title, e.g. a breadcrumb or a "← Workspaces" link. */
   eyebrow?: React.ReactNode
   /** `default` is the page h1; `sm` for centred auth cards and wizards. */
   size?: 'default' | 'sm'
@@ -16,7 +16,8 @@ export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElemen
 
 /**
  * The one h1 on a page. Heading scale for the app:
- *   page title  — this component (text-3xl semibold; text-2xl for `size="sm"`)
+ *   page title  — this component (serif, text-4xl; text-3xl for `size="sm"`). "Serif for saying."
+ *                 For a tempo word, pass `<>Email, <em>più mosso.</em></>`: italic is reserved for those.
  *   section     — CardTitle / `text-base font-semibold`
  */
 export function PageHeader({
@@ -44,8 +45,8 @@ export function PageHeader({
         {eyebrow && <div className="mb-2 text-sm text-muted-foreground">{eyebrow}</div>}
         <h1
           className={cn(
-            'min-w-0 font-semibold tracking-tight text-balance text-foreground',
-            size === 'sm' ? 'text-2xl' : 'text-3xl',
+            'min-w-0 font-serif leading-[1.1] font-normal text-balance text-foreground',
+            size === 'sm' ? 'text-3xl' : 'text-4xl',
           )}
         >
           {title}

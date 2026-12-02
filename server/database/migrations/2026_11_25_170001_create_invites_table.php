@@ -12,7 +12,9 @@ return new class extends Migration
             $table->id();
             $table->string('token', 64)->unique();
             $table->string('email')->nullable();
-            $table->string('role', 20);
+            // Null: a staff invite, whose user founds a new agency. Set: joins this agency with `role`.
+            $table->foreignId('agency_id')->nullable()->constrained()->cascadeOnDelete();
+            $table->string('role', 20)->nullable();
             $table->unsignedInteger('max_uses')->default(1);
             $table->unsignedInteger('uses')->default(0);
             $table->timestamp('expires_at');

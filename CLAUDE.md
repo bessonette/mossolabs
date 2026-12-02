@@ -1,4 +1,4 @@
-# Acme — Agent Instructions
+# Mosso Labs — Agent Instructions
 
 A Laravel 13 JSON API (`server/`) and a separate React SPA (`client/`), joined by one generated contract:
 PHP Resources → OpenAPI (`server/api.json`) → TypeScript types + a Bruno collection.
@@ -6,7 +6,7 @@ PHP Resources → OpenAPI (`server/api.json`) → TypeScript types + a Bruno col
 ## Project Structure
 
 ```
-acme/
+mossolabs/
 ├── server/          Laravel 13 API (PHP 8.4). JSON only.
 │   ├── app/Http/Controllers/Api/   thin controllers, one docblocked method per route
 │   ├── app/Http/Requests/          Form Requests (validation)
@@ -50,7 +50,7 @@ Every response goes through an API Resource. Scramble reads the **`@scramble-ret
 - The tag MUST be `@scramble-return`, not `@return`: Scramble prefers its own inferred type over a plain `@return`
   whenever the two loosely agree, so array shapes get silently dropped.
 - `?string` for nullable scalars, `array<array{...}>` for arrays of objects, `array{...}|null` for nullable objects,
-  `list<string>` for string arrays. Backed enums (`App\Enums\*`) become named `$ref` schemas.
+  `list<string>` / `list<int>` for scalar arrays. Backed enums (`App\Enums\*`) become named `$ref` schemas.
 - Resources that don't wrap a model (`MessageResource`, `StaffOverviewResource`) trigger a harmless
   "cannot infer the resource model" warning.
 
@@ -59,9 +59,10 @@ Every response goes through an API Resource. Scramble reads the **`@scramble-ret
  * @scramble-return array{
  *   id: int,
  *   name: string,
- *   description: ?string,
- *   status: ProjectStatus,
- *   owner: array{id: int, name: string},
+ *   email: ?string,
+ *   role: AgencyRole,
+ *   created_by: array{id: int, name: string}|null,
+ *   member_ids: list<int>,
  *   created_at: string,
  * }
  */
@@ -75,11 +76,11 @@ OpenAPI summary, so the Bruno request gets no name). Validate in a Form Request,
 what the Resource reads:
 
 ```php
-public function store(StoreProjectRequest $request)
+public function store(StoreWorkspaceRequest $request, Agency $agency)
 {
-    $project = $request->user()->projects()->create($request->validated());
-    $project->load('owner');
-    return (new ProjectResource($project))->response()->setStatusCode(201);
+    Gate::authorize('create', [Workspace::class, $agency]);
+    $workspace = $agency->workspaces()->create($request->validated());
+    return (new WorkspaceResource($workspace->load('users')))->response()->setStatusCode(201);
 }
 ```
 
@@ -99,8 +100,8 @@ Commit the three generated outputs: their diff is the contract change.
 
 ```typescript
 type S = components['schemas']
-export type Project = S['ProjectResource']
-export type ProjectStatus = S['ProjectStatus']
+export type Workspace = S['WorkspaceResource']
+export type AgencyRole = S['AgencyRole']
 ```
 
 Plain aliases. Override a field (`Omit<…> & {…}`) only after verifying it is wrong in `schema.d.ts` — and then
@@ -109,16 +110,18 @@ prefer fixing the PHP docblock.
 ### 5. Use it in a hook
 
 ```typescript
-// client/src/hooks/useProjects.ts
-import type { Project } from '@/lib/api-client/types'
-export type { Project }
+// client/src/hooks/useWorkspaces.ts
+import type { Workspace } from '@/lib/api-client/types'
+export type { Workspace }
 
-export const useProjects = (params: { q?: string; status?: ProjectStatus }) =>
-  useQuery({ queryKey: ['projects', 'list', params], queryFn: () => apiFetch<Project[]>(`/projects?${qs(params)}`) })
+export const useWorkspaces = (agency: string) =>
+  useQuery({ queryKey: ['agencies', agency, 'workspaces', 'list'], queryFn: () => apiFetch<Workspace[]>(`/agencies/${agency}/workspaces`) })
 ```
 
-Routes import types from the hook file. Query keys start with the resource (`['projects', …]`); after a mutation,
-invalidate the prefix.
+Routes import types from the hook file. Everything an agency owns is keyed under it (`['agencies', slug, …]`), so
+after a mutation you invalidate that prefix. One exception, in `useDeleteWorkspace`: don't remove or refetch the
+query of the record you just deleted while its page is still mounted (it 404s and unmounts the caller before it
+navigates away).
 
 **Never** define an API response type inline in a hook, route or component. **Never** hand-edit `api.json`,
 `schema.d.ts` or `bruno/api/**`.
@@ -130,20 +133,36 @@ invalidate the prefix.
   `SANCTUM_EXPIRATION_MINUTES` (30 days); `sanctum:prune-expired` runs daily.
 - **CORS** is locked to `CORS_ALLOWED_ORIGINS` (defaults: `FRONTEND_URL`, the local Vite origins, the Zevo hostname).
   Never `*`.
-- **Sign-up is invite-only.** Staff create an invite (`POST /staff/invites`; the app sends no email — staff copy the
-  `url`); `POST /register` needs its `invite_token`, assigns the invite's role and counts a use, in one transaction.
-- **Roles:** spatie/laravel-permission without teams, roles from `App\Enums\Role` (`admin`, `member`). `admin`
-  sees every project; a member sees their own. Check roles in Policies, not controllers.
-- **Staff** is the global `users.is_staff` flag (not fillable; on every user payload), separate from roles.
+- **Tenancy:** an `Agency` is the tenant (and, later, the billable account). Users belong to it through a
+  `Membership` (`agency_user`) whose `role` is an `App\Enums\AgencyRole`: `owner`, `admin` (both "managers") or
+  `member`. A user can be in several agencies with a different role in each; nothing about roles lives on the user.
+  A `Workspace` is a client workspace inside an agency: managers see all of them, a `member` only those they are
+  assigned to (`user_workspace`). Rules for anything an agency owns:
+  - Route it under `Route::prefix('agencies/{agency}')->scopeBindings()` and reach it through the agency
+    (`$agency->workspaces()`), never by a bare id. Agencies and workspaces bind by `slug`, which never changes.
+  - Authorize in a Policy against the user's role in THAT agency (`$agency->roleOf($user)?->canManage()`).
+    A non-member gets `Response::denyAsNotFound()` (404, so slugs can't be probed); a member without the right
+    gets 403. `WorkspaceController` + `WorkspacePolicy` are the worked example.
+  - Test the boundary both ways: another agency's user, and this agency's slug with another agency's child.
+- **Sign-up** is built self-serve and switched off: `REGISTRATION_OPEN=false` (`config('app.registration_open')`).
+  While it is off, `POST /register` needs an `invite_token`. Invites are links (the app sends no email; copy the
+  `url`), of two kinds, told apart by `invites.agency_id`:
+  - staff invite (`POST /staff/invites`, no agency): the person founds a NEW agency (`agency_name`) as its owner.
+  - agency invite (`POST /agencies/{agency}/invites`, role admin|member): the person joins that agency.
+  A guest uses either with `POST /register`; someone with an account uses `POST /invites/{token}/accept`. Both run
+  in one transaction holding the invite's row lock.
+- **Staff** is the global `users.is_staff` flag (not fillable; on every user payload), separate from agency roles:
+  being staff opens no agency's data, only the `/staff` routes (counts, users, agencies, staff invites).
   `Route::prefix('staff')->middleware(['auth:sanctum', 'staff'])`. `php artisan user:staff {email} [--create
   [--name=]] [--revoke]` grants/revokes non-interactively (the last staff user can't be revoked). Use
   `App\Services\StaffAccess` for grants so the API and the command log the same way.
 - **Activity log:** models with `LogsActivity` record create/update/delete automatically. Call `activity()->log()`
-  by hand only for events that aren't a plain model change (staff grant/revoke, invite create/revoke) — otherwise the
-  change is logged twice. `GET /projects/{id}/activity` shows the pattern for exposing it.
-- **Enums** for every closed set (status, role) — backed by string columns, never DB enums (Postgres can't `->change()` them).
+  by hand only for events that aren't a plain model change (staff grant/revoke, invite create/revoke, member role
+  change / removal, workspace assignment) — otherwise the change is logged twice. Log agency events
+  `performedOn($agency)`; `GET /agencies/{agency}/activity` shows the pattern for exposing them.
+- **Enums** for every closed set (invite status, agency role) — backed by string columns, never DB enums (Postgres can't `->change()` them).
 - **List endpoints** return a plain array; `?per_page=N` (max 100) returns Laravel's paginator envelope instead.
-  Filters are query params (`q`, `status`), `q` via `whereLike` (case-insensitive on both databases).
+  Filters are query params (`q`), `q` via `whereLike` (case-insensitive on both databases).
 - **Password reset** link = `FRONTEND_URL/reset-password?token&email` (`ResetPasswordNotification`).
   `POST /forgot-password` always answers the same neutral message and sends in `defer()`.
 - **Queue:** `QUEUE_CONNECTION=database` locally (`npm start` runs a worker), `sync` in e2e.
@@ -160,13 +179,14 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 
 ### Testing
 
-- PHPUnit Feature tests grouped by area: `server/tests/Feature/{Auth,Projects,Staff,Invites}/`; shared helpers in
-  `tests/Concerns/` (`CreatesUsers`, `AssertsJsonKeys`). Every endpoint gets tests for its happy path, its
+- PHPUnit Feature tests grouped by area: `server/tests/Feature/{Auth,Agencies,Workspaces,Staff,Invites}/`; shared
+  helpers in `tests/Concerns/` (`CreatesUsers`: `agency()`, `ownerOf()`, `adminOf()`, `memberOf()`, `workspaceIn()`;
+  `AssertsJsonKeys`). Every endpoint gets tests for its happy path, its
   validation, and its authorization boundary.
 - Run on **both** databases before merging SQL or migration changes (CI runs both):
   ```bash
   cd server && composer test                                                         # SQLite in memory
-  DB_HOST=127.0.0.1 DB_USERNAME=postgres DB_PASSWORD=postgres composer test:pgsql    # Postgres (acme_test)
+  DB_HOST=127.0.0.1 DB_USERNAME=postgres DB_PASSWORD=postgres composer test:pgsql    # Postgres (mossolabs_test)
   ```
   Postgres differs where SQLite is lenient: `like` is case-sensitive (use `whereLike`), DESC sorts NULLs first (add
   `NULLS LAST`), no `GROUP BY NULL`, foreign keys need the referenced table first, `->change()` can't alter an enum.
@@ -175,12 +195,16 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 ## Client conventions
 
 - **Stack:** Vite, React, TypeScript, TanStack Router (file routes; `routeTree.gen.ts` is generated and
-  gitignored — hence `vite build && tsc -b`), TanStack Query, TanStack Form + zod, Tailwind 4, stock shadcn (neutral,
-  light + dark via `.dark`), lucide-react.
+  gitignored — hence `vite build && tsc -b`), TanStack Query, TanStack Form + zod, Tailwind 4, shadcn restyled to the brand
+  (light + dark via `.dark`), lucide-react.
 - **API calls** only through `apiFetch<T>()` (`lib/api.ts`): base URL from `VITE_API_URL` (includes `/api`), bearer
   header, JSON or FormData, throws `ApiError` (`status`, `message`, `errors`, `fieldError(name)`). A 401 clears the
   token and goes to `/login?next=…`. `queryString(params)` builds filters; `subscribeAuthToken` lets the shell
   re-render on login/logout. Auth state: `useUser`, `useIsLoggedIn`, `useIsStaff` (`hooks/useAuth.ts`).
+- **Agency pages** live under `/a/$agency` (layout `routes/a.$agency.tsx`: loads the agency, shows `AgencyHeader`
+  with the sub-nav) and workspaces under `/a/$agency/w/$workspace`. `/agencies` is the signed-in home: it goes
+  straight into the agency when you have one. Manager-only pages use `requireManager`; the API is still what
+  enforces it, so show its 403/422 messages instead of re-implementing the role rules in the client.
 - **Guards:** `beforeLoad: requireAuth | requireGuest | requireStaff` (`lib/route-guards.ts`). After login, follow
   `?next=` with `consumeNextParam()`. The router context carries `queryClient` for `ensureQueryData` in loaders.
 - **Shared pieces — reuse, don't re-style:**
@@ -189,20 +213,33 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   - `PageLoader`, `ErrorAlert` (lists a 422's field errors), `EmptyState` from `@/components/query-state`.
   - `AuthShell` / `AuthCard` for centred single-task pages (login, sign-up, reset).
   - `AppShell` (top bar, `NAV` in `__root.tsx`, account menu slot, theme toggle) and `SiteFooter`.
-  - `StatusBadge` (`kind="project|role|invite"`) — labels and badge variants live in `lib/constants/index.ts`; never
+  - `StatusBadge` (`kind="role|invite"`; `role` is an agency role) — labels and badge variants live in `lib/constants/index.ts`; never
     redeclare a status/label map in a route.
   - `fmtNum`, `fmtDate`, `fmtRelative`, `plural` from `@/lib/format`.
   - Selects: `NativeSelect` (`components/ui/native-select`) with `toOptions(VALUES, LABELS)`.
-- **State in the URL:** list filters (`q`, `status`) live in validated search params (`validateSearch` with zod),
+- **State in the URL:** list filters (`q`) live in validated search params (`validateSearch` with zod),
   so every view is linkable; update them with `navigate({ search, replace: true })`.
 - **Forms:** TanStack Form's composition API — `useAppForm` (`lib/form.ts`, field components from
   `components/form-fields`) with a zod schema and `revalidateLogic`; show server validation with
-  `ApiError.fieldError()`. `ProjectForm` is the worked example. Toasts (sonner) after mutations; `ConfirmDialog`
+  `ApiError.fieldError()`. `NameForm` is the worked example. Toasts (sonner) after mutations; `ConfirmDialog`
   before anything destructive.
 - `NativeSelect`'s `className` sizes its wrapper (so the chevron stays inside); `toOptions(VALUES, LABELS)` builds
   its options.
 - **Theme:** light/dark, stored in localStorage `theme`; `index.html` applies it before mount (keep in sync with
   `lib/theme.ts`).
+- **Brand** (source: `design-system/`, the Mosso Labs brand guide; tokens and the rules in `src/index.css`):
+  - Colours are the five named ones plus white, flat. Use the tokens (`bg-background`, `text-muted-foreground`,
+    `border`), never a hex in a component. Values marked "derived" in `index.css` (hover surface, all of dark)
+    are ours, not the guide's.
+  - **Rosso is scarce:** `<Button variant="brand">` at most once per screen, for its primary action. Ordinary
+    buttons are `default` (ink). Errors use `destructive`.
+  - Fonts are self-hosted (`@fontsource*`; the CSP has `font-src 'self'`): `font-serif` for headlines
+    (`PageHeader` does it), `font-sans` inside tools, `font-mono` for code, MJML and small uppercase labels.
+    Serif italic only for the wordmark and tempo words (`<em>più mosso</em>`), never for emphasis.
+  - Square corners, no small shadows (both set in `@theme`). `Logo` / `LogoSymbol` (`components/logo.tsx`)
+    are the only way to draw the logo; in text write "Mosso Labs".
+  - Voice: brisk, precise, unfussy. Sentence case. Lead with the verb ("Export MJML"), give the number
+    ("The image is 2.4 MB. Keep it under 1 MB."), no exclamation marks, no jokes in errors.
 - **Every component in `client/src/components/**` gets a `*.stories.tsx` next to it.** Keep components
   prop-driven (data + callbacks) so stories need no network; fixtures in `src/lib/fixtures/`. Storybook
   (`npm run storybook`) wraps every story in a memory router, a fresh QueryClient and the theme toolbar; the a11y
@@ -211,12 +248,13 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 ## Seeing the UI (Playwright)
 
 ```bash
-npm run shot -- /projects                    # -> e2e/screenshots/projects.png (then Read it)
-SHOT_USER=staff npm run shot -- /staff       # staff | admin (default) | member | none (logged out)
-SHOT_FULL=1 npm run shot -- /projects        # full page instead of the 1280x800 viewport
-SHOT_CLICK=Edit SHOT_NAME=edit npm run shot -- /projects/1   # click a tab/button first; SHOT_NAME suffixes the file
+npm run shot -- /a/northwind-studio          # -> e2e/screenshots/a-northwind-studio.png (then Read it)
+SHOT_USER=staff npm run shot -- /staff       # staff | owner | admin (default) | member | none (logged out)
+SHOT_FULL=1 npm run shot -- /agencies        # full page instead of the 1280x800 viewport
+SHOT_THEME=dark npm run shot -- /agencies    # dark theme (don't click the toggle: the shot catches the transition)
+SHOT_CLICK=Delete SHOT_NAME=delete npm run shot -- /a/northwind-studio/w/aurora-coffee   # click a tab/button first; SHOT_NAME suffixes the file
 npm run e2e:serve                            # keep a seeded e2e stack up, then…
-npm run shot:live -- /projects               # …screenshot against it: no reseed, no lock, ~3s, parallel-safe
+npm run shot:live -- /agencies               # …screenshot against it: no reseed, no lock, ~3s, parallel-safe
 ```
 
 E2E (`npm run e2e`, `npm run e2e:ui`) runs against **its own** stack: SQLite file `server/database/e2e.sqlite`
@@ -228,8 +266,9 @@ invite + register — tests that change a user use one, never the seeded users).
 tests of the form itself. The e2e stack sets `VITE_DEVTOOLS=off`, so screenshots have no devtools buttons.
 The Playwright MCP server (`.mcp.json`) drives a headless browser live.
 
-Seeded users (password `passwordpassword`): `staff@acme.example` (staff, no role), `admin@acme.example` (admin),
-`member@acme.example` (member).
+Seeded users (password `passwordpassword`): `staff@mossolabs.example` (staff, in no agency) and, in the agency
+Northwind Studio (`northwind-studio`), `owner@`, `admin@` and `member@mossolabs.example`. Its workspaces are Aurora
+Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee only.
 
 ## Running the app
 
@@ -241,7 +280,7 @@ npm stop | npm restart | npm run status | npm run logs [-- api]
 
 `scripts/stack.sh` runs each service in its own process group (pids + logs in `.stack/`), binds `0.0.0.0` so
 Captain Zevo's Traefik reaches it, and refuses to start a service whose port is taken. Under Zevo the app is
-https://acme.localhost, the API https://api.acme.localhost, Storybook https://storybook.acme.localhost.
+https://mossolabs.localhost, the API https://api.mossolabs.localhost, Storybook https://storybook.mossolabs.localhost.
 
 API docs (Scramble) at `/docs/api` locally. Bruno: open `bruno/` in Bruno, run **api/Auth/Login** (stores
 `{{token}}`), or `npm run bruno:run` to smoke-test the whole collection. Scenario requests go in `bruno/scenarios/`,
@@ -273,5 +312,20 @@ Two Cloud applications from `main`:
 
 ## Product rules
 
-<!-- Add the rules this product's code must keep as they appear: invariants, which service owns which write,
-     what each feature's tests guard. Long design notes go in docs/ with a link here. -->
+Mosso Labs makes tools for developers in marketing agencies. The first is an email builder: the developer writes
+MJML and sees the rendered email beside it; the platform adds styling tools, reusable blocks and whatever else
+makes a good email quicker to build. MJML stays the source of truth.
+
+- **Tenant isolation is the first invariant.** Every row an agency owns is reached through that agency and its
+  policy; a request never trusts an id from another agency. See "Tenancy" under Server conventions, and guard each
+  new resource with a cross-agency test (`WorkspaceVisibilityTest` is the pattern).
+- **An agency always has an owner.** `AgencyMemberController` refuses to demote or remove the last one, under a
+  lock on the agency's memberships. Only an owner changes who the owners are.
+- **Staff see accounts, not content.** The staff portal lists agencies, owners and sizes; it never reads a
+  workspace. Billing actions (comping an account) will live there.
+- **Planned, not built:** templates and blocks (belong to a workspace), per-workspace brand settings, Stripe
+  billing on the agency (Cashier), staff comping. `legacy-platform/` (gitignored) is the previous prototype: take
+  ideas from it, not code. It evaluates user MJML as Blade (remote code execution) and never enforces tenancy.
+
+<!-- Add rules as they appear: invariants, which service owns which write, what each feature's tests guard.
+     Long design notes go in docs/ with a link here. -->

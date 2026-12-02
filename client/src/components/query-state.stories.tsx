@@ -13,7 +13,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Loader: Story = {}
-export const LoaderPage: Story = { name: 'Loader (page)', args: { variant: 'page', label: 'Loading projects…' } }
+export const LoaderPage: Story = { name: 'Loader (page)', args: { variant: 'page', label: 'Loading workspaces…' } }
 export const InlineSpinner: Story = {
   render: () => (
     <Button disabled>
@@ -49,7 +49,7 @@ export const ErrorCompact: Story = {
 export const ErrorWithAction: Story = {
   render: () => (
     <ErrorAlert
-      title="Could not load projects"
+      title="Could not load workspaces"
       error={new ApiError(503, 'Service unavailable', {})}
       action={<Button size="sm" variant="outline">Try again</Button>}
     />
@@ -60,13 +60,13 @@ export const Empty: Story = {
   render: () => (
     <EmptyState
       icon={FolderOpen}
-      title="No projects yet"
-      description="Projects you create appear here."
-      action={<Button>New project</Button>}
+      title="No workspaces yet"
+      description="Workspaces you create appear here."
+      action={<Button>New workspace</Button>}
     />
   ),
 }
 export const EmptyPlain: Story = {
   name: 'Empty (plain, inside a card)',
-  render: () => <EmptyState variant="plain" title="No activity" description="Changes to this project show up here." />,
+  render: () => <EmptyState variant="plain" title="No activity" description="Changes to this workspace show up here." />,
 }

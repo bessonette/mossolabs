@@ -20,33 +20,36 @@ export type Schemas = components['schemas']
 export type { paths }
 
 // ---- Enums ------------------------------------------------------------------------------
-export type ProjectStatus = Schemas['ProjectStatus']
-export type Role = Schemas['Role']
+export type AgencyRole = Schemas['AgencyRole']
 export type InviteStatus = Schemas['InviteStatus']
 
 // ---- Responses --------------------------------------------------------------------------
 export type User = Schemas['UserResource']
 export type AuthToken = Schemas['AuthTokenResource']
 export type ApiMessage = Schemas['MessageResource']
-export type Project = Schemas['ProjectResource']
 export type Activity = Schemas['ActivityResource']
+export type Agency = Schemas['AgencyResource']
+export type Member = Schemas['MemberResource']
+export type Workspace = Schemas['WorkspaceResource']
 export type Invite = Schemas['InviteResource']
 export type InvitePreview = Schemas['InvitePreviewResource']
 export type StaffOverview = Schemas['StaffOverviewResource']
 export type StaffUser = Schemas['StaffUserResource']
+export type StaffAgency = Schemas['StaffAgencyResource']
 
 // ---- Request bodies (Form Requests) -----------------------------------------------------
 export type LoginBody = Schemas['LoginRequest']
 export type RegisterBody = Schemas['RegisterRequest']
+export type AcceptInviteBody = Schemas['AcceptInviteRequest']
 export type ForgotPasswordBody = Schemas['ForgotPasswordRequest']
 export type ResetPasswordBody = Schemas['ResetPasswordRequest']
 export type UpdateProfileBody = Schemas['UpdateProfileRequest']
 export type UpdatePasswordBody = Schemas['UpdatePasswordRequest']
-export type StoreProjectBody = Schemas['StoreProjectRequest']
-export type UpdateProjectBody = Schemas['UpdateProjectRequest']
+export type UpdateAgencyBody = Schemas['UpdateAgencyRequest']
+export type UpdateMemberBody = Schemas['UpdateMemberRequest']
+export type StoreWorkspaceBody = Schemas['StoreWorkspaceRequest']
+export type UpdateWorkspaceBody = Schemas['UpdateWorkspaceRequest']
+export type SyncWorkspaceMembersBody = Schemas['SyncWorkspaceMembersRequest']
+export type StoreAgencyInviteBody = Schemas['StoreAgencyInviteRequest']
 export type StoreInviteBody = Schemas['StoreInviteRequest']
 export type UpdateStaffUserBody = Schemas['UpdateStaffUserRequest']
-
-// ---- Query parameters -------------------------------------------------------------------
-/** `GET /projects` filters (`q`, `status`). */
-export type ProjectListQuery = NonNullable<paths['/projects']['get']['parameters']['query']>

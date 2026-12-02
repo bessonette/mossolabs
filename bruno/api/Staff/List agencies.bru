@@ -1,0 +1,24 @@
+meta {
+  name: List agencies
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/staff/agencies
+  body: none
+  auth: inherit
+}
+
+params:query {
+  @description('Case-insensitive match on the agency name.')
+  ~q: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Newest first, with owners and sizes. `q` matches the agency name, case-insensitively.
+}

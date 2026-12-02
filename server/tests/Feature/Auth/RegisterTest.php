@@ -2,9 +2,10 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Enums\Role;
+use App\Enums\AgencyRole;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Requests\Auth\RegisterRequest;
+use App\Models\Agency;
 use App\Models\Invite;
 use App\Models\User;
 use App\Rules\UsableInviteToken;
@@ -13,18 +14,12 @@ use Tests\Concerns\AssertsJsonKeys;
 use Tests\Concerns\CreatesUsers;
 use Tests\TestCase;
 
-/** POST /register: invite-only sign-up. */
+/** POST /register: by staff invite (found an agency), by agency invite (join one), or open sign-up. */
 class RegisterTest extends TestCase
 {
     use AssertsJsonKeys, CreatesUsers, RefreshDatabase;
 
     private const PASSWORD = 'a-good-password';
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->seedRoles();
-    }
 
     private function body(array $overrides = []): array
     {
@@ -33,27 +28,83 @@ class RegisterTest extends TestCase
             'email' => 'new@example.test',
             'password' => self::PASSWORD,
             'password_confirmation' => self::PASSWORD,
+            'agency_name' => 'Brightside Creative',
         ], $overrides);
     }
 
-    public function test_registering_with_an_invite_creates_the_user_with_its_role(): void
+    public function test_a_staff_invite_founds_a_new_agency_owned_by_the_new_user(): void
     {
-        $invite = Invite::factory()->role(Role::Admin)->create();
+        $invite = Invite::factory()->create();
 
         $response = $this->postJson('/api/register', $this->body(['invite_token' => $invite->token]))
             ->assertCreated()
             ->assertJsonPath('token_type', 'Bearer')
             ->assertJsonPath('user.email', 'new@example.test')
-            ->assertJsonPath('user.roles', ['admin'])
             ->assertJsonPath('user.is_staff', false);
 
         $this->assertExactKeys(['access_token', 'token_type', 'user'], $response);
 
         $user = User::where('email', 'new@example.test')->firstOrFail();
-        $this->assertTrue($user->hasRole('admin'));
+        $agency = Agency::sole();
+        $this->assertSame('Brightside Creative', $agency->name);
+        $this->assertSame('brightside-creative', $agency->slug);
+        $this->assertSame(AgencyRole::Owner, $agency->roleOf($user));
         $this->assertSame(1, $invite->fresh()->uses);
 
-        $this->withToken($response->json('access_token'))->getJson('/api/user')->assertOk();
+        $this->withToken($response->json('access_token'))->getJson('/api/agencies')
+            ->assertOk()
+            ->assertJsonPath('0.slug', 'brightside-creative')
+            ->assertJsonPath('0.role', 'owner');
+    }
+
+    public function test_a_staff_invite_needs_an_agency_name(): void
+    {
+        $invite = Invite::factory()->create();
+
+        $this->postJson('/api/register', $this->body(['invite_token' => $invite->token, 'agency_name' => '']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('agency_name');
+
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('agencies', 0);
+    }
+
+    public function test_an_agency_invite_joins_that_agency_with_its_role_and_founds_nothing(): void
+    {
+        $agency = $this->agency();
+        $invite = Invite::factory()->forAgency($agency, AgencyRole::Admin)->create();
+
+        // `agency_name` is neither needed nor used.
+        $this->postJson('/api/register', $this->body(['invite_token' => $invite->token, 'agency_name' => null]))
+            ->assertCreated();
+
+        $user = User::where('email', 'new@example.test')->firstOrFail();
+        $this->assertSame(AgencyRole::Admin, $agency->roleOf($user));
+        $this->assertDatabaseCount('agencies', 1);
+        $this->assertSame(1, $invite->fresh()->uses);
+    }
+
+    public function test_two_agencies_with_the_same_name_get_different_slugs(): void
+    {
+        $this->agency(['name' => 'Brightside Creative']);
+        $invite = Invite::factory()->create();
+
+        $this->postJson('/api/register', $this->body(['invite_token' => $invite->token]))->assertCreated();
+
+        $this->assertEqualsCanonicalizing(['brightside-creative', 'brightside-creative-2'], Agency::pluck('slug')->all());
+    }
+
+    public function test_open_sign_up_founds_an_agency_without_an_invite(): void
+    {
+        config(['app.registration_open' => true]);
+
+        $this->postJson('/api/register', $this->body())->assertCreated();
+
+        $this->assertSame(AgencyRole::Owner, Agency::sole()->roleOf(User::sole()));
+
+        $this->postJson('/api/register', $this->body(['email' => 'second@example.test', 'agency_name' => '']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('agency_name');
     }
 
     public function test_without_an_invite_token_registration_is_forbidden(): void
@@ -63,6 +114,7 @@ class RegisterTest extends TestCase
             ->assertExactJson(['message' => RegisterRequest::NO_INVITE_MESSAGE]);
 
         $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('agencies', 0);
     }
 
     public function test_an_unusable_invite_is_a_422_on_invite_token(): void

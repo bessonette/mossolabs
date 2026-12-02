@@ -16,7 +16,7 @@ export interface UsersTableProps {
   className?: string
 }
 
-/** Every user: name + email, roles, staff flag with its toggle, joined date. */
+/** Every user: name + email, their agencies (with their role in each), staff flag with its toggle, joined date. */
 export function UsersTable({ users, currentUserId, onToggleStaff, stale, className }: UsersTableProps) {
   return (
     <div className={cn('rounded-xl border', stale && 'opacity-60 transition-opacity', className)} aria-busy={stale}>
@@ -24,7 +24,7 @@ export function UsersTable({ users, currentUserId, onToggleStaff, stale, classNa
         <TableHeader>
           <TableRow>
             <TableHead className="pl-4">User</TableHead>
-            <TableHead className="hidden sm:table-cell">Roles</TableHead>
+            <TableHead className="hidden sm:table-cell">Agencies</TableHead>
             <TableHead>Staff</TableHead>
             <TableHead className="hidden md:table-cell">Joined</TableHead>
             <TableHead className="pr-4 text-right">
@@ -45,9 +45,17 @@ export function UsersTable({ users, currentUserId, onToggleStaff, stale, classNa
                   <p className="text-sm text-muted-foreground">{u.email}</p>
                 </TableCell>
                 <TableCell className="hidden sm:table-cell">
-                  <div className="flex flex-wrap gap-1">
-                    {u.roles.length ? u.roles.map((r) => <RoleBadge key={r} value={r} />) : <span className="text-muted-foreground">—</span>}
-                  </div>
+                  {u.agencies.length ? (
+                    <ul className="flex flex-col gap-1">
+                      {u.agencies.map((a) => (
+                        <li key={a.id} className="flex flex-wrap items-center gap-2 text-sm">
+                          {a.name} <RoleBadge value={a.role} />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
                 </TableCell>
                 <TableCell>{u.is_staff ? <Badge>Staff</Badge> : <span className="text-muted-foreground">—</span>}</TableCell>
                 <TableCell className="hidden text-muted-foreground md:table-cell">{fmtDate(u.created_at)}</TableCell>

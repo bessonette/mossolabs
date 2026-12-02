@@ -1,0 +1,37 @@
+meta {
+  name: Register
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "invite_token": "",
+    "name": "",
+    "email": "",
+    "password": "",
+    "agency_name": "",
+    "password_confirmation": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  `invite_token` is the last segment of an invite link. An agency invite makes the new
+  user a member of that agency with the invite's role. A staff invite lets them found a
+  new agency, named `agency_name`, as its owner. Without a token the request is a 403
+  unless self-serve sign-up is open, in which case it also founds `agency_name`. The
+  user is logged in (201, same body as login).
+  
+  An unknown, expired, revoked or used-up token: 422 on `invite_token`. An email that
+  already has an account, or that differs from the one the invite names: 422 on `email`.
+}

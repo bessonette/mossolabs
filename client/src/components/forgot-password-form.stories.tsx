@@ -22,8 +22,8 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
-export const Prefilled: Story = { args: { defaultEmail: 'member@acme.example' } }
-export const Pending: Story = { args: { defaultEmail: 'member@acme.example', isPending: true } }
+export const Prefilled: Story = { args: { defaultEmail: 'member@mossolabs.example' } }
+export const Pending: Story = { args: { defaultEmail: 'member@mossolabs.example', isPending: true } }
 export const TooManyAttempts: Story = {
-  args: { defaultEmail: 'member@acme.example', error: new ApiError(429, 'Too Many Attempts.', {}) },
+  args: { defaultEmail: 'member@mossolabs.example', error: new ApiError(429, 'Too Many Attempts.', {}) },
 }

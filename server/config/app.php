@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Acme'),
+    'name' => env('APP_NAME', 'Mosso Labs'),
 
     /*
     |--------------------------------------------------------------------------
@@ -66,6 +66,13 @@ return [
     */
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
+
+    /*
+    | Self-serve sign-up. Off: POST /register needs an invite token (staff invites found a new
+    | agency, agency invites join one). On: anyone can register and found an agency.
+    */
+
+    'registration_open' => (bool) env('REGISTRATION_OPEN', false),
 
     /*
     |--------------------------------------------------------------------------

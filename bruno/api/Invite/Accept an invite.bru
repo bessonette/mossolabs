@@ -1,0 +1,33 @@
+meta {
+  name: Accept an invite
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/invites/:invite/accept
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The invite token')
+  invite: 
+}
+
+body:json {
+  {
+    "agency_name": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  For a signed-in user. An agency invite adds you to that agency with its role; a staff
+  invite founds a new agency named `agency_name` with you as owner. Returns the agency.
+  An expired, revoked or used-up invite, or one for an agency you already belong to:
+  422 on `invite_token`. An invite for a different email address: 422 on `email`.
+}

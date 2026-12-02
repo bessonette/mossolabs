@@ -1,6 +1,6 @@
 #!/bin/bash
-# Usage: npm run shot -- /projects          (own seeded stack; see e2e/shot.spec.ts for env options)
-#        npm run shot:live -- /projects     (SHOT_LIVE=1: reuse running 8010/5174 servers, no reseed, no lock)
+# Usage: npm run shot -- /agencies          (own seeded stack; see e2e/shot.spec.ts for env options)
+#        npm run shot:live -- /agencies     (SHOT_LIVE=1: reuse running 8010/5174 servers, no reseed, no lock)
 # Ports: E2E_API_PORT / E2E_CLIENT_PORT (see playwright.config.ts).
 set -euo pipefail
 cd "$(dirname "$0")/.."

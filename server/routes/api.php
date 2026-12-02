@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\AgencyController;
+use App\Http\Controllers\Api\AgencyInviteController;
+use App\Http\Controllers\Api\AgencyMemberController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\InviteController;
-use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\WorkspaceController;
 use Illuminate\Support\Facades\Route;
 
 // Every route is a controller method with a docblock (never a closure): its summary names
@@ -28,12 +31,35 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/user', [UserController::class, 'update']);
     Route::put('/user/password', [UserController::class, 'updatePassword']);
 
-    Route::get('/projects', [ProjectController::class, 'index']);
-    Route::post('/projects', [ProjectController::class, 'store']);
-    Route::get('/projects/{project}', [ProjectController::class, 'show']);
-    Route::patch('/projects/{project}', [ProjectController::class, 'update']);
-    Route::delete('/projects/{project}', [ProjectController::class, 'destroy']);
-    Route::get('/projects/{project}/activity', [ProjectController::class, 'activity']);
+    // An existing user uses an invite (signing up with one is POST /register).
+    Route::post('/invites/{invite:token}/accept', [InviteController::class, 'accept'])->middleware('throttle:auth');
+
+    Route::get('/agencies', [AgencyController::class, 'index']);
+
+    // Everything an agency owns hangs off /agencies/{agency} (bound by slug) and is bound
+    // THROUGH it (scopeBindings: a workspace or invite of another agency is a 404). Each
+    // method authorizes against the user's membership in that agency (AgencyPolicy,
+    // WorkspacePolicy); a non-member gets a 404.
+    Route::prefix('agencies/{agency}')->scopeBindings()->group(function () {
+        Route::get('/', [AgencyController::class, 'show']);
+        Route::patch('/', [AgencyController::class, 'update']);
+        Route::get('activity', [AgencyController::class, 'activity']);
+
+        Route::get('members', [AgencyMemberController::class, 'index']);
+        Route::patch('members/{user}', [AgencyMemberController::class, 'update'])->withoutScopedBindings();
+        Route::delete('members/{user}', [AgencyMemberController::class, 'destroy'])->withoutScopedBindings();
+
+        Route::get('invites', [AgencyInviteController::class, 'index']);
+        Route::post('invites', [AgencyInviteController::class, 'store']);
+        Route::delete('invites/{invite}', [AgencyInviteController::class, 'destroy']);
+
+        Route::get('workspaces', [WorkspaceController::class, 'index']);
+        Route::post('workspaces', [WorkspaceController::class, 'store']);
+        Route::get('workspaces/{workspace}', [WorkspaceController::class, 'show']);
+        Route::patch('workspaces/{workspace}', [WorkspaceController::class, 'update']);
+        Route::delete('workspaces/{workspace}', [WorkspaceController::class, 'destroy']);
+        Route::put('workspaces/{workspace}/members', [WorkspaceController::class, 'syncMembers']);
+    });
 });
 
 // Staff back office (global users.is_staff; EnsureStaff → 403 "Staff only.").
@@ -41,6 +67,7 @@ Route::prefix('staff')->middleware(['auth:sanctum', 'staff'])->group(function ()
     Route::get('overview', [StaffController::class, 'overview']);
     Route::get('users', [StaffController::class, 'users']);
     Route::patch('users/{user}', [StaffController::class, 'updateUser']);
+    Route::get('agencies', [StaffController::class, 'agencies']);
     Route::get('invites', [StaffController::class, 'invites']);
     Route::post('invites', [StaffController::class, 'storeInvite']);
     Route::delete('invites/{invite}', [StaffController::class, 'destroyInvite']);

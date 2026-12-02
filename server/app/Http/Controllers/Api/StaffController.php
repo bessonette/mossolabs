@@ -3,14 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Staff\StaffAgencyIndexRequest;
 use App\Http\Requests\Staff\StaffUserIndexRequest;
 use App\Http\Requests\Staff\StoreInviteRequest;
 use App\Http\Requests\Staff\UpdateStaffUserRequest;
 use App\Http\Resources\InviteResource;
+use App\Http\Resources\StaffAgencyResource;
 use App\Http\Resources\StaffOverviewResource;
 use App\Http\Resources\StaffUserResource;
+use App\Models\Agency;
 use App\Models\Invite;
-use App\Models\Project;
 use App\Models\User;
 use App\Services\StaffAccess;
 use DomainException;
@@ -18,9 +20,10 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The staff back office (`users.is_staff`, `staff` middleware): counts, users and sign-up
- * invites across the whole installation. Being staff grants no access to anyone's
- * projects (ProjectPolicy); this controller only shows counts of them.
+ * The staff back office (`users.is_staff`, `staff` middleware): counts, users, agencies
+ * and the invites that let a new agency sign up. Being staff grants no access to an
+ * agency's workspaces or content (AgencyPolicy, WorkspacePolicy); this controller only
+ * shows who owns an agency and how big it is.
  */
 class StaffController extends Controller
 {
@@ -29,15 +32,15 @@ class StaffController extends Controller
     /**
      * Staff overview
      *
-     * Installation-wide counts. `pending_invites` = invites that can still be used.
+     * Installation-wide counts. `pending_invites` = staff invites that can still be used.
      */
     public function overview(): StaffOverviewResource
     {
         return new StaffOverviewResource([
             'users' => User::count(),
             'staff' => User::where('is_staff', true)->count(),
-            'pending_invites' => Invite::usable()->count(),
-            'projects' => Project::count(),
+            'pending_invites' => Invite::usable()->whereNull('agency_id')->count(),
+            'agencies' => Agency::count(),
         ]);
     }
 
@@ -51,7 +54,7 @@ class StaffController extends Controller
         $q = trim((string) $request->validated('q', ''));
 
         $users = User::query()
-            ->with('roles')
+            ->with('agencies')
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w
                 ->whereLike('name', "%{$q}%")
                 ->orWhereLike('email', "%{$q}%")))
@@ -86,65 +89,85 @@ class StaffController extends Controller
             }
         }
 
-        return new StaffUserResource($user->fresh()->load('roles'));
+        return new StaffUserResource($user->fresh()->load('agencies'));
     }
 
     /**
-     * List invites
+     * List agencies
      *
-     * Every invite, newest first, with its `status` (pending / used / expired / revoked).
+     * Newest first, with owners and sizes. `q` matches the agency name, case-insensitively.
+     */
+    public function agencies(StaffAgencyIndexRequest $request)
+    {
+        $q = trim((string) $request->validated('q', ''));
+
+        $agencies = Agency::query()
+            ->with('owners')
+            ->withCount(['memberships', 'workspaces'])
+            ->when($q !== '', fn ($query) => $query->whereLike('name', "%{$q}%"))
+            ->latest()
+            ->orderByDesc('id')
+            ->get();
+
+        return StaffAgencyResource::collection($agencies);
+    }
+
+    /**
+     * List staff invites
+     *
+     * The invites that let someone sign up and found a new agency, newest first, with
+     * their `status` (pending / used / expired / revoked). An agency's own invites are
+     * not listed here.
      */
     public function invites()
     {
         return InviteResource::collection(
-            Invite::with('creator')->latest()->orderByDesc('id')->get()
+            Invite::whereNull('agency_id')->with('creator')->latest()->orderByDesc('id')->get()
         );
     }
 
     /**
-     * Create an invite
+     * Create a staff invite
      *
-     * `role` admin or member; `email` (optional) restricts sign-up to that address and must
-     * not have an account yet; `max_uses` 1–1000 (default 1); `expires_in_days` 1–90
-     * (default 14). No email is sent: hand the returned `url` to the invitee.
+     * Whoever signs up with it founds a new agency and owns it. `email` (optional)
+     * restricts sign-up to that address and must not have an account yet; `max_uses`
+     * 1–1000 (default 1); `expires_in_days` 1–90 (default 14). No email is sent: hand the
+     * returned `url` to the invitee.
      */
     public function storeInvite(StoreInviteRequest $request)
     {
-        $invite = new Invite([
+        $invite = Invite::issue($request->user(), [
             'email' => $request->validated('email'),
-            'role' => $request->validated('role'),
-            'max_uses' => (int) ($request->validated('max_uses') ?? 1),
-            'expires_at' => now()->addDays($request->expiresInDays()),
+            'max_uses' => $request->validated('max_uses'),
+            'days' => $request->expiresInDays(),
         ]);
-        $invite->creator()->associate($request->user());
-        $invite->save();
 
         activity()
             ->performedOn($invite)
             ->causedBy($request->user())
             ->event('invite_created')
-            ->withProperties(['role' => $invite->role, 'email' => $invite->email, 'max_uses' => $invite->max_uses])
+            ->withProperties(['email' => $invite->email, 'max_uses' => $invite->max_uses])
             ->log('Invite created');
 
         return (new InviteResource($invite->load('creator')))->response()->setStatusCode(201);
     }
 
     /**
-     * Revoke an invite
+     * Revoke a staff invite
      *
      * Its link stops working at once; the row stays (status `revoked`). Revoking a revoked
-     * invite changes nothing.
+     * invite changes nothing. An agency's own invite: 404 (its admins revoke it).
      */
     public function destroyInvite(Request $request, Invite $invite): InviteResource
     {
-        if ($invite->revoked_at === null) {
-            $invite->forceFill(['revoked_at' => now()])->save();
+        abort_if($invite->joinsAgency(), 404);
 
+        if ($invite->revoke()) {
             activity()
                 ->performedOn($invite)
                 ->causedBy($request->user())
                 ->event('invite_revoked')
-                ->withProperties(['role' => $invite->role, 'email' => $invite->email])
+                ->withProperties(['email' => $invite->email])
                 ->log('Invite revoked');
         }
 

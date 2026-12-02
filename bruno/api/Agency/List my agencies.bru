@@ -1,0 +1,19 @@
+meta {
+  name: List my agencies
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The agencies you belong to, by name, each with your `role` there.
+}

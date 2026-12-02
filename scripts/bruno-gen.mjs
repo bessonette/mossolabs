@@ -40,13 +40,13 @@ const writeIfMissing = (rel, content) => {
 
 writeIfMissing('bruno.json', JSON.stringify({
   version: '1',
-  name: 'Acme API',
+  name: 'Mosso Labs API',
   type: 'collection',
   ignore: ['node_modules', '.git'],
 }, null, 2) + '\n')
 
 writeIfMissing('collection.bru', `meta {
-  name: Acme API
+  name: Mosso Labs API
 }
 
 auth {
@@ -58,7 +58,7 @@ auth:bearer {
 }
 
 docs {
-  # Acme API
+  # Mosso Labs API
 
   Generated from server/api.json by scripts/bruno-gen.mjs. Requests under
   api/ are regenerated on every run -- do not hand-edit them. Put ad-hoc or
@@ -71,14 +71,14 @@ docs {
 
   ## Environments
   - local: php artisan serve on 127.0.0.1:8000, seeded via \`php artisan db:seed\`
-    (admin@acme.example / passwordpassword).
-  - acme: the same API through Captain Zevo, https://api.acme.localhost.
+    (admin@mossolabs.example / passwordpassword).
+  - mossolabs: the same API through Captain Zevo, https://api.mossolabs.localhost.
 }
 `)
 
 writeIfMissing('environments/local.bru', `vars {
   baseUrl: http://127.0.0.1:8000/api
-  email: admin@acme.example
+  email: admin@mossolabs.example
   password: passwordpassword
 }
 vars:secret [
@@ -86,9 +86,9 @@ vars:secret [
 ]
 `)
 
-writeIfMissing('environments/acme.bru', `vars {
-  baseUrl: https://api.acme.localhost/api
-  email: admin@acme.example
+writeIfMissing('environments/mossolabs.bru', `vars {
+  baseUrl: https://api.mossolabs.localhost/api
+  email: admin@mossolabs.example
   password: passwordpassword
 }
 vars:secret [

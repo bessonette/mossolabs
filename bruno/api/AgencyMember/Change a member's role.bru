@@ -1,0 +1,33 @@
+meta {
+  name: Change a member's role
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency/members/:user
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The user ID')
+  user: 
+}
+
+body:json {
+  {
+    "role": "owner"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Owners and admins. Only an owner can make someone an owner or change an owner's role
+  (403 otherwise). The last owner can't be demoted (422 on `role`).
+}

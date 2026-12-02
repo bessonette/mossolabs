@@ -1,0 +1,25 @@
+meta {
+  name: Revoke a staff invite
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/staff/invites/:invite
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The invite ID')
+  invite: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Its link stops working at once; the row stays (status `revoked`). Revoking a revoked
+  invite changes nothing. An agency's own invite: 404 (its admins revoke it).
+}

@@ -16,17 +16,16 @@ class LoginTest extends TestCase
 
     public function test_login_returns_a_bearer_token_and_the_user(): void
     {
-        $user = $this->adminUser(['email' => 'ana@example.test']);
+        $user = User::factory()->create(['email' => 'ana@example.test']);
 
         $response = $this->postJson('/api/login', ['email' => 'ana@example.test', 'password' => UserFactory::PASSWORD])
             ->assertOk()
             ->assertJsonPath('token_type', 'Bearer')
             ->assertJsonPath('user.id', $user->id)
-            ->assertJsonPath('user.is_staff', false)
-            ->assertJsonPath('user.roles', ['admin']);
+            ->assertJsonPath('user.is_staff', false);
 
         $this->assertExactKeys(['access_token', 'token_type', 'user'], $response);
-        $this->assertExactKeys(['id', 'name', 'email', 'is_staff', 'roles', 'created_at'], $response, 'user');
+        $this->assertExactKeys(['id', 'name', 'email', 'is_staff', 'created_at'], $response, 'user');
         $this->assertSame(1, $user->tokens()->count());
 
         $this->withToken($response->json('access_token'))

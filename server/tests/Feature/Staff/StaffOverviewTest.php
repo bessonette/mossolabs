@@ -3,7 +3,6 @@
 namespace Tests\Feature\Staff;
 
 use App\Models\Invite;
-use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\AssertsJsonKeys;
@@ -19,8 +18,11 @@ class StaffOverviewTest extends TestCase
     {
         $staff = $this->staffUser();
         $this->staffUser();
-        Project::factory()->for($this->memberUser(), 'owner')->count(3)->create(); // + 1 user
+        $agency = $this->agency();
+        $this->agency();
+        $this->ownerOf($agency); // + 1 user
         Invite::factory()->count(2)->create();
+        Invite::factory()->forAgency($agency)->create(); // an agency's own invite is not a staff invite
         Invite::factory()->expired()->create();
         Invite::factory()->revoked()->create();
         Invite::factory()->usedUp()->create();
@@ -28,8 +30,8 @@ class StaffOverviewTest extends TestCase
 
         $response = $this->getJson('/api/staff/overview')
             ->assertOk()
-            ->assertExactJson(['users' => 3, 'staff' => 2, 'pending_invites' => 2, 'projects' => 3]);
+            ->assertExactJson(['users' => 3, 'staff' => 2, 'pending_invites' => 2, 'agencies' => 2]);
 
-        $this->assertExactKeys(['users', 'staff', 'pending_invites', 'projects'], $response);
+        $this->assertExactKeys(['users', 'staff', 'pending_invites', 'agencies'], $response);
     }
 }

@@ -14,7 +14,7 @@
 #
 # Servers bind 0.0.0.0, not 127.0.0.1: Captain Zevo's Traefik reaches the
 # container over a Docker network, so a loopback-only server is unreachable at
-# its https://*.acme.localhost address (see .devcontainer/devcontainer.json).
+# its https://*.mossolabs.localhost address (see .devcontainer/devcontainer.json).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
@@ -28,9 +28,9 @@ dir_of()  { case $1 in api|queue) echo server ;; web|storybook) echo client ;; e
 port_of() { case $1 in api) echo 8000 ;; web) echo 5173 ;; storybook) echo 6006 ;; *) echo "" ;; esac; }
 url_of()  {
   case $1 in
-    api)       echo "http://127.0.0.1:8000  https://api.acme.localhost" ;;
-    web)       echo "http://127.0.0.1:5173  https://acme.localhost" ;;
-    storybook) echo "http://127.0.0.1:6006  https://storybook.acme.localhost" ;;
+    api)       echo "http://127.0.0.1:8000  https://api.mossolabs.localhost" ;;
+    web)       echo "http://127.0.0.1:5173  https://mossolabs.localhost" ;;
+    storybook) echo "http://127.0.0.1:6006  https://storybook.mossolabs.localhost" ;;
   esac
 }
 cmd_of() {

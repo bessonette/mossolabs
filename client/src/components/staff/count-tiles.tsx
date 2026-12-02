@@ -8,7 +8,7 @@ const TILES: { key: keyof StaffOverview; label: string; to?: LinkProps['to'] }[]
   { key: 'users', label: 'Users', to: '/staff/users' },
   { key: 'staff', label: 'Staff', to: '/staff/users' },
   { key: 'pending_invites', label: 'Pending invites', to: '/staff/invites' },
-  { key: 'projects', label: 'Projects' },
+  { key: 'agencies', label: 'Agencies', to: '/staff/agencies' },
 ]
 
 export interface CountTilesProps {

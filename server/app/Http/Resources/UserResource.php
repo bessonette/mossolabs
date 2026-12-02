@@ -7,8 +7,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * The signed-in user (GET /user, login, register). `roles` are role names
- * (App\Enums\Role values); `is_staff` is the global staff flag.
+ * The signed-in user (GET /user, login, register). Roles are per agency: see GET /agencies.
+ * `is_staff` is the global staff flag.
  *
  * @mixin User
  */
@@ -20,7 +20,6 @@ class UserResource extends JsonResource
      *   name: string,
      *   email: string,
      *   is_staff: bool,
-     *   roles: list<string>,
      *   created_at: string,
      * }
      */
@@ -31,7 +30,6 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'is_staff' => (bool) $this->is_staff,
-            'roles' => $this->getRoleNames()->values()->all(),
             'created_at' => $this->created_at?->toJSON(),
         ];
     }

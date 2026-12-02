@@ -2,58 +2,39 @@
 
 namespace Database\Seeders;
 
-use App\Enums\ProjectStatus;
-use App\Models\Project;
+use App\Enums\AgencyRole;
+use App\Models\Agency;
 use App\Models\User;
-use Database\Factories\UserFactory;
 use Illuminate\Database\Seeder;
 
 /**
  * Local + e2e data. Every seeded user's password is `passwordpassword`
  * (UserFactory::PASSWORD; e2e/fixtures.ts lists the same users).
+ *
+ * One agency, Northwind Studio, with an owner, an admin and a member, and three client
+ * workspaces; the member is assigned to the first only. The staff user belongs to no agency.
  */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(RolesSeeder::class);
-
         User::factory()->staff()->create([
             'name' => 'Staff User',
-            'email' => 'staff@acme.example',
+            'email' => 'staff@mossolabs.example',
         ]);
 
-        $admin = User::factory()->admin()->create([
-            'name' => 'Admin User',
-            'email' => 'admin@acme.example',
-        ]);
+        $owner = User::factory()->create(['name' => 'Owner User', 'email' => 'owner@mossolabs.example']);
+        $admin = User::factory()->create(['name' => 'Admin User', 'email' => 'admin@mossolabs.example']);
+        $member = User::factory()->create(['name' => 'Member User', 'email' => 'member@mossolabs.example']);
 
-        $member = User::factory()->member()->create([
-            'name' => 'Member User',
-            'email' => 'member@acme.example',
-        ]);
+        $agency = Agency::found('Northwind Studio', $owner);
+        $agency->addMember($admin, AgencyRole::Admin);
+        $agency->addMember($member, AgencyRole::Member);
 
-        $this->projectsFor($admin, [
-            ['Website relaunch', 'New marketing site and docs.', ProjectStatus::Active],
-            ['Quarterly report', 'Numbers and narrative for the board.', ProjectStatus::Draft],
-        ]);
+        $aurora = $agency->workspaces()->create(['name' => 'Aurora Coffee']);
+        $agency->workspaces()->create(['name' => 'Fjord Outdoor']);
+        $agency->workspaces()->create(['name' => 'Lumen Bank']);
 
-        $this->projectsFor($member, [
-            ['Onboarding checklist', 'First-week tasks for new hires.', ProjectStatus::Active],
-            ['Customer interviews', null, ProjectStatus::Draft],
-            ['Legacy importer', 'Retired after the 2.0 migration.', ProjectStatus::Archived],
-        ]);
-    }
-
-    /** @param  list<array{0: string, 1: ?string, 2: ProjectStatus}>  $rows */
-    private function projectsFor(User $owner, array $rows): void
-    {
-        foreach ($rows as [$name, $description, $status]) {
-            Project::factory()->for($owner, 'owner')->create([
-                'name' => $name,
-                'description' => $description,
-                'status' => $status,
-            ]);
-        }
+        $aurora->users()->attach($member);
     }
 }

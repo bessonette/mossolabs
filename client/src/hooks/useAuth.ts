@@ -28,7 +28,7 @@ export type {
 }
 
 /** Where a logged-in user lands by default (after login, sign-up, or visiting `/`). */
-export const HOME_PATH = '/projects'
+export const HOME_PATH = '/agencies'
 
 /**
  * The signed-in user (`GET /user`), key `['user']`. Shared by `useUser()` and route guards
@@ -82,7 +82,8 @@ export const useLogin = () => {
 }
 
 /**
- * POST /register with an invite token (sign-up is invite-only). 422s land on `invite_token`
+ * POST /register with an invite token (sign-up is invite-only). A staff invite also needs
+ * `agency_name` (the new user founds and owns that agency). 422s land on `invite_token`
  * (unknown / expired / revoked / used up), `email` (taken, or not the one the invite names) and
  * `password`. Success logs the new user in.
  */

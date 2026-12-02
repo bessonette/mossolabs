@@ -1,0 +1,20 @@
+meta {
+  name: Show an agency
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+assert {
+  res.status: eq 200
+}

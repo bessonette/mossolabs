@@ -14,7 +14,7 @@ function StaffOverviewPage() {
   const { data, error } = useStaffOverview()
   return (
     <PageContainer>
-      <PageHeader title="Staff" description="Users, staff access and sign-up invites across the whole installation." />
+      <PageHeader title="Staff" description="Agencies, users, staff access and invites across the whole installation." />
       <StaffNav />
       {error ? <ErrorAlert error={error} /> : <CountTiles overview={data} />}
     </PageContainer>

@@ -11,7 +11,7 @@ const meta = {
     width: 'full',
     children: (
       <>
-        <PageHeader title="Projects" description="The width follows what the page holds." />
+        <PageHeader title="Workspaces" description="The width follows what the page holds." />
         <div className="h-40 rounded-xl border border-dashed bg-muted/40" />
       </>
     ),

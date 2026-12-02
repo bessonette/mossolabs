@@ -1,0 +1,24 @@
+meta {
+  name: List the agency's invites
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/invites
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Owners and admins. Newest first, with each invite's `status`.
+}

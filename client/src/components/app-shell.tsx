@@ -1,8 +1,8 @@
-import { Link, type LinkProps } from '@tanstack/react-router'
+import { Link, useLocation, type LinkProps } from '@tanstack/react-router'
+import { Logo, LogoSymbol } from '@/components/logo'
 import { PAGE_GUTTER } from '@/components/page-container'
 import { SiteFooter } from '@/components/site-footer'
 import { ThemeToggle } from '@/components/theme-toggle'
-import { APP_NAME } from '@/lib/app'
 import { cn } from '@/lib/utils'
 
 export interface NavItem {
@@ -10,10 +10,13 @@ export interface NavItem {
   label: string
   /** Active only on an exact match (default: exact for "/", prefix for everything else). */
   exact?: boolean
+  /** Also active under these path prefixes, e.g. `['/a/']` for "Agencies" (each agency lives at /a/{slug}). */
+  alsoActiveOn?: readonly string[]
 }
 
 /** Top-bar links. The active one (TanStack sets `data-status="active"`) is foreground + medium. */
 export function AppNav({ items, className }: { items: readonly NavItem[]; className?: string }) {
+  const { pathname } = useLocation()
   return (
     <nav aria-label="Main" className={cn('flex min-w-0 items-center gap-1 overflow-x-auto', className)}>
       {items.map((item) => (
@@ -21,10 +24,12 @@ export function AppNav({ items, className }: { items: readonly NavItem[]; classN
           key={String(item.to)}
           to={item.to}
           activeOptions={{ exact: item.exact ?? item.to === '/' }}
+          data-also-active={item.alsoActiveOn?.some((p) => pathname.startsWith(p)) || undefined}
           className={cn(
             'rounded-md px-3 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
             'focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
             'data-[status=active]:font-medium data-[status=active]:text-foreground',
+            'data-also-active:font-medium data-also-active:text-foreground',
           )}
         >
           {item.label}
@@ -42,16 +47,18 @@ export interface TopBarProps {
   className?: string
 }
 
-/** Sticky 56px top bar: app name (home link), nav, then account slot + theme toggle on the right. */
+/** Sticky 56px top bar: logo (home link; symbol only on narrow screens), nav, then account slot + theme toggle on the right. */
 export function TopBar({ nav, account, className }: TopBarProps) {
   return (
     <header className={cn('sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80', className)}>
       <div className={cn(PAGE_GUTTER, 'flex h-14 items-center gap-4')}>
         <Link
           to="/"
-          className="shrink-0 rounded-sm text-base font-semibold tracking-tight focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          aria-label="Mosso Labs, home"
+          className="flex shrink-0 items-center focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
-          {APP_NAME}
+          <Logo size={32} className="hidden sm:inline-flex" />
+          <LogoSymbol size={32} className="sm:hidden" />
         </Link>
         <div className="min-w-0 flex-1">{nav}</div>
         <div className="flex shrink-0 items-center gap-2">

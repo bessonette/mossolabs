@@ -32,7 +32,7 @@ class PasswordResetTest extends TestCase
 
         Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $n) use ($user) {
             $mail = $n->toMail($user);
-            $expected = 'https://app.acme.test/reset-password?token='.$n->token.'&email='.urlencode($user->email);
+            $expected = 'https://app.mossolabs.test/reset-password?token='.$n->token.'&email='.urlencode($user->email);
 
             return $mail->viewData['url'] === $expected
                 && $mail->subject === 'Reset your '.config('app.name').' password'
@@ -46,7 +46,7 @@ class PasswordResetTest extends TestCase
         $html = (string) (new ResetPasswordNotification('a-token'))->toMail($user)->render();
 
         $this->assertStringContainsString('Reset your password', $html);
-        $this->assertStringContainsString('https://app.acme.test/reset-password?token=a-token', $html);
+        $this->assertStringContainsString('https://app.mossolabs.test/reset-password?token=a-token', $html);
     }
 
     public function test_forgot_password_for_an_unknown_email_answers_the_same_and_sends_nothing(): void

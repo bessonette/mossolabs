@@ -107,7 +107,7 @@ const handleUnauthorized = (tokenUsed: string | null) => {
 
 // ---- Fetch ----------------------------------------------------------------------
 /**
- * Authenticated JSON fetch against the API: `apiFetch<Project[]>('/projects')`.
+ * Authenticated JSON fetch against the API: `apiFetch<Workspace[]>('/agencies/acme/workspaces')`.
  *  - adds the Bearer token + JSON headers (a FormData body skips Content-Type so the
  *    browser can set the multipart boundary)
  *  - 204 / empty body resolves to undefined
@@ -152,7 +152,7 @@ export const apiFetch = async <T = unknown>(path: string, options: RequestInit =
   return body as T
 }
 
-/** JSON body helper: `apiFetch('/projects', { method: 'POST', ...jsonBody(values) })`. */
+/** JSON body helper: `apiFetch('/agencies/acme/workspaces', { method: 'POST', ...jsonBody(values) })`. */
 export const jsonBody = (data: unknown): Pick<RequestInit, 'body'> => ({ body: JSON.stringify(data) })
 
 /** Multipart helper: `apiUpload('/user/avatar', { avatar: file })`. */
@@ -164,7 +164,7 @@ export const apiUpload = <T = unknown>(path: string, fields: Record<string, Blob
 
 /**
  * `?a=1&b=x` from an object, skipping null / undefined / '' (so an empty filter isn't sent):
- * `apiFetch<Project[]>(`/projects${queryString({ q, status })}`)`. Empty → ''.
+ * `apiFetch<StaffUser[]>(`/staff/users${queryString({ q })}`)`. Empty → ''.
  */
 export const queryString = (params: Record<string, string | number | boolean | null | undefined>): string => {
   const sp = new URLSearchParams()

@@ -15,7 +15,7 @@ export interface NativeSelectProps extends Omit<React.ComponentProps<'select'>, 
  * The app's styled native <select>, matching shadcn's Input. Native so it works on every device
  * (and in forms and e2e tests) with no extra dependency. Takes `options` or <option> children:
  *
- *   <NativeSelect options={toOptions(PROJECT_STATUSES, PROJECT_STATUS_LABELS)} placeholder="All statuses" />
+ *   <NativeSelect options={toOptions(AGENCY_ROLES, AGENCY_ROLE_LABELS)} placeholder="All roles" />
  */
 function NativeSelect({ className, options, placeholder, size = 'default', children, ...props }: NativeSelectProps) {
   // `className` sizes the WRAPPER (`w-40`, `sm:w-56`), so the chevron stays inside the box; the

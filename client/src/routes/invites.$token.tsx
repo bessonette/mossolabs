@@ -1,12 +1,14 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Clock, XCircle } from 'lucide-react'
+import { toast } from 'sonner'
+import { AcceptInviteForm } from '@/components/accept-invite-form'
 import { AuthCard, AuthShell } from '@/components/auth-card'
 import { InviteSignUpForm } from '@/components/invite-sign-up-form'
 import { PageLoader } from '@/components/query-state'
 import { RoleBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { useIsLoggedIn, useLogout, useRegister, useUser } from '@/hooks/useAuth'
-import { useInvitePreview } from '@/hooks/useInvites'
+import { useAcceptInvite, useInvitePreview, type InvitePreview } from '@/hooks/useInvites'
 import { isApiError } from '@/lib/api'
 import { APP_NAME } from '@/lib/app'
 import { fmtDate } from '@/lib/format'
@@ -15,7 +17,11 @@ export const Route = createFileRoute('/invites/$token')({
   component: InvitePage,
 })
 
-/** The link staff send (InviteResource.url): preview the invite, then sign up with it. */
+/**
+ * An invite link (InviteResource.url). An agency invite joins that agency with its role; a staff
+ * invite (`agency: null`) founds a new agency, which the person names. Guests sign up here;
+ * signed-in users accept. Either way they land in the agency.
+ */
 function InvitePage() {
   const { token } = Route.useParams()
   const loggedIn = useIsLoggedIn()
@@ -57,30 +63,46 @@ function InvitePage() {
     )
   }
 
-  if (loggedIn) return <AlreadySignedIn />
+  const newAgency = invite.agency === null
+  const title = invite.agency ? `Join ${invite.agency.name}` : 'Create your agency'
+  const summary = (
+    <div className="mb-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+      {invite.role && (
+        <>
+          <span className="inline-flex items-center gap-1.5">
+            Role <RoleBadge value={invite.role} />
+          </span>
+          <span aria-hidden>·</span>
+        </>
+      )}
+      <span>Expires {fmtDate(invite.expires_at)}</span>
+    </div>
+  )
+
+  if (loggedIn) return <AcceptInvite token={token} invite={invite} title={title} summary={summary} />
 
   return (
     <AuthCard
       width="md"
-      title="Create your account"
-      description={`You've been invited to ${APP_NAME}.`}
+      title={title}
+      description={
+        newAgency
+          ? `You've been invited to set up an agency on ${APP_NAME}. Name it and create your account.`
+          : `You've been invited to ${invite.agency?.name} on ${APP_NAME}. Create your account to join.`
+      }
       footer={
         <span>
           Already have an account?{' '}
-          <Link to="/login" className="text-foreground underline underline-offset-4">
+          <Link to="/login" search={{ next: `/invites/${token}` }} className="text-foreground underline underline-offset-4">
             Log in
-          </Link>
+          </Link>{' '}
+          to accept it.
         </span>
       }
     >
-      <div className="mb-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          Role <RoleBadge value={invite.role} />
-        </span>
-        <span aria-hidden>·</span>
-        <span>Expires {fmtDate(invite.expires_at)}</span>
-      </div>
+      {summary}
       <InviteSignUpForm
+        askAgencyName={newAgency}
         lockedEmail={invite.email}
         onSubmit={(values) => register.mutate({ ...values, invite_token: token })}
         error={register.error}
@@ -90,23 +112,59 @@ function InvitePage() {
   )
 }
 
-/** Invites create new accounts; a signed-in user has to log out first. */
-function AlreadySignedIn() {
+/** A signed-in user: accept the invite as this account (or log out to use another). */
+function AcceptInvite({
+  token,
+  invite,
+  title,
+  summary,
+}: {
+  token: string
+  invite: InvitePreview
+  title: string
+  summary: React.ReactNode
+}) {
   const { data: user } = useUser()
   const logout = useLogout()
+  const accept = useAcceptInvite(token)
+  const navigate = useNavigate()
+  const newAgency = invite.agency === null
+
   return (
     <AuthCard
-      title="You're already signed in"
-      description={`This invite creates a new account. Log out${user ? ` of ${user.email}` : ''} first, then open the link again.`}
+      width="md"
+      title={title}
+      description={user ? `Signed in as ${user.email}.` : undefined}
+      footer={
+        <span>
+          Not you?{' '}
+          <button
+            type="button"
+            className="text-foreground underline underline-offset-4"
+            onClick={() => logout.mutate()}
+            disabled={logout.isPending}
+          >
+            Log out
+          </button>{' '}
+          and open the link again.
+        </span>
+      }
     >
-      <div className="flex flex-col gap-2">
-        <Button onClick={() => logout.mutate()} disabled={logout.isPending}>
-          Log out
-        </Button>
-        <Button asChild variant="ghost">
-          <Link to="/projects">Go to your projects</Link>
-        </Button>
-      </div>
+      {summary}
+      <AcceptInviteForm
+        askAgencyName={newAgency}
+        submitLabel={newAgency ? 'Create agency' : `Join ${invite.agency?.name}`}
+        error={accept.error}
+        isPending={accept.isPending}
+        onSubmit={(body) =>
+          accept.mutate(body, {
+            onSuccess: (agency) => {
+              toast.success(newAgency ? `Created ${agency.name}` : `You joined ${agency.name}`)
+              void navigate({ to: '/a/$agency', params: { agency: agency.slug }, replace: true })
+            },
+          })
+        }
+      />
     </AuthCard>
   )
 }

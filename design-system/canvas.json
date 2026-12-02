@@ -1,0 +1,126 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 720,
+      "title": "Name and brand idea",
+      "page": "explore"
+    },
+    {
+      "file": "DirectionA.dc.html",
+      "x": 0,
+      "y": 840,
+      "w": 960,
+      "h": 1080,
+      "title": "Direction A — Tempo",
+      "page": "explore"
+    },
+    {
+      "file": "DirectionB.dc.html",
+      "x": 1040,
+      "y": 840,
+      "w": 960,
+      "h": 1080,
+      "title": "Direction B — Forward",
+      "page": "explore"
+    },
+    {
+      "file": "DirectionC.dc.html",
+      "x": 2080,
+      "y": 840,
+      "w": 960,
+      "h": 1080,
+      "title": "Direction C — Mare",
+      "page": "explore"
+    },
+    {
+      "file": "SymbolVariantsA.dc.html",
+      "x": 0,
+      "y": 2040,
+      "w": 1840,
+      "h": 720,
+      "title": "Direction A — Symbol variants",
+      "page": "explore"
+    },
+    {
+      "file": "GuideCover.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "00 Cover",
+      "page": "guide"
+    },
+    {
+      "file": "GuideLogo.dc.html",
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "01 Logo",
+      "page": "guide"
+    },
+    {
+      "file": "GuideLogoUse.dc.html",
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "02 Logo usage",
+      "page": "guide"
+    },
+    {
+      "file": "GuideColor.dc.html",
+      "x": 4080,
+      "y": 0,
+      "w": 1280,
+      "h": 800,
+      "title": "03 Color",
+      "page": "guide"
+    },
+    {
+      "file": "GuideType.dc.html",
+      "x": 0,
+      "y": 920,
+      "w": 1280,
+      "h": 800,
+      "title": "04 Typography",
+      "page": "guide"
+    },
+    {
+      "file": "GuideVoice.dc.html",
+      "x": 1360,
+      "y": 920,
+      "w": 1280,
+      "h": 800,
+      "title": "05 Voice",
+      "page": "guide"
+    },
+    {
+      "file": "GuideEmail.dc.html",
+      "x": 2720,
+      "y": 920,
+      "w": 1280,
+      "h": 800,
+      "title": "06 Application — email builder",
+      "page": "guide"
+    }
+  ],
+  "launch": {
+    "view": "canvas",
+    "page": "guide"
+  },
+  "pages": [
+    {
+      "id": "guide",
+      "name": "Brand guide"
+    },
+    {
+      "id": "explore",
+      "name": "Exploration"
+    }
+  ]
+}

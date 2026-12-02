@@ -2,15 +2,17 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\AgencyRole;
 use App\Enums\InviteStatus;
-use App\Enums\Role;
 use App\Models\Invite;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * An invite as the staff portal shows it. `url` is the full link to hand to the invitee
- * (the app sends no email). Load `creator`.
+ * An invite as its creators see it (staff portal, or an agency's invites page). `url` is
+ * the full link to hand to the invitee (the app sends no email). `role` is the role an
+ * agency invite grants; null on a staff invite, whose user founds their own agency.
+ * Load `creator`.
  *
  * @mixin Invite
  */
@@ -21,7 +23,7 @@ class InviteResource extends JsonResource
      *   id: int,
      *   url: string,
      *   email: ?string,
-     *   role: Role,
+     *   role: AgencyRole|null,
      *   max_uses: int,
      *   uses: int,
      *   expires_at: string,
@@ -37,7 +39,7 @@ class InviteResource extends JsonResource
             'id' => $this->id,
             'url' => $this->url(),
             'email' => $this->email,
-            'role' => $this->role,
+            'role' => $this->role?->value,
             'max_uses' => (int) $this->max_uses,
             'uses' => (int) $this->uses,
             'expires_at' => $this->expires_at->toJSON(),

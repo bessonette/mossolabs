@@ -1,18 +1,45 @@
 /*
- * Stock shadcn (new-york, neutral) on Tailwind 4. Light is :root, dark is the `.dark` class
- * on <html> (set before mount by index.html, then by useTheme()). When the project gets a brand,
- * redefine these variables (and @theme inline mappings) here; the primitives follow.
+ * Mosso Labs brand on shadcn (new-york) + Tailwind 4. Source: design-system/ (brand guide v0.1).
+ * Light is :root, dark is the `.dark` class on <html> (set before mount by index.html, then by useTheme()).
+ *
+ * The guide names five flat colours: Inchiostro #16171A (ink), Carta #F6F6F3 (paper), Rosso #C92A18
+ * (accent), Grafite #5C5F66 (secondary text), Rigo #DDDDD6 (rules). Everything else below is DERIVED
+ * and marked so: the guide has no hover surface, no dark theme and no dark-safe red.
+ *
+ * Rules that the tokens encode:
+ *   - Rosso is scarce: `--brand` is for the logo marks and ONE action per screen (Button variant="brand").
+ *     `--primary` is ink, so ordinary buttons never spend the red. Errors use `--destructive` (Rosso).
+ *   - Flat: no gradients, small shadows are off, corners are square (the logo tile is the one rounded shape).
+ *   - Serif (font-serif) for headlines, sans for anything inside a tool, mono for code and uppercase labels.
  */
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource-variable/jetbrains-mono";
 @import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+  /* Square corners everywhere; `rounded-full` still works for avatars and dots. */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+  /* Flat surfaces: borders separate, not shadows. Overlays (md and up) keep theirs. */
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -47,72 +74,77 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0px;
+  --background: #f6f6f3; /* Carta */
+  --foreground: #16171a; /* Inchiostro */
+  --card: #ffffff;
+  --card-foreground: #16171a;
+  --popover: #ffffff;
+  --popover-foreground: #16171a;
+  --primary: #16171a;
+  --primary-foreground: #f6f6f3;
+  --brand: #c92a18; /* Rosso */
+  --brand-foreground: #ffffff;
+  --secondary: #ecece7; /* derived: hover / quiet surface between Carta and Rigo */
+  --secondary-foreground: #16171a;
+  --muted: #ecece7; /* derived */
+  --muted-foreground: #5c5f66; /* Grafite */
+  --accent: #ecece7; /* derived */
+  --accent-foreground: #16171a;
+  --destructive: #c92a18; /* Rosso */
+  --border: #ddddd6; /* Rigo */
+  --input: #ddddd6;
+  --ring: #16171a;
+  --chart-1: #16171a;
+  --chart-2: #5c5f66;
+  --chart-3: #c92a18;
+  --chart-4: #b4b7be;
+  --chart-5: #ddddd6;
+  --sidebar: #f6f6f3;
+  --sidebar-foreground: #16171a;
+  --sidebar-primary: #16171a;
+  --sidebar-primary-foreground: #f6f6f3;
+  --sidebar-accent: #ecece7;
+  --sidebar-accent-foreground: #16171a;
+  --sidebar-border: #ddddd6;
+  --sidebar-ring: #16171a;
 }
 
+/* Dark is DERIVED: the guide only says "Carta on Inchiostro; the tile inverts". */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #16171a; /* Inchiostro */
+  --foreground: #f6f6f3; /* Carta */
+  --card: #1e1f23; /* derived */
+  --card-foreground: #f6f6f3;
+  --popover: #1e1f23;
+  --popover-foreground: #f6f6f3;
+  --primary: #f6f6f3;
+  --primary-foreground: #16171a;
+  --brand: #c92a18;
+  --brand-foreground: #ffffff;
+  --secondary: #2a2b30; /* derived */
+  --secondary-foreground: #f6f6f3;
+  --muted: #2a2b30;
+  --muted-foreground: #b4b7be; /* the guide's light grey on ink (cover, code pane) */
+  --accent: #2a2b30;
+  --accent-foreground: #f6f6f3;
+  --destructive: #ef5b47; /* derived: Rosso lifted until small error text passes AA on ink */
+  --border: #34363c; /* derived */
+  --input: #3f4148; /* derived */
+  --ring: #f6f6f3;
+  --chart-1: #f6f6f3;
+  --chart-2: #b4b7be;
+  --chart-3: #ef5b47;
+  --chart-4: #5c5f66;
+  --chart-5: #34363c;
+  --sidebar: #16171a;
+  --sidebar-foreground: #f6f6f3;
+  --sidebar-primary: #f6f6f3;
+  --sidebar-primary-foreground: #16171a;
+  --sidebar-accent: #2a2b30;
+  --sidebar-accent-foreground: #f6f6f3;
+  --sidebar-border: #34363c;
+  --sidebar-ring: #f6f6f3;
 }
 
 @layer base {
@@ -126,6 +158,6 @@
     color-scheme: dark;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
   }
 }

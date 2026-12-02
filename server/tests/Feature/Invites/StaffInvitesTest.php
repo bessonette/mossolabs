@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Invites;
 
+use App\Models\Agency;
 use App\Models\Invite;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,7 +24,6 @@ class StaffInvitesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seedRoles();
         $this->staff = $this->staffUser(['name' => 'Sam']);
         Sanctum::actingAs($this->staff);
     }
@@ -32,9 +32,9 @@ class StaffInvitesTest extends TestCase
     {
         $this->freezeSecond();
 
-        $response = $this->postJson('/api/staff/invites', ['role' => 'member'])
+        $response = $this->postJson('/api/staff/invites')
             ->assertCreated()
-            ->assertJsonPath('role', 'member')
+            ->assertJsonPath('role', null)
             ->assertJsonPath('email', null)
             ->assertJsonPath('max_uses', 1)
             ->assertJsonPath('uses', 0)
@@ -45,7 +45,7 @@ class StaffInvitesTest extends TestCase
         $this->assertExactKeys(self::KEYS, $response);
 
         $invite = Invite::findOrFail($response->json('id'));
-        $this->assertSame("https://app.acme.test/invites/{$invite->token}", $response->json('url'));
+        $this->assertSame("https://app.mossolabs.test/invites/{$invite->token}", $response->json('url'));
         $this->assertTrue($invite->expires_at->equalTo(now()->addDays(14)));
 
         $entry = Activity::query()->forSubject($invite)->where('event', 'invite_created')->sole();
@@ -56,9 +56,8 @@ class StaffInvitesTest extends TestCase
     {
         $this->freezeSecond();
 
-        $this->postJson('/api/staff/invites', ['role' => 'admin', 'email' => 'ana@example.test', 'max_uses' => 5, 'expires_in_days' => 3])
+        $this->postJson('/api/staff/invites', ['email' => 'ana@example.test', 'max_uses' => 5, 'expires_in_days' => 3])
             ->assertCreated()
-            ->assertJsonPath('role', 'admin')
             ->assertJsonPath('email', 'ana@example.test')
             ->assertJsonPath('max_uses', 5)
             ->assertJsonPath('expires_at', now()->addDays(3)->toJSON());
@@ -68,11 +67,9 @@ class StaffInvitesTest extends TestCase
     {
         User::factory()->create(['email' => 'taken@example.test']);
 
-        $this->postJson('/api/staff/invites', [])->assertUnprocessable()->assertJsonValidationErrors('role');
-        $this->postJson('/api/staff/invites', ['role' => 'owner'])->assertUnprocessable()->assertJsonValidationErrors('role');
-        $this->postJson('/api/staff/invites', ['role' => 'member', 'email' => 'taken@example.test'])->assertUnprocessable()->assertJsonValidationErrors('email');
-        $this->postJson('/api/staff/invites', ['role' => 'member', 'expires_in_days' => 91])->assertUnprocessable()->assertJsonValidationErrors('expires_in_days');
-        $this->postJson('/api/staff/invites', ['role' => 'member', 'max_uses' => 0])->assertUnprocessable()->assertJsonValidationErrors('max_uses');
+        $this->postJson('/api/staff/invites', ['email' => 'taken@example.test'])->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->postJson('/api/staff/invites', ['expires_in_days' => 91])->assertUnprocessable()->assertJsonValidationErrors('expires_in_days');
+        $this->postJson('/api/staff/invites', ['max_uses' => 0])->assertUnprocessable()->assertJsonValidationErrors('max_uses');
 
         $this->assertDatabaseCount('invites', 0);
     }
@@ -114,19 +111,32 @@ class StaffInvitesTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('invite_token');
     }
 
-    public function test_an_invite_created_here_registers_a_user_with_its_role(): void
+    public function test_an_invite_created_here_lets_someone_found_an_agency(): void
     {
-        $url = $this->postJson('/api/staff/invites', ['role' => 'admin'])->assertCreated()->json('url');
+        $url = $this->postJson('/api/staff/invites')->assertCreated()->json('url');
         $token = basename($url);
 
         $this->postJson('/api/register', [
             'invite_token' => $token,
-            'name' => 'New Admin',
-            'email' => 'new.admin@example.test',
+            'name' => 'New Owner',
+            'email' => 'new.owner@example.test',
             'password' => 'a-good-password',
             'password_confirmation' => 'a-good-password',
-        ])->assertCreated()->assertJsonPath('user.roles', ['admin']);
+            'agency_name' => 'Brightside',
+        ])->assertCreated();
 
+        $this->assertSame('owner', Agency::where('slug', 'brightside')->sole()->memberships()->sole()->role->value);
         $this->getJson('/api/staff/invites')->assertJsonPath('0.status', 'used')->assertJsonPath('0.uses', 1);
+    }
+
+    public function test_an_agencys_own_invites_are_not_listed_or_revocable_here(): void
+    {
+        $agency = $this->agency();
+        $theirs = Invite::factory()->forAgency($agency)->create();
+        $mine = Invite::factory()->create();
+
+        $this->getJson('/api/staff/invites')->assertOk()->assertJsonPath('*.id', [$mine->id]);
+        $this->deleteJson("/api/staff/invites/{$theirs->id}")->assertNotFound();
+        $this->assertNull($theirs->fresh()->revoked_at);
     }
 }

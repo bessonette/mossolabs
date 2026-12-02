@@ -1,0 +1,37 @@
+meta {
+  name: Invite someone to the agency
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/invites
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+body:json {
+  {
+    "email": "",
+    "role": "admin",
+    "max_uses": "",
+    "expires_in_days": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Owners and admins. `role` admin or member (ownership is handed over on the members
+  page); `email` (optional) restricts the invite to that address, which must not already
+  be a member; `max_uses` 1–1000 (default 1); `expires_in_days` 1–90 (default 14). No
+  email is sent: hand the returned `url` to the invitee. Someone without an account
+  signs up with it; someone with one logs in and accepts it.
+}

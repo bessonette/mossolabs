@@ -1,4 +1,4 @@
-# Acme API
+# Mosso Labs API
 
 The Laravel 13 JSON API half of the repo. Conventions, the type pipeline and how to run and test it are in the
 repo-root [CLAUDE.md](../CLAUDE.md); Laravel Boost's guidelines are in [AGENTS.md](AGENTS.md).

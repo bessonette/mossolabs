@@ -3,11 +3,12 @@ import { test, expect, apiLogin, injectToken, type UserKey } from './fixtures'
 
 // Screenshot helper so Claude (or anyone) can *see* a page.
 //
-//   npm run shot -- /projects                   # as admin (sees every project)
-//   SHOT_USER=member npm run shot -- /projects  # as another seeded user (see USERS in fixtures.ts)
+//   npm run shot -- /a/northwind-studio                   # as admin (sees every workspace)
+//   SHOT_USER=member npm run shot -- /a/northwind-studio  # as another seeded user (see USERS in fixtures.ts)
 //   SHOT_USER=none   npm run shot -- /login     # logged out
-//   SHOT_FULL=1      npm run shot -- /projects  # full page instead of the 1280x800 viewport
-//   SHOT_CLICK=Activity npm run shot -- /projects/<id>  # click a tab or button (by name) first
+//   SHOT_THEME=dark  npm run shot -- /agencies   # dark theme (set before load, so no transition is caught mid-way)
+//   SHOT_FULL=1      npm run shot -- /agencies   # full page instead of the 1280x800 viewport
+//   SHOT_CLICK=Delete npm run shot -- /a/northwind-studio/w/aurora-coffee  # click a tab or button (by name) first
 //   SHOT_SCROLL='Some text' …                   # then scroll that text into view
 //   SHOT_NAME=activity …                        # file name suffix (several shots of one path)
 //
@@ -18,6 +19,8 @@ test.skip(!target, 'set SHOT_PATH (or use `npm run shot -- /path`)')
 test('screenshot', async ({ page }) => {
   const user = (process.env.SHOT_USER ?? 'admin') as UserKey | 'none'
   if (user !== 'none') await injectToken(page, await apiLogin(user))
+
+  if (process.env.SHOT_THEME) await page.addInitScript((t) => localStorage.setItem('theme', t), process.env.SHOT_THEME)
 
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto(target!)

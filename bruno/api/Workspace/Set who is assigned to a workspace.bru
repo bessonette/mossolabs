@@ -1,0 +1,34 @@
+meta {
+  name: Set who is assigned to a workspace
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/members
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "user_ids": []
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Owners and admins. `user_ids` replaces the whole list; every id must be a member of
+  this agency (422 otherwise). Only `member`-role people need assigning: owners and
+  admins already see every workspace.
+}

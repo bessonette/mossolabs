@@ -4,7 +4,7 @@
 # container start (Postgres is only needed for `composer test:pgsql`).
 #
 #   user/password  postgres / postgres   (TCP on 127.0.0.1:5432)
-#   databases      acme_dev, acme_test
+#   databases      mossolabs_dev, mossolabs_test
 set -u
 cd /tmp
 
@@ -22,10 +22,10 @@ if ! pg_isready -q -h 127.0.0.1; then
   exit 0
 fi
 
-sudo -u postgres psql -qXc "ALTER USER postgres PASSWORD 'postgres'" >/dev/null
-for db in acme_dev acme_test; do
-  if [ "$(sudo -u postgres psql -qXtAc "SELECT 1 FROM pg_database WHERE datname = '$db'")" != "1" ]; then
-    sudo -u postgres createdb "$db" && echo "start-postgres: created database $db"
+sudo runuser -u postgres -- psql -qXc "ALTER USER postgres PASSWORD 'postgres'" >/dev/null
+for db in mossolabs_dev mossolabs_test; do
+  if [ "$(sudo runuser -u postgres -- psql -qXtAc "SELECT 1 FROM pg_database WHERE datname = '$db'")" != "1" ]; then
+    sudo runuser -u postgres -- createdb "$db" && echo "start-postgres: created database $db"
   fi
 done
-echo "start-postgres: postgresql up on 127.0.0.1:5432 (postgres/postgres; acme_dev, acme_test)"
+echo "start-postgres: postgresql up on 127.0.0.1:5432 (postgres/postgres; mossolabs_dev, mossolabs_test)"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Laravel Cloud build command for the client application (app.acme.example):
+# Laravel Cloud build command for the client application (app.mossolabs.example):
 #
 #   bash deploy/build.sh
 #
@@ -9,7 +9,7 @@
 #
 # VITE_API_URL is required and has no default: it is baked into the bundle, and a
 # default is the value that quietly ships a build calling the wrong API. It must be
-# the API's base INCLUDING /api (e.g. https://api.acme.example/api), because
+# the API's base INCLUDING /api (e.g. https://api.mossolabs.example/api), because
 # src/lib/api.ts appends paths to it. Cloud hands build commands their variables in
 # a .env file, so it is read from there when it is not already in the environment.
 # The committed client/.env (127.0.0.1, for local dev) is rejected on purpose.
@@ -33,7 +33,7 @@ case "$VITE_API_URL" in
 esac
 if [ -n "$bad" ]; then
   echo "VITE_API_URL ${bad} (got '${VITE_API_URL}')." >&2
-  echo "Set it on the Cloud environment to the API base, e.g. https://api.acme.example/api" >&2
+  echo "Set it on the Cloud environment to the API base, e.g. https://api.mossolabs.example/api" >&2
   echo "Looked in the environment and in $(pwd)/.env ($([ -f .env ] && echo present || echo absent))." >&2
   exit 1
 fi
@@ -47,7 +47,7 @@ npm ci --include=dev --audit false --fund false
 npm run build
 
 # Read by deploy/serve.mjs for the Content-Security-Policy (connect-src).
-node -e 'require("fs").writeFileSync("dist/.acme-build.json", JSON.stringify({ api_url: process.argv[1] }) + "\n")' "$VITE_API_URL"
+node -e 'require("fs").writeFileSync("dist/.mossolabs-build.json", JSON.stringify({ api_url: process.argv[1] }) + "\n")' "$VITE_API_URL"
 
 echo "dist/ is ready:"
 ls dist

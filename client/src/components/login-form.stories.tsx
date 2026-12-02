@@ -10,16 +10,16 @@ const meta = {
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen' },
   args: { onSubmit: fn() },
-  decorators: [(Story) => <AuthCard title="Log in" description="Welcome back to Acme."><Story /></AuthCard>],
+  decorators: [(Story) => <AuthCard title="Log in" description="Welcome back to Mosso Labs."><Story /></AuthCard>],
 } satisfies Meta<typeof LoginForm>
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
 export const WrongCredentials: Story = {
-  args: { defaultEmail: 'admin@acme.example', error: validationError({ email: 'The provided credentials are incorrect.' }) },
+  args: { defaultEmail: 'admin@mossolabs.example', error: validationError({ email: 'The provided credentials are incorrect.' }) },
 }
-export const Pending: Story = { args: { defaultEmail: 'admin@acme.example', isPending: true } }
+export const Pending: Story = { args: { defaultEmail: 'admin@mossolabs.example', isPending: true } }
 export const AfterPasswordReset: Story = {
-  args: { defaultEmail: 'admin@acme.example', notice: 'Your password has been changed. Log in with the new one.' },
+  args: { defaultEmail: 'admin@mossolabs.example', notice: 'Your password has been changed. Log in with the new one.' },
 }

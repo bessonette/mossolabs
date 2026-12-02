@@ -21,24 +21,23 @@ class ProfileTest extends TestCase
 
     public function test_get_user_returns_the_caller(): void
     {
-        $user = $this->memberUser(['name' => 'Ana']);
+        $user = User::factory()->create(['name' => 'Ana']);
         Sanctum::actingAs($user);
 
         $response = $this->getJson('/api/user')
             ->assertOk()
             ->assertJsonPath('id', $user->id)
             ->assertJsonPath('name', 'Ana')
-            ->assertJsonPath('is_staff', false)
-            ->assertJsonPath('roles', ['member']);
+            ->assertJsonPath('is_staff', false);
 
-        $this->assertExactKeys(['id', 'name', 'email', 'is_staff', 'roles', 'created_at'], $response);
+        $this->assertExactKeys(['id', 'name', 'email', 'is_staff', 'created_at'], $response);
     }
 
     public function test_staff_see_their_flag(): void
     {
         Sanctum::actingAs($this->staffUser());
 
-        $this->getJson('/api/user')->assertOk()->assertJsonPath('is_staff', true)->assertJsonPath('roles', []);
+        $this->getJson('/api/user')->assertOk()->assertJsonPath('is_staff', true);
     }
 
     public function test_the_account_endpoints_need_a_token(): void

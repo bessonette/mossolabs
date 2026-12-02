@@ -9,6 +9,7 @@ use App\Http\Requests\Auth\RegisterRequest;
 use App\Http\Requests\Auth\ResetPasswordRequest;
 use App\Http\Resources\AuthTokenResource;
 use App\Http\Resources\MessageResource;
+use App\Models\Agency;
 use App\Models\Invite;
 use App\Models\User;
 use App\Rules\UsableInviteToken;
@@ -68,28 +69,35 @@ class AuthController extends Controller
     }
 
     /**
-     * Register with an invite
+     * Register
      *
-     * Accounts are by invitation only: `invite_token` is the last segment of an invite link.
-     * The new user gets the invite's role and is logged in (201, same body as login).
-     * Without a token: 403. An unknown, expired, revoked or used-up token: 422 on
-     * `invite_token`. An email that already has an account, or that differs from the one
-     * the invite names: 422 on `email`.
+     * `invite_token` is the last segment of an invite link. An agency invite makes the new
+     * user a member of that agency with the invite's role. A staff invite lets them found a
+     * new agency, named `agency_name`, as its owner. Without a token the request is a 403
+     * unless self-serve sign-up is open, in which case it also founds `agency_name`. The
+     * user is logged in (201, same body as login).
+     *
+     * An unknown, expired, revoked or used-up token: 422 on `invite_token`. An email that
+     * already has an account, or that differs from the one the invite names: 422 on `email`.
      */
     public function register(RegisterRequest $request)
     {
         $data = $request->validated();
 
         $user = DB::transaction(function () use ($data) {
-            // Re-read under a row lock so two sign-ups can't both take a single-use invite.
-            $invite = Invite::where('token', $data['invite_token'])->lockForUpdate()->first();
+            $invite = null;
 
-            if (! $invite?->isValid()) {
-                throw ValidationException::withMessages(['invite_token' => [UsableInviteToken::MESSAGE]]);
-            }
+            if (filled($data['invite_token'] ?? null)) {
+                // Re-read under a row lock so two sign-ups can't both take a single-use invite.
+                $invite = Invite::where('token', $data['invite_token'])->lockForUpdate()->first();
 
-            if ($invite->email !== null && Str::lower($invite->email) !== Str::lower($data['email'])) {
-                throw ValidationException::withMessages(['email' => [self::INVITE_EMAIL_MISMATCH_MESSAGE]]);
+                if (! $invite?->isValid()) {
+                    throw ValidationException::withMessages(['invite_token' => [UsableInviteToken::MESSAGE]]);
+                }
+
+                if ($invite->email !== null && Str::lower($invite->email) !== Str::lower($data['email'])) {
+                    throw ValidationException::withMessages(['email' => [self::INVITE_EMAIL_MISMATCH_MESSAGE]]);
+                }
             }
 
             $user = User::create([
@@ -98,7 +106,10 @@ class AuthController extends Controller
                 'password' => $data['password'],
             ]);
 
-            $invite->accept($user);
+            // Join the invite's agency, or found one (staff invite, or open sign-up).
+            $invite
+                ? $invite->accept($user, $data['agency_name'] ?? null)
+                : Agency::found($data['agency_name'], $user);
 
             return $user;
         });

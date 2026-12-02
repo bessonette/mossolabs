@@ -40,3 +40,8 @@ export const NoFooter: Story = { args: { footer: false } }
 export const TopBarOnly: Story = {
   render: () => <TopBar nav={<AppNav items={NAV} />} account={<Button size="sm" variant="outline">Log in</Button>} />,
 }
+/** "Agencies" stays highlighted inside an agency (/a/{slug}) through `alsoActiveOn`. */
+export const ActiveByPrefix: Story = {
+  parameters: { router: { initialEntries: ['/a/northwind-studio'] } },
+  args: { nav: <AppNav items={[{ to: '/agencies', label: 'Agencies', alsoActiveOn: ['/a/'] }, { to: '/staff', label: 'Staff' }]} /> },
+}

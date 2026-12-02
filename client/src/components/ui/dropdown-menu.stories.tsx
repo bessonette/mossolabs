@@ -24,7 +24,7 @@ const render: Story['render'] = (args) => (
       <Button variant="outline">Ada Admin</Button>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" className="w-56">
-      <DropdownMenuLabel>admin@acme.example</DropdownMenuLabel>
+      <DropdownMenuLabel>admin@mossolabs.example</DropdownMenuLabel>
       <DropdownMenuSeparator />
       <DropdownMenuItem><User /> Profile</DropdownMenuItem>
       <DropdownMenuItem><Settings /> Settings</DropdownMenuItem>

@@ -29,7 +29,7 @@ What you get, working end to end:
    ```bash
    scripts/init.sh "Northwind Portal"          # or: scripts/init.sh "Northwind Portal" northwind
    ```
-   `Acme` → your name, `acme` → your slug (hostnames, packages, database names, seeded emails). Run with
+   `Mosso Labs` → your name, `mossolabs` → your slug (hostnames, packages, database names, seeded emails). Run with
    `DRY_RUN=1` first to see the files.
 3. Bring up the environment with Zevo (details in [.devcontainer/README.md](.devcontainer/README.md)):
    ```bash

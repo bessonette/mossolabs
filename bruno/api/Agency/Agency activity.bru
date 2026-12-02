@@ -1,0 +1,25 @@
+meta {
+  name: Agency activity
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/activity
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Owners and admins. The last 100 changes to the agency, its members, invites and
+  workspaces, newest first.
+}

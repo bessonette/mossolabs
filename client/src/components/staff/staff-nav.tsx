@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 
 const ITEMS: { to: LinkProps['to']; label: string; exact?: boolean }[] = [
   { to: '/staff', label: 'Overview', exact: true },
+  { to: '/staff/agencies', label: 'Agencies' },
   { to: '/staff/users', label: 'Users' },
   { to: '/staff/invites', label: 'Invites' },
 ]

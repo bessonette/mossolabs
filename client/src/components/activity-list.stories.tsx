@@ -3,7 +3,7 @@ import { ActivityList } from './activity-list'
 import { activitiesFixture } from '@/lib/fixtures'
 
 const meta = {
-  title: 'Projects/ActivityList',
+  title: 'Data/ActivityList',
   component: ActivityList,
   tags: ['autodocs'],
   args: { activities: activitiesFixture },
@@ -12,12 +12,17 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/** An agency's log: each entry names its record. */
 export const Default: Story = {}
+export const WithSubject: Story = {
+  name: 'One record (subject)',
+  args: { subject: 'this workspace', activities: activitiesFixture.filter((a) => a.event === 'updated') },
+}
 export const CustomEvent: Story = {
   name: 'Hand-written entry',
   args: {
     activities: [
-      { id: 9, event: 'invite_created', description: 'Invite created', causer: { id: 1, name: 'Staff User' }, changes: {}, created_at: '2026-11-25T14:00:00.000000Z' },
+      { id: 9, event: 'invite_created', description: 'Invite created', causer: { id: 1, name: 'Staff User' }, subject: null, changes: {}, properties: { email: 'ana@example.test' }, created_at: '2026-11-25T14:00:00.000000Z' },
     ],
   },
 }

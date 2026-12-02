@@ -2,23 +2,24 @@
 
 namespace App\Models;
 
-use App\Enums\Role;
 use App\Notifications\ResetPasswordNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
-use Spatie\Permission\Traits\HasRoles;
 
 /**
- * `is_staff` is the global staff flag (staff portal). It is deliberately not fillable:
- * only App\Services\StaffAccess changes it (API + `php artisan user:staff`).
+ * A person. What they can do in an agency comes from their Membership there (AgencyRole),
+ * never from the user row. `is_staff` is the separate, global staff flag (staff portal);
+ * it is deliberately not fillable: only App\Services\StaffAccess changes it (API +
+ * `php artisan user:staff`), and it grants no access to any agency's data.
  *
  * @property bool $is_staff
  */
@@ -27,7 +28,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, LogsActivity, Notifiable;
+    use HasApiTokens, HasFactory, LogsActivity, Notifiable;
 
     /**
      * Get the attributes that should be cast.
@@ -43,15 +44,22 @@ class User extends Authenticatable
         ];
     }
 
-    /** @return HasMany<Project, $this> */
-    public function projects(): HasMany
+    /** The agencies this user belongs to; `pivot->role` is their role in each. @return BelongsToMany<Agency, $this> */
+    public function agencies(): BelongsToMany
     {
-        return $this->hasMany(Project::class);
+        return $this->belongsToMany(Agency::class)->withPivot('role')->withTimestamps();
     }
 
-    public function isAdmin(): bool
+    /** Workspaces this user is assigned to (across agencies). @return BelongsToMany<Workspace, $this> */
+    public function workspaces(): BelongsToMany
     {
-        return $this->hasRole(Role::Admin->value);
+        return $this->belongsToMany(Workspace::class);
+    }
+
+    /** @return HasMany<Membership, $this> */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(Membership::class);
     }
 
     /** The reset link opens the SPA (see ResetPassword::createUrlUsing in AppServiceProvider). */

@@ -15,7 +15,7 @@ export interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void
   title: React.ReactNode
   description?: React.ReactNode
-  /** The confirm button's label, a verb: "Delete project", "Revoke invite". */
+  /** The confirm button's label, a verb: "Delete workspace", "Revoke invite". */
   confirmLabel: string
   onConfirm: () => void
   /** `destructive` for deletes / revokes. */

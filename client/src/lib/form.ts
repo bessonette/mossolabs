@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { createFormHook } from '@tanstack/react-form'
 import { SelectField, SubmitButton, TextField, TextareaField } from '@/components/form-fields'
 import { fieldContext, formContext } from '@/lib/form-context'
@@ -24,3 +25,10 @@ export const { useAppForm, withForm } = createFormHook({
 })
 
 export { revalidateLogic } from '@tanstack/react-form'
+
+/** Agencies and workspaces both cap names at 120 characters (Store/Update*Request, RegisterRequest). */
+export const NAME_MAX = 120
+
+/** A workspace's or agency's name (NameForm, and the agency a staff invite founds). */
+export const nameSchema = (empty = 'Enter a name.') =>
+  z.string().trim().min(1, empty).max(NAME_MAX, `Keep the name under ${NAME_MAX} characters.`)

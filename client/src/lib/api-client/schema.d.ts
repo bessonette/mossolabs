@@ -4,6 +4,164 @@
  */
 
 export interface paths {
+    "/agencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my agencies
+         * @description The agencies you belong to, by name, each with your `role` there.
+         */
+        get: operations["agency.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show an agency */
+        get: operations["agency.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename an agency
+         * @description Owners and admins. The `slug` (and so every URL) stays the same.
+         */
+        patch: operations["agency.update"];
+        trace?: never;
+    };
+    "/agencies/{agency}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agency activity
+         * @description Owners and admins. The last 100 changes to the agency, its members, invites and
+         *     workspaces, newest first.
+         */
+        get: operations["agency.activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the agency's invites
+         * @description Owners and admins. Newest first, with each invite's `status`.
+         */
+        get: operations["agencyInvite.index"];
+        put?: never;
+        /**
+         * Invite someone to the agency
+         * @description Owners and admins. `role` admin or member (ownership is handed over on the members
+         *     page); `email` (optional) restricts the invite to that address, which must not already
+         *     be a member; `max_uses` 1–1000 (default 1); `expires_in_days` 1–90 (default 14). No
+         *     email is sent: hand the returned `url` to the invitee. Someone without an account
+         *     signs up with it; someone with one logs in and accepts it.
+         */
+        post: operations["agencyInvite.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/invites/{invite}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke one of the agency's invites
+         * @description Owners and admins. Its link stops working at once; the row stays (status `revoked`).
+         *     Revoking a revoked invite changes nothing.
+         */
+        delete: operations["agencyInvite.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List members
+         * @description Any member can see who is in the agency. Owners first, then admins, then members, by name.
+         */
+        get: operations["agencyMember.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/members/{user}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a member
+         * @description Owners and admins remove others; anyone can remove themselves (leave). Removing an
+         *     owner takes an owner (403 otherwise), and the last owner can't go (422 on `role`).
+         *     The person keeps their account and loses this agency and its workspaces. 204.
+         */
+        delete: operations["agencyMember.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a member's role
+         * @description Owners and admins. Only an owner can make someone an owner or change an owner's role
+         *     (403 otherwise). The last owner can't be demoted (422 on `role`).
+         */
+        patch: operations["agencyMember.update"];
+        trace?: never;
+    };
     "/login": {
         parameters: {
             query?: never;
@@ -35,12 +193,15 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Register with an invite
-         * @description Accounts are by invitation only: `invite_token` is the last segment of an invite link.
-         *     The new user gets the invite's role and is logged in (201, same body as login).
-         *     Without a token: 403. An unknown, expired, revoked or used-up token: 422 on
-         *     `invite_token`. An email that already has an account, or that differs from the one
-         *     the invite names: 422 on `email`.
+         * Register
+         * @description `invite_token` is the last segment of an invite link. An agency invite makes the new
+         *     user a member of that agency with the invite's role. A staff invite lets them found a
+         *     new agency, named `agency_name`, as its owner. Without a token the request is a 403
+         *     unless self-serve sign-up is open, in which case it also founds `agency_name`. The
+         *     user is logged in (201, same body as login).
+         *
+         *     An unknown, expired, revoked or used-up token: 422 on `invite_token`. An email that
+         *     already has an account, or that differs from the one the invite names: 422 on `email`.
          */
         post: operations["auth.register"];
         delete?: never;
@@ -126,8 +287,9 @@ export interface paths {
         };
         /**
          * Preview an invite
-         * @description Public: the token is the credential. What the sign-up page shows (the invited email,
-         *     if any, and the role) and whether the invite can still be used. Unknown token: 404.
+         * @description Public: the token is the credential. What the invite page shows (the invited email,
+         *     if any, and the agency and role it joins, if any) and whether the invite can still
+         *     be used. Unknown token: 404.
          */
         get: operations["invite.show"];
         put?: never;
@@ -138,72 +300,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/projects": {
+    "/invites/{invite}/accept": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /**
-         * List projects
-         * @description Your own projects; an admin sees every project. Newest first. `q` matches the name or
-         *     description (case-insensitive), `status` filters. A plain array by default; pass
-         *     `per_page` (max 100) for a paginator envelope `{data, links, meta}` instead.
-         */
-        get: operations["project.index"];
+        get?: never;
         put?: never;
         /**
-         * Create a project
-         * @description Owned by you. `status` defaults to draft.
+         * Accept an invite
+         * @description For a signed-in user. An agency invite adds you to that agency with its role; a staff
+         *     invite founds a new agency named `agency_name` with you as owner. Returns the agency.
+         *     An expired, revoked or used-up invite, or one for an agency you already belong to:
+         *     422 on `invite_token`. An invite for a different email address: 422 on `email`.
          */
-        post: operations["project.store"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/projects/{project}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Show a project */
-        get: operations["project.show"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete a project
-         * @description 204. Its activity history stays in the log.
-         */
-        delete: operations["project.destroy"];
-        options?: never;
-        head?: never;
-        /**
-         * Update a project
-         * @description Only the fields sent change.
-         */
-        patch: operations["project.update"];
-        trace?: never;
-    };
-    "/projects/{project}/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Project activity
-         * @description The project's change history, newest first: who created or changed it and which
-         *     fields changed (`changes.old` → `changes.attributes`).
-         */
-        get: operations["project.activity"];
-        put?: never;
-        post?: never;
+        post: operations["invite.accept"];
         delete?: never;
         options?: never;
         head?: never;
@@ -219,7 +332,7 @@ export interface paths {
         };
         /**
          * Staff overview
-         * @description Installation-wide counts. `pending_invites` = invites that can still be used.
+         * @description Installation-wide counts. `pending_invites` = staff invites that can still be used.
          */
         get: operations["staff.overview"];
         put?: never;
@@ -271,6 +384,26 @@ export interface paths {
         patch: operations["staff.updateUser"];
         trace?: never;
     };
+    "/staff/agencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List agencies
+         * @description Newest first, with owners and sizes. `q` matches the agency name, case-insensitively.
+         */
+        get: operations["staff.agencies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/invites": {
         parameters: {
             query?: never;
@@ -279,16 +412,19 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List invites
-         * @description Every invite, newest first, with its `status` (pending / used / expired / revoked).
+         * List staff invites
+         * @description The invites that let someone sign up and found a new agency, newest first, with
+         *     their `status` (pending / used / expired / revoked). An agency's own invites are
+         *     not listed here.
          */
         get: operations["staff.invites"];
         put?: never;
         /**
-         * Create an invite
-         * @description `role` admin or member; `email` (optional) restricts sign-up to that address and must
-         *     not have an account yet; `max_uses` 1–1000 (default 1); `expires_in_days` 1–90
-         *     (default 14). No email is sent: hand the returned `url` to the invitee.
+         * Create a staff invite
+         * @description Whoever signs up with it founds a new agency and owns it. `email` (optional)
+         *     restricts sign-up to that address and must not have an account yet; `max_uses`
+         *     1–1000 (default 1); `expires_in_days` 1–90 (default 14). No email is sent: hand the
+         *     returned `url` to the invitee.
          */
         post: operations["staff.storeInvite"];
         delete?: never;
@@ -308,9 +444,9 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Revoke an invite
+         * Revoke a staff invite
          * @description Its link stops working at once; the row stays (status `revoked`). Revoking a revoked
-         *     invite changes nothing.
+         *     invite changes nothing. An agency's own invite: 404 (its admins revoke it).
          */
         delete: operations["staff.destroyInvite"];
         options?: never;
@@ -361,10 +497,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agencies/{agency}/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List workspaces
+         * @description By name. Owners and admins get every workspace of the agency; a member gets the ones
+         *     they are assigned to.
+         */
+        get: operations["workspace.index"];
+        put?: never;
+        /**
+         * Create a workspace
+         * @description Owners and admins. The `slug` is derived from the name, unique within the agency, and
+         *     never changes.
+         */
+        post: operations["workspace.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show a workspace */
+        get: operations["workspace.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a workspace
+         * @description Owners and admins. 204.
+         */
+        delete: operations["workspace.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename a workspace
+         * @description Owners and admins. The `slug` stays the same.
+         */
+        patch: operations["workspace.update"];
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set who is assigned to a workspace
+         * @description Owners and admins. `user_ids` replaces the whole list; every id must be a member of
+         *     this agency (422 otherwise). Only `member`-role people need assigning: owners and
+         *     admins already see every workspace.
+         */
+        put: operations["workspace.syncMembers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcceptInviteRequest
+         * @description POST /invites/{token}/accept: a signed-in user uses an invite.
+         */
+        AcceptInviteRequest: {
+            /** @description A staff invite founds a new agency, so it needs a name; an agency invite takes none. */
+            agency_name?: string | null;
+        };
         /** ActivityResource */
         ActivityResource: {
             id: number;
@@ -374,6 +591,10 @@ export interface components {
                 id: number;
                 name: string;
             } | null;
+            subject: {
+                type: string;
+                id: number;
+            } | null;
             changes: {
                 attributes?: {
                     [key: string]: unknown;
@@ -382,8 +603,27 @@ export interface components {
                     [key: string]: unknown;
                 };
             };
+            properties: {
+                [key: string]: unknown;
+            };
             created_at: string;
         };
+        /** AgencyResource */
+        AgencyResource: {
+            id: number;
+            name: string;
+            slug: string;
+            role: components["schemas"]["AgencyRole"];
+            members_count: number;
+            workspaces_count: number;
+            created_at: string;
+        };
+        /**
+         * AgencyRole
+         * @description A user's role in one agency, stored on the membership (`agency_user.role`). A user can hold a different role in each agency they belong to. - owner: everything an admin can do, plus changing owners. An agency always has at least one. - admin: manages members, invites and workspaces; sees every workspace. - member: sees only the workspaces they are assigned to.
+         * @enum {string}
+         */
+        AgencyRole: "owner" | "admin" | "member";
         /** AuthTokenResource */
         AuthTokenResource: {
             access_token: string;
@@ -402,7 +642,10 @@ export interface components {
         /** InvitePreviewResource */
         InvitePreviewResource: {
             email: string | null;
-            role: components["schemas"]["Role"];
+            agency: {
+                name: string;
+            } | null;
+            role: components["schemas"]["AgencyRole"] | null;
             expires_at: string;
             valid: boolean;
         };
@@ -411,7 +654,7 @@ export interface components {
             id: number;
             url: string;
             email: string | null;
-            role: components["schemas"]["Role"];
+            role: components["schemas"]["AgencyRole"] | null;
             max_uses: number;
             uses: number;
             expires_at: string;
@@ -438,40 +681,32 @@ export interface components {
             email: string;
             password: string;
         };
+        /** MemberResource */
+        MemberResource: {
+            id: number;
+            name: string;
+            email: string;
+            role: components["schemas"]["AgencyRole"];
+            joined_at: string;
+        };
         /** MessageResource */
         MessageResource: {
             message: string;
         };
-        /** ProjectResource */
-        ProjectResource: {
-            id: number;
-            name: string;
-            description: string | null;
-            status: components["schemas"]["ProjectStatus"];
-            owner: {
-                id: number;
-                name: string;
-            };
-            created_at: string;
-            updated_at: string;
-        };
-        /**
-         * ProjectStatus
-         * @description Lifecycle of a Project. Stored as a string (`projects.status`).
-         * @enum {string}
-         */
-        ProjectStatus: "draft" | "active" | "archived";
         /**
          * RegisterRequest
-         * @description POST /register: accounts are by invitation only. The body carries an Invite token;
-         *     the new user gets that invite's role.
+         * @description POST /register. With an `invite_token`: an agency invite joins that agency, a staff
+         *     invite founds a new one (`agency_name`). Without a token: only when sign-up is open
+         *     (`app.registration_open`), and it founds a new agency.
          */
         RegisterRequest: {
-            invite_token: string;
+            invite_token?: string | null;
             name: string;
             /** Format: email */
             email: string;
             password: string;
+            /** @description The agency this person founds. Not needed (and ignored) when the invite joins one. */
+            agency_name?: string | null;
             password_confirmation: string;
         };
         /**
@@ -486,18 +721,26 @@ export interface components {
             password: string;
             password_confirmation: string;
         };
-        /**
-         * Role
-         * @description The application roles (spatie/laravel-permission, guard `web`). RolesSeeder creates one row per case; an invite grants exactly one. Only `admin` is checked by code (it sees every project); add a case here and re-seed to add a role.
-         * @enum {string}
-         */
-        Role: "admin" | "member";
+        /** StaffAgencyResource */
+        StaffAgencyResource: {
+            id: number;
+            name: string;
+            slug: string;
+            owners: {
+                id: number;
+                name: string;
+                email: string;
+            }[];
+            members_count: number;
+            workspaces_count: number;
+            created_at: string;
+        };
         /** StaffOverviewResource */
         StaffOverviewResource: {
             users: number;
             staff: number;
             pending_invites: number;
-            projects: number;
+            agencies: number;
         };
         /** StaffUserResource */
         StaffUserResource: {
@@ -505,12 +748,36 @@ export interface components {
             name: string;
             email: string;
             is_staff: boolean;
-            roles: string[];
+            agencies: {
+                id: number;
+                name: string;
+                slug: string;
+                role: components["schemas"]["AgencyRole"];
+            }[];
             created_at: string;
         };
         /**
+         * StoreAgencyInviteRequest
+         * @description POST /agencies/{agency}/invites.
+         */
+        StoreAgencyInviteRequest: {
+            /**
+             * Format: email
+             * @description Optional: when set, only this address can use the invite. It may already have an
+             *     account (they accept instead of signing up) but must not already be a member.
+             */
+            email?: string | null;
+            /**
+             * @description Ownership is handed over on the members page, never by link.
+             * @enum {string}
+             */
+            role: "admin" | "member";
+            max_uses?: number | null;
+            expires_in_days?: number | null;
+        };
+        /**
          * StoreInviteRequest
-         * @description POST /staff/invites.
+         * @description POST /staff/invites: an invite to sign up and found a new agency.
          */
         StoreInviteRequest: {
             /**
@@ -518,18 +785,36 @@ export interface components {
              * @description Optional: when set, only this address can sign up with the invite.
              */
             email?: string | null;
-            role: components["schemas"]["Role"];
             max_uses?: number | null;
             expires_in_days?: number | null;
         };
         /**
-         * StoreProjectRequest
-         * @description POST /projects. Anyone signed in may create one (ProjectPolicy::create).
+         * StoreWorkspaceRequest
+         * @description POST /agencies/{agency}/workspaces.
          */
-        StoreProjectRequest: {
+        StoreWorkspaceRequest: {
             name: string;
-            description?: string | null;
-            status?: components["schemas"]["ProjectStatus"] | null;
+        };
+        /**
+         * SyncWorkspaceMembersRequest
+         * @description PUT /agencies/{agency}/workspaces/{workspace}/members.
+         */
+        SyncWorkspaceMembersRequest: {
+            user_ids: number[];
+        };
+        /**
+         * UpdateAgencyRequest
+         * @description PATCH /agencies/{agency}. The slug never changes.
+         */
+        UpdateAgencyRequest: {
+            name: string;
+        };
+        /**
+         * UpdateMemberRequest
+         * @description PATCH /agencies/{agency}/members/{user}.
+         */
+        UpdateMemberRequest: {
+            role: components["schemas"]["AgencyRole"];
         };
         /**
          * UpdatePasswordRequest
@@ -551,20 +836,18 @@ export interface components {
             email: string;
         };
         /**
-         * UpdateProjectRequest
-         * @description PATCH /projects/{project}: only the fields sent change.
-         */
-        UpdateProjectRequest: {
-            name?: string;
-            description?: string | null;
-            status?: components["schemas"]["ProjectStatus"];
-        };
-        /**
          * UpdateStaffUserRequest
          * @description PATCH /staff/users/{user}.
          */
         UpdateStaffUserRequest: {
             is_staff: boolean;
+        };
+        /**
+         * UpdateWorkspaceRequest
+         * @description PATCH /agencies/{agency}/workspaces/{workspace}. The slug never changes.
+         */
+        UpdateWorkspaceRequest: {
+            name: string;
         };
         /** UserResource */
         UserResource: {
@@ -572,8 +855,16 @@ export interface components {
             name: string;
             email: string;
             is_staff: boolean;
-            roles: string[];
             created_at: string;
+        };
+        /** WorkspaceResource */
+        WorkspaceResource: {
+            id: number;
+            name: string;
+            slug: string;
+            member_ids: number[];
+            created_at: string;
+            updated_at: string;
         };
     };
     responses: {
@@ -637,6 +928,280 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "agency.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AgencyResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "agency.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AgencyResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "agency.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAgencyRequest"];
+            };
+        };
+        responses: {
+            /** @description `AgencyResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgencyResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "agency.activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ActivityResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "agencyInvite.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `InviteResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "agencyInvite.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreAgencyInviteRequest"];
+            };
+        };
+        responses: {
+            /** @description `InviteResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "agencyInvite.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The invite ID */
+                invite: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InviteResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "agencyMember.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `MemberResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "agencyMember.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "agencyMember.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMemberRequest"];
+            };
+        };
+        responses: {
+            /** @description `MemberResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "auth.login": {
         parameters: {
             query?: never;
@@ -843,167 +1408,46 @@ export interface operations {
             };
         };
     };
-    "project.index": {
-        parameters: {
-            query?: {
-                /** @description Case-insensitive match on the name or description. */
-                q?: string | null;
-                status?: components["schemas"]["ProjectStatus"] | null;
-                /** @description Opt in to a paginator envelope {data, links, meta}; without it the list is a plain array. */
-                per_page?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Array of `ProjectResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectResource"][];
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-            422: components["responses"]["ValidationException"];
-        };
-    };
-    "project.store": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StoreProjectRequest"];
-            };
-        };
-        responses: {
-            /** @description `ProjectResource` */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectResource"];
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-            422: components["responses"]["ValidationException"];
-        };
-    };
-    "project.show": {
+    "invite.accept": {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description The project ID */
-                project: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description `ProjectResource` */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectResource"];
-                };
-            };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-            404: components["responses"]["ModelNotFoundException"];
-        };
-    };
-    "project.destroy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The project ID */
-                project: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-            404: components["responses"]["ModelNotFoundException"];
-        };
-    };
-    "project.update": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The project ID */
-                project: number;
+                /** @description The invite token */
+                invite: string;
             };
             cookie?: never;
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["UpdateProjectRequest"];
+                "application/json": components["schemas"]["AcceptInviteRequest"];
             };
         };
         responses: {
-            /** @description `ProjectResource` */
+            /** @description `AgencyResource` */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectResource"];
+                    "application/json": components["schemas"]["AgencyResource"];
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
-        };
-    };
-    "project.activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description The project ID */
-                project: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Array of `ActivityResource` */
-            200: {
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ActivityResource"][];
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
                 };
             };
-            401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
-            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "staff.overview": {
@@ -1082,6 +1526,31 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "staff.agencies": {
+        parameters: {
+            query?: {
+                /** @description Case-insensitive match on the agency name. */
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `StaffAgencyResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAgencyResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "staff.invites": {
         parameters: {
             query?: never;
@@ -1110,7 +1579,7 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["StoreInviteRequest"];
             };
@@ -1224,6 +1693,183 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "workspace.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `WorkspaceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "workspace.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreWorkspaceRequest"];
+            };
+        };
+        responses: {
+            /** @description `WorkspaceResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "workspace.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `WorkspaceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "workspace.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "workspace.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWorkspaceRequest"];
+            };
+        };
+        responses: {
+            /** @description `WorkspaceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "workspace.syncMembers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncWorkspaceMembersRequest"];
+            };
+        };
+        responses: {
+            /** @description `WorkspaceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
     };

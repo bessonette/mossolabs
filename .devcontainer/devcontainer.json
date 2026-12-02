@@ -1,8 +1,8 @@
 // For format details, see https://aka.ms/devcontainer.json.
 // Run by Captain Zevo (https://github.com/bessonette/captain-zevo): `customizations.zevo`
-// declares the project's https://*.acme.localhost addresses. See README.md.
+// declares the project's https://*.mossolabs.localhost addresses. See README.md.
 {
-	"name": "Acme",
+	"name": "Mosso Labs",
 	"build": {
 		"dockerfile": "Dockerfile",
 		"context": "."
@@ -16,8 +16,8 @@
 
 	"customizations": {
 		"zevo": {
-			"name": "Acme",
-			"slug": "acme",
+			"name": "Mosso Labs",
+			"slug": "mossolabs",
 			"routes": [
 				{ "port": 5173 },
 				{ "subdomain": "api", "port": 8000 },
@@ -68,8 +68,8 @@
 		"HISTFILE": "${containerWorkspaceFolder}/.devcontainer/home/shell_history"
 	},
 
-	// api, web, storybook. Through Zevo they are also https://api.acme.localhost,
-	// https://acme.localhost and https://storybook.acme.localhost.
+	// api, web, storybook. Through Zevo they are also https://api.mossolabs.localhost,
+	// https://mossolabs.localhost and https://storybook.mossolabs.localhost.
 	"forwardPorts": [8000, 5173, 6006],
 
 	// npm install (+ client deps), composer install, .env + key, a seeded SQLite

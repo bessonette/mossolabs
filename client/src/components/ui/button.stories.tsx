@@ -16,6 +16,7 @@ export const Variants: Story = {
   render: (args) => (
     <div className="flex flex-wrap items-center gap-2">
       <Button {...args}>Default</Button>
+      <Button {...args} variant="brand">Brand</Button>
       <Button {...args} variant="secondary">Secondary</Button>
       <Button {...args} variant="outline">Outline</Button>
       <Button {...args} variant="ghost">Ghost</Button>

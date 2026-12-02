@@ -12,7 +12,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class StaffOverviewResource extends JsonResource
 {
     /**
-     * @param  array{users: int, staff: int, pending_invites: int, projects: int}  $counts
+     * @param  array{users: int, staff: int, pending_invites: int, agencies: int}  $counts
      */
     public function __construct(array $counts)
     {
@@ -24,7 +24,7 @@ class StaffOverviewResource extends JsonResource
      *   users: int,
      *   staff: int,
      *   pending_invites: int,
-     *   projects: int,
+     *   agencies: int,
      * }
      */
     public function toArray(Request $request): array
@@ -33,7 +33,7 @@ class StaffOverviewResource extends JsonResource
             'users' => (int) $this->resource['users'],
             'staff' => (int) $this->resource['staff'],
             'pending_invites' => (int) $this->resource['pending_invites'],
-            'projects' => (int) $this->resource['projects'],
+            'agencies' => (int) $this->resource['agencies'],
         ];
     }
 }

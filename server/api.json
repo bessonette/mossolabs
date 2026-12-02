@@ -1,7 +1,7 @@
 {
     "openapi": "3.1.2",
     "info": {
-        "title": "Acme",
+        "title": "Mosso Labs",
         "version": "0.0.1",
         "description": "Log in with `POST /login`, then send `Authorization: Bearer <access_token>` on every other request."
     },
@@ -11,6 +11,473 @@
         }
     ],
     "paths": {
+        "/agencies": {
+            "get": {
+                "operationId": "agency.index",
+                "description": "The agencies you belong to, by name, each with your `role` there.",
+                "summary": "List my agencies",
+                "tags": [
+                    "Agency"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `AgencyResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AgencyResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}": {
+            "get": {
+                "operationId": "agency.show",
+                "summary": "Show an agency",
+                "tags": [
+                    "Agency"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`AgencyResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgencyResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "agency.update",
+                "description": "Owners and admins. The `slug` (and so every URL) stays the same.",
+                "summary": "Rename an agency",
+                "tags": [
+                    "Agency"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateAgencyRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`AgencyResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgencyResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/activity": {
+            "get": {
+                "operationId": "agency.activity",
+                "description": "Owners and admins. The last 100 changes to the agency, its members, invites and\nworkspaces, newest first.",
+                "summary": "Agency activity",
+                "tags": [
+                    "Agency"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ActivityResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ActivityResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/invites": {
+            "get": {
+                "operationId": "agencyInvite.index",
+                "description": "Owners and admins. Newest first, with each invite's `status`.",
+                "summary": "List the agency's invites",
+                "tags": [
+                    "AgencyInvite"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `InviteResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/InviteResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "agencyInvite.store",
+                "description": "Owners and admins. `role` admin or member (ownership is handed over on the members\npage); `email` (optional) restricts the invite to that address, which must not already\nbe a member; `max_uses` 1\u20131000 (default 1); `expires_in_days` 1\u201390 (default 14). No\nemail is sent: hand the returned `url` to the invitee. Someone without an account\nsigns up with it; someone with one logs in and accepts it.",
+                "summary": "Invite someone to the agency",
+                "tags": [
+                    "AgencyInvite"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreAgencyInviteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`InviteResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InviteResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/invites/{invite}": {
+            "delete": {
+                "operationId": "agencyInvite.destroy",
+                "description": "Owners and admins. Its link stops working at once; the row stays (status `revoked`).\nRevoking a revoked invite changes nothing.",
+                "summary": "Revoke one of the agency's invites",
+                "tags": [
+                    "AgencyInvite"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "invite",
+                        "in": "path",
+                        "required": true,
+                        "description": "The invite ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`InviteResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InviteResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/members": {
+            "get": {
+                "operationId": "agencyMember.index",
+                "description": "Any member can see who is in the agency. Owners first, then admins, then members, by name.",
+                "summary": "List members",
+                "tags": [
+                    "AgencyMember"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `MemberResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/MemberResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/members/{user}": {
+            "patch": {
+                "operationId": "agencyMember.update",
+                "description": "Owners and admins. Only an owner can make someone an owner or change an owner's role\n(403 otherwise). The last owner can't be demoted (422 on `role`).",
+                "summary": "Change a member's role",
+                "tags": [
+                    "AgencyMember"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateMemberRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`MemberResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MemberResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "agencyMember.destroy",
+                "description": "Owners and admins remove others; anyone can remove themselves (leave). Removing an\nowner takes an owner (403 otherwise), and the last owner can't go (422 on `role`).\nThe person keeps their account and loses this agency and its workspaces. 204.",
+                "summary": "Remove a member",
+                "tags": [
+                    "AgencyMember"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/login": {
             "post": {
                 "operationId": "auth.login",
@@ -68,8 +535,8 @@
         "/register": {
             "post": {
                 "operationId": "auth.register",
-                "description": "Accounts are by invitation only: `invite_token` is the last segment of an invite link.\nThe new user gets the invite's role and is logged in (201, same body as login).\nWithout a token: 403. An unknown, expired, revoked or used-up token: 422 on\n`invite_token`. An email that already has an account, or that differs from the one\nthe invite names: 422 on `email`.",
-                "summary": "Register with an invite",
+                "description": "`invite_token` is the last segment of an invite link. An agency invite makes the new\nuser a member of that agency with the invite's role. A staff invite lets them found a\nnew agency, named `agency_name`, as its owner. Without a token the request is a 403\nunless self-serve sign-up is open, in which case it also founds `agency_name`. The\nuser is logged in (201, same body as login).\n\nAn unknown, expired, revoked or used-up token: 422 on `invite_token`. An email that\nalready has an account, or that differs from the one the invite names: 422 on `email`.",
+                "summary": "Register",
                 "tags": [
                     "Auth"
                 ],
@@ -258,7 +725,7 @@
         "/invites/{invite}": {
             "get": {
                 "operationId": "invite.show",
-                "description": "Public: the token is the credential. What the sign-up page shows (the invited email,\nif any, and the role) and whether the invite can still be used. Unknown token: 404.",
+                "description": "Public: the token is the credential. What the invite page shows (the invited email,\nif any, and the agency and role it joins, if any) and whether the invite can still\nbe used. Unknown token: 404.",
                 "summary": "Preview an invite",
                 "tags": [
                     "Invite"
@@ -310,175 +777,22 @@
                 }
             }
         },
-        "/projects": {
-            "get": {
-                "operationId": "project.index",
-                "description": "Your own projects; an admin sees every project. Newest first. `q` matches the name or\ndescription (case-insensitive), `status` filters. A plain array by default; pass\n`per_page` (max 100) for a paginator envelope `{data, links, meta}` instead.",
-                "summary": "List projects",
-                "tags": [
-                    "Project"
-                ],
-                "parameters": [
-                    {
-                        "name": "q",
-                        "in": "query",
-                        "description": "Case-insensitive match on the name or description.",
-                        "schema": {
-                            "type": [
-                                "string",
-                                "null"
-                            ],
-                            "maxLength": 255
-                        }
-                    },
-                    {
-                        "name": "status",
-                        "in": "query",
-                        "schema": {
-                            "anyOf": [
-                                {
-                                    "$ref": "#/components/schemas/ProjectStatus"
-                                },
-                                {
-                                    "type": "null"
-                                }
-                            ]
-                        }
-                    },
-                    {
-                        "name": "per_page",
-                        "in": "query",
-                        "description": "Opt in to a paginator envelope {data, links, meta}; without it the list is a plain array.",
-                        "schema": {
-                            "type": [
-                                "integer",
-                                "null"
-                            ],
-                            "minimum": 1,
-                            "maximum": 100
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Array of `ProjectResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/ProjectResource"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    }
-                }
-            },
+        "/invites/{invite}/accept": {
             "post": {
-                "operationId": "project.store",
-                "description": "Owned by you. `status` defaults to draft.",
-                "summary": "Create a project",
+                "operationId": "invite.accept",
+                "description": "For a signed-in user. An agency invite adds you to that agency with its role; a staff\ninvite founds a new agency named `agency_name` with you as owner. Returns the agency.\nAn expired, revoked or used-up invite, or one for an agency you already belong to:\n422 on `invite_token`. An invite for a different email address: 422 on `email`.",
+                "summary": "Accept an invite",
                 "tags": [
-                    "Project"
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/StoreProjectRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "201": {
-                        "description": "`ProjectResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProjectResource"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    }
-                }
-            }
-        },
-        "/projects/{project}": {
-            "get": {
-                "operationId": "project.show",
-                "summary": "Show a project",
-                "tags": [
-                    "Project"
+                    "Invite"
                 ],
                 "parameters": [
                     {
-                        "name": "project",
+                        "name": "invite",
                         "in": "path",
                         "required": true,
-                        "description": "The project ID",
+                        "description": "The invite token",
                         "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "`ProjectResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ProjectResource"
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            },
-            "patch": {
-                "operationId": "project.update",
-                "description": "Only the fields sent change.",
-                "summary": "Update a project",
-                "tags": [
-                    "Project"
-                ],
-                "parameters": [
-                    {
-                        "name": "project",
-                        "in": "path",
-                        "required": true,
-                        "description": "The project ID",
-                        "schema": {
-                            "type": "integer"
+                            "type": "string"
                         }
                     }
                 ],
@@ -486,24 +800,40 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/UpdateProjectRequest"
+                                "$ref": "#/components/schemas/AcceptInviteRequest"
                             }
                         }
                     }
                 },
                 "responses": {
                     "200": {
-                        "description": "`ProjectResource`",
+                        "description": "`AgencyResource`",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ProjectResource"
+                                    "$ref": "#/components/schemas/AgencyResource"
                                 }
                             }
                         }
                     },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -513,84 +843,6 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
-                    }
-                }
-            },
-            "delete": {
-                "operationId": "project.destroy",
-                "description": "204. Its activity history stays in the log.",
-                "summary": "Delete a project",
-                "tags": [
-                    "Project"
-                ],
-                "parameters": [
-                    {
-                        "name": "project",
-                        "in": "path",
-                        "required": true,
-                        "description": "The project ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No content"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
-                    }
-                }
-            }
-        },
-        "/projects/{project}/activity": {
-            "get": {
-                "operationId": "project.activity",
-                "description": "The project's change history, newest first: who created or changed it and which\nfields changed (`changes.old` \u2192 `changes.attributes`).",
-                "summary": "Project activity",
-                "tags": [
-                    "Project"
-                ],
-                "parameters": [
-                    {
-                        "name": "project",
-                        "in": "path",
-                        "required": true,
-                        "description": "The project ID",
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Array of `ActivityResource`",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/ActivityResource"
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -598,7 +850,7 @@
         "/staff/overview": {
             "get": {
                 "operationId": "staff.overview",
-                "description": "Installation-wide counts. `pending_invites` = invites that can still be used.",
+                "description": "Installation-wide counts. `pending_invites` = staff invites that can still be used.",
                 "summary": "Staff overview",
                 "tags": [
                     "Staff"
@@ -717,11 +969,56 @@
                 }
             }
         },
+        "/staff/agencies": {
+            "get": {
+                "operationId": "staff.agencies",
+                "description": "Newest first, with owners and sizes. `q` matches the agency name, case-insensitively.",
+                "summary": "List agencies",
+                "tags": [
+                    "Staff"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Case-insensitive match on the agency name.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `StaffAgencyResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/StaffAgencyResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/staff/invites": {
             "get": {
                 "operationId": "staff.invites",
-                "description": "Every invite, newest first, with its `status` (pending / used / expired / revoked).",
-                "summary": "List invites",
+                "description": "The invites that let someone sign up and found a new agency, newest first, with\ntheir `status` (pending / used / expired / revoked). An agency's own invites are\nnot listed here.",
+                "summary": "List staff invites",
                 "tags": [
                     "Staff"
                 ],
@@ -746,13 +1043,12 @@
             },
             "post": {
                 "operationId": "staff.storeInvite",
-                "description": "`role` admin or member; `email` (optional) restricts sign-up to that address and must\nnot have an account yet; `max_uses` 1\u20131000 (default 1); `expires_in_days` 1\u201390\n(default 14). No email is sent: hand the returned `url` to the invitee.",
-                "summary": "Create an invite",
+                "description": "Whoever signs up with it founds a new agency and owns it. `email` (optional)\nrestricts sign-up to that address and must not have an account yet; `max_uses`\n1\u20131000 (default 1); `expires_in_days` 1\u201390 (default 14). No email is sent: hand the\nreturned `url` to the invitee.",
+                "summary": "Create a staff invite",
                 "tags": [
                     "Staff"
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
@@ -784,8 +1080,8 @@
         "/staff/invites/{invite}": {
             "delete": {
                 "operationId": "staff.destroyInvite",
-                "description": "Its link stops working at once; the row stays (status `revoked`). Revoking a revoked\ninvite changes nothing.",
-                "summary": "Revoke an invite",
+                "description": "Its link stops working at once; the row stays (status `revoked`). Revoking a revoked\ninvite changes nothing. An agency's own invite: 404 (its admins revoke it).",
+                "summary": "Revoke a staff invite",
                 "tags": [
                     "Staff"
                 ],
@@ -917,10 +1213,341 @@
                     }
                 }
             }
+        },
+        "/agencies/{agency}/workspaces": {
+            "get": {
+                "operationId": "workspace.index",
+                "description": "By name. Owners and admins get every workspace of the agency; a member gets the ones\nthey are assigned to.",
+                "summary": "List workspaces",
+                "tags": [
+                    "Workspace"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `WorkspaceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/WorkspaceResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "workspace.store",
+                "description": "Owners and admins. The `slug` is derived from the name, unique within the agency, and\nnever changes.",
+                "summary": "Create a workspace",
+                "tags": [
+                    "Workspace"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreWorkspaceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`WorkspaceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkspaceResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}": {
+            "get": {
+                "operationId": "workspace.show",
+                "summary": "Show a workspace",
+                "tags": [
+                    "Workspace"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`WorkspaceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkspaceResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "workspace.update",
+                "description": "Owners and admins. The `slug` stays the same.",
+                "summary": "Rename a workspace",
+                "tags": [
+                    "Workspace"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateWorkspaceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`WorkspaceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkspaceResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "workspace.destroy",
+                "description": "Owners and admins. 204.",
+                "summary": "Delete a workspace",
+                "tags": [
+                    "Workspace"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/members": {
+            "put": {
+                "operationId": "workspace.syncMembers",
+                "description": "Owners and admins. `user_ids` replaces the whole list; every id must be a member of\nthis agency (422 otherwise). Only `member`-role people need assigning: owners and\nadmins already see every workspace.",
+                "summary": "Set who is assigned to a workspace",
+                "tags": [
+                    "Workspace"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SyncWorkspaceMembersRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`WorkspaceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkspaceResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
         }
     },
     "components": {
         "schemas": {
+            "AcceptInviteRequest": {
+                "type": "object",
+                "description": "POST /invites/{token}/accept: a signed-in user uses an invite.",
+                "properties": {
+                    "agency_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A staff invite founds a new agency, so it needs a name; an agency invite takes none.",
+                        "maxLength": 120
+                    }
+                },
+                "title": "AcceptInviteRequest"
+            },
             "ActivityResource": {
                 "type": "object",
                 "properties": {
@@ -954,6 +1581,24 @@
                             "name"
                         ]
                     },
+                    "subject": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "type": {
+                                "type": "string"
+                            },
+                            "id": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "type",
+                            "id"
+                        ]
+                    },
                     "changes": {
                         "type": "object",
                         "properties": {
@@ -967,6 +1612,10 @@
                             }
                         }
                     },
+                    "properties": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
                     "created_at": {
                         "type": "string"
                     }
@@ -976,10 +1625,58 @@
                     "event",
                     "description",
                     "causer",
+                    "subject",
                     "changes",
+                    "properties",
                     "created_at"
                 ],
                 "title": "ActivityResource"
+            },
+            "AgencyResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/AgencyRole"
+                    },
+                    "members_count": {
+                        "type": "integer"
+                    },
+                    "workspaces_count": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "role",
+                    "members_count",
+                    "workspaces_count",
+                    "created_at"
+                ],
+                "title": "AgencyResource"
+            },
+            "AgencyRole": {
+                "type": "string",
+                "description": "A user's role in one agency, stored on the membership (`agency_user.role`). A user can hold a different role in each agency they belong to. - owner: everything an admin can do, plus changing owners. An agency always has at least one. - admin: manages members, invites and workspaces; sees every workspace. - member: sees only the workspaces they are assigned to.\n",
+                "enum": [
+                    "owner",
+                    "admin",
+                    "member"
+                ],
+                "title": "AgencyRole"
             },
             "AuthTokenResource": {
                 "type": "object",
@@ -1026,8 +1723,29 @@
                             "null"
                         ]
                     },
+                    "agency": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "name"
+                        ]
+                    },
                     "role": {
-                        "$ref": "#/components/schemas/Role"
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AgencyRole"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "expires_at": {
                         "type": "string"
@@ -1038,6 +1756,7 @@
                 },
                 "required": [
                     "email",
+                    "agency",
                     "role",
                     "expires_at",
                     "valid"
@@ -1060,7 +1779,14 @@
                         ]
                     },
                     "role": {
-                        "$ref": "#/components/schemas/Role"
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/AgencyRole"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "max_uses": {
                         "type": "integer"
@@ -1146,6 +1872,34 @@
                 ],
                 "title": "LoginRequest"
             },
+            "MemberResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/AgencyRole"
+                    },
+                    "joined_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "role",
+                    "joined_at"
+                ],
+                "title": "MemberResource"
+            },
             "MessageResource": {
                 "type": "object",
                 "properties": {
@@ -1158,73 +1912,15 @@
                 ],
                 "title": "MessageResource"
             },
-            "ProjectResource": {
+            "RegisterRequest": {
                 "type": "object",
+                "description": "POST /register. With an `invite_token`: an agency invite joins that agency, a staff\ninvite founds a new one (`agency_name`). Without a token: only when sign-up is open\n(`app.registration_open`), and it founds a new agency.",
                 "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "description": {
+                    "invite_token": {
                         "type": [
                             "string",
                             "null"
-                        ]
-                    },
-                    "status": {
-                        "$ref": "#/components/schemas/ProjectStatus"
-                    },
-                    "owner": {
-                        "type": "object",
-                        "properties": {
-                            "id": {
-                                "type": "integer"
-                            },
-                            "name": {
-                                "type": "string"
-                            }
-                        },
-                        "required": [
-                            "id",
-                            "name"
-                        ]
-                    },
-                    "created_at": {
-                        "type": "string"
-                    },
-                    "updated_at": {
-                        "type": "string"
-                    }
-                },
-                "required": [
-                    "id",
-                    "name",
-                    "description",
-                    "status",
-                    "owner",
-                    "created_at",
-                    "updated_at"
-                ],
-                "title": "ProjectResource"
-            },
-            "ProjectStatus": {
-                "type": "string",
-                "description": "Lifecycle of a Project. Stored as a string (`projects.status`).\n",
-                "enum": [
-                    "draft",
-                    "active",
-                    "archived"
-                ],
-                "title": "ProjectStatus"
-            },
-            "RegisterRequest": {
-                "type": "object",
-                "description": "POST /register: accounts are by invitation only. The body carries an Invite token;\nthe new user gets that invite's role.",
-                "properties": {
-                    "invite_token": {
-                        "type": "string",
+                        ],
                         "maxLength": 255
                     },
                     "name": {
@@ -1240,13 +1936,20 @@
                         "type": "string",
                         "minLength": 10
                     },
+                    "agency_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The agency this person founds. Not needed (and ignored) when the invite joins one.",
+                        "maxLength": 120
+                    },
                     "password_confirmation": {
                         "type": "string",
                         "minLength": 10
                     }
                 },
                 "required": [
-                    "invite_token",
                     "name",
                     "email",
                     "password",
@@ -1282,14 +1985,60 @@
                 ],
                 "title": "ResetPasswordRequest"
             },
-            "Role": {
-                "type": "string",
-                "description": "The application roles (spatie/laravel-permission, guard `web`). RolesSeeder creates one row per case; an invite grants exactly one. Only `admin` is checked by code (it sees every project); add a case here and re-seed to add a role.\n",
-                "enum": [
-                    "admin",
-                    "member"
+            "StaffAgencyResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "owners": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "email": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "email"
+                            ]
+                        }
+                    },
+                    "members_count": {
+                        "type": "integer"
+                    },
+                    "workspaces_count": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "owners",
+                    "members_count",
+                    "workspaces_count",
+                    "created_at"
                 ],
-                "title": "Role"
+                "title": "StaffAgencyResource"
             },
             "StaffOverviewResource": {
                 "type": "object",
@@ -1303,7 +2052,7 @@
                     "pending_invites": {
                         "type": "integer"
                     },
-                    "projects": {
+                    "agencies": {
                         "type": "integer"
                     }
                 },
@@ -1311,7 +2060,7 @@
                     "users",
                     "staff",
                     "pending_invites",
-                    "projects"
+                    "agencies"
                 ],
                 "title": "StaffOverviewResource"
             },
@@ -1330,10 +2079,30 @@
                     "is_staff": {
                         "type": "boolean"
                     },
-                    "roles": {
+                    "agencies": {
                         "type": "array",
                         "items": {
-                            "type": "string"
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "slug": {
+                                    "type": "string"
+                                },
+                                "role": {
+                                    "$ref": "#/components/schemas/AgencyRole"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "slug",
+                                "role"
+                            ]
                         }
                     },
                     "created_at": {
@@ -1345,14 +2114,14 @@
                     "name",
                     "email",
                     "is_staff",
-                    "roles",
+                    "agencies",
                     "created_at"
                 ],
                 "title": "StaffUserResource"
             },
-            "StoreInviteRequest": {
+            "StoreAgencyInviteRequest": {
                 "type": "object",
-                "description": "POST /staff/invites.",
+                "description": "POST /agencies/{agency}/invites.",
                 "properties": {
                     "email": {
                         "type": [
@@ -1360,11 +2129,16 @@
                             "null"
                         ],
                         "format": "email",
-                        "description": "Optional: when set, only this address can sign up with the invite.",
+                        "description": "Optional: when set, only this address can use the invite. It may already have an\naccount (they accept instead of signing up) but must not already be a member.",
                         "maxLength": 255
                     },
                     "role": {
-                        "$ref": "#/components/schemas/Role"
+                        "type": "string",
+                        "description": "Ownership is handed over on the members page, never by link.",
+                        "enum": [
+                            "admin",
+                            "member"
+                        ]
                     },
                     "max_uses": {
                         "type": [
@@ -1386,38 +2160,99 @@
                 "required": [
                     "role"
                 ],
-                "title": "StoreInviteRequest"
+                "title": "StoreAgencyInviteRequest"
             },
-            "StoreProjectRequest": {
+            "StoreInviteRequest": {
                 "type": "object",
-                "description": "POST /projects. Anyone signed in may create one (ProjectPolicy::create).",
+                "description": "POST /staff/invites: an invite to sign up and found a new agency.",
                 "properties": {
-                    "name": {
-                        "type": "string",
-                        "maxLength": 255
-                    },
-                    "description": {
+                    "email": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "maxLength": 5000
+                        "format": "email",
+                        "description": "Optional: when set, only this address can sign up with the invite.",
+                        "maxLength": 255
                     },
-                    "status": {
-                        "anyOf": [
-                            {
-                                "$ref": "#/components/schemas/ProjectStatus"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ]
+                    "max_uses": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 1000
+                    },
+                    "expires_in_days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 90
+                    }
+                },
+                "title": "StoreInviteRequest"
+            },
+            "StoreWorkspaceRequest": {
+                "type": "object",
+                "description": "POST /agencies/{agency}/workspaces.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
                     }
                 },
                 "required": [
                     "name"
                 ],
-                "title": "StoreProjectRequest"
+                "title": "StoreWorkspaceRequest"
+            },
+            "SyncWorkspaceMembersRequest": {
+                "type": "object",
+                "description": "PUT /agencies/{agency}/workspaces/{workspace}/members.",
+                "properties": {
+                    "user_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer",
+                            "description": "Only people who belong to THIS agency can be assigned."
+                        },
+                        "maxItems": 1000,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "user_ids"
+                ],
+                "title": "SyncWorkspaceMembersRequest"
+            },
+            "UpdateAgencyRequest": {
+                "type": "object",
+                "description": "PATCH /agencies/{agency}. The slug never changes.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "UpdateAgencyRequest"
+            },
+            "UpdateMemberRequest": {
+                "type": "object",
+                "description": "PATCH /agencies/{agency}/members/{user}.",
+                "properties": {
+                    "role": {
+                        "$ref": "#/components/schemas/AgencyRole"
+                    }
+                },
+                "required": [
+                    "role"
+                ],
+                "title": "UpdateMemberRequest"
             },
             "UpdatePasswordRequest": {
                 "type": "object",
@@ -1463,27 +2298,6 @@
                 ],
                 "title": "UpdateProfileRequest"
             },
-            "UpdateProjectRequest": {
-                "type": "object",
-                "description": "PATCH /projects/{project}: only the fields sent change.",
-                "properties": {
-                    "name": {
-                        "type": "string",
-                        "maxLength": 255
-                    },
-                    "description": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "maxLength": 5000
-                    },
-                    "status": {
-                        "$ref": "#/components/schemas/ProjectStatus"
-                    }
-                },
-                "title": "UpdateProjectRequest"
-            },
             "UpdateStaffUserRequest": {
                 "type": "object",
                 "description": "PATCH /staff/users/{user}.",
@@ -1496,6 +2310,20 @@
                     "is_staff"
                 ],
                 "title": "UpdateStaffUserRequest"
+            },
+            "UpdateWorkspaceRequest": {
+                "type": "object",
+                "description": "PATCH /agencies/{agency}/workspaces/{workspace}. The slug never changes.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "UpdateWorkspaceRequest"
             },
             "UserResource": {
                 "type": "object",
@@ -1512,12 +2340,6 @@
                     "is_staff": {
                         "type": "boolean"
                     },
-                    "roles": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
-                    },
                     "created_at": {
                         "type": "string"
                     }
@@ -1527,10 +2349,44 @@
                     "name",
                     "email",
                     "is_staff",
-                    "roles",
                     "created_at"
                 ],
                 "title": "UserResource"
+            },
+            "WorkspaceResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "member_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "member_ids",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "WorkspaceResource"
             }
         },
         "responses": {

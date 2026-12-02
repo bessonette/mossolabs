@@ -7,33 +7,26 @@ import type * as Api from '@/lib/api-client/types'
 
 export type Option<T extends string = string> = { value: T; label: string }
 
-// ---- Projects ---------------------------------------------------------------------
-export const PROJECT_STATUSES = ['draft', 'active', 'archived'] as const satisfies readonly Api.ProjectStatus[]
-export type ProjectStatus = (typeof PROJECT_STATUSES)[number]
-export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
-  draft: 'Draft',
-  active: 'Active',
-  archived: 'Archived',
-}
-export const PROJECT_STATUS_STYLES: Record<ProjectStatus, BadgeVariant> = {
-  draft: 'outline',
-  active: 'default',
-  archived: 'secondary',
-}
-
-// ---- Roles ------------------------------------------------------------------------
-export const ROLES = ['admin', 'member'] as const satisfies readonly Api.Role[]
-export type Role = (typeof ROLES)[number]
-export const ROLE_LABELS: Record<Role, string> = {
+// ---- Agency roles -----------------------------------------------------------------
+/** Highest first: the members list is sorted this way too. */
+export const AGENCY_ROLES = ['owner', 'admin', 'member'] as const satisfies readonly Api.AgencyRole[]
+export type AgencyRole = (typeof AGENCY_ROLES)[number]
+export const AGENCY_ROLE_LABELS: Record<AgencyRole, string> = {
+  owner: 'Owner',
   admin: 'Admin',
   member: 'Member',
 }
-export const ROLE_STYLES: Record<Role, BadgeVariant> = {
-  admin: 'default',
-  member: 'secondary',
+export const AGENCY_ROLE_STYLES: Record<AgencyRole, BadgeVariant> = {
+  owner: 'default',
+  admin: 'secondary',
+  member: 'outline',
 }
+/** The roles an agency invite can grant (ownership is handed over on the members page). */
+export const INVITE_ROLES = ['admin', 'member'] as const satisfies readonly AgencyRole[]
+/** Owners and admins manage the agency: members, invites, workspaces, settings. */
+export const canManage = (role: AgencyRole | null | undefined): boolean => role === 'owner' || role === 'admin'
 
-// ---- Invites (staff) ----------------------------------------------------------------
+// ---- Invites ----------------------------------------------------------------
 export const INVITE_STATUSES = ['pending', 'used', 'expired', 'revoked'] as const satisfies readonly Api.InviteStatus[]
 export type InviteStatus = (typeof INVITE_STATUSES)[number]
 export const INVITE_STATUS_LABELS: Record<InviteStatus, string> = {
@@ -50,7 +43,7 @@ export const INVITE_STATUS_STYLES: Record<InviteStatus, BadgeVariant> = {
 }
 
 // ---- Helpers ----------------------------------------------------------------------
-/** `<NativeSelect options={toOptions(PROJECT_STATUSES, PROJECT_STATUS_LABELS)} />` */
+/** `<NativeSelect options={toOptions(AGENCY_ROLES, AGENCY_ROLE_LABELS)} />` */
 export const toOptions = <T extends string>(values: readonly T[], labels: Record<T, string>): Option<T>[] =>
   values.map((value) => ({ value, label: labels[value] }))
 
