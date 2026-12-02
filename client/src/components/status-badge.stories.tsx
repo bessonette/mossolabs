@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { StatusBadge } from './status-badge'
-import { AGENCY_ROLES, INVITE_STATUSES } from '@/lib/constants'
+import { AGENCY_ROLES, BILLING_STATUSES, GRANT_STATES, INVITE_STATUSES } from '@/lib/constants'
 
 const meta = {
   title: 'Data/StatusBadge',
@@ -23,6 +23,20 @@ export const InviteStatuses: Story = {
   render: () => (
     <div className="flex flex-wrap gap-2">
       {INVITE_STATUSES.map((s) => <StatusBadge key={s} kind="invite" value={s} />)}
+    </div>
+  ),
+}
+export const BillingStatuses: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      {BILLING_STATUSES.map((s) => <StatusBadge key={s} kind="billing" value={s} />)}
+    </div>
+  ),
+}
+export const GrantStates: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      {GRANT_STATES.map((s) => <StatusBadge key={s} kind="grant" value={s} />)}
     </div>
   ),
 }

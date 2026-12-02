@@ -1,8 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch, jsonBody, queryString } from '@/lib/api'
-import type { Invite, InviteStatus, StaffAgency, StaffOverview, StaffUser, StoreInviteBody } from '@/lib/api-client/types'
+import type { Grant, Invite, InviteStatus, StaffAgency, StaffOverview, StaffUser, StoreGrantBody, StoreInviteBody } from '@/lib/api-client/types'
+import { agencyKeys } from './useAgencies'
 
-export type { Invite, InviteStatus, StaffAgency, StaffOverview, StaffUser, StoreInviteBody }
+export type { Grant, Invite, InviteStatus, StaffAgency, StaffOverview, StaffUser, StoreGrantBody, StoreInviteBody }
 
 /** Query keys, all under `['staff']`; mutations invalidate the prefix (counts change too). */
 export const staffKeys = {
@@ -11,6 +12,7 @@ export const staffKeys = {
   users: (q = '') => ['staff', 'users', q] as const,
   agencies: (q = '') => ['staff', 'agencies', q] as const,
   invites: () => ['staff', 'invites'] as const,
+  grants: (agency: string) => ['staff', 'grants', agency] as const,
 }
 
 /** GET /staff/overview — installation-wide counts. */
@@ -66,5 +68,46 @@ export const useRevokeInvite = () => {
   return useMutation({
     mutationFn: (id: number) => apiFetch<Invite>(`/staff/invites/${id}`, { method: 'DELETE' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: staffKeys.all }),
+  })
+}
+
+const grantsPath = (agency: string) => `/staff/agencies/${encodeURIComponent(agency)}/grants`
+
+/** GET /staff/agencies/{slug}/grants — every grant the agency has had, newest first (ended and revoked too). */
+export const useStaffGrants = (agency: string | null) =>
+  useQuery({
+    queryKey: staffKeys.grants(agency ?? ''),
+    queryFn: () => apiFetch<Grant[]>(grantsPath(agency!)),
+    enabled: !!agency,
+  })
+
+/**
+ * After a grant changes: the staff lists (the agency's status), and the agency itself in case this
+ * staff user is also one of its members.
+ */
+const useInvalidateGrants = (agency: string) => {
+  const queryClient = useQueryClient()
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: staffKeys.all }),
+      queryClient.invalidateQueries({ queryKey: agencyKeys.detail(agency) }),
+    ])
+}
+
+/** POST /staff/agencies/{slug}/grants {plan?, limits?, note, ends_at?} — replaces the agency's current grant. */
+export const useCreateGrant = (agency: string) => {
+  const invalidate = useInvalidateGrants(agency)
+  return useMutation({
+    mutationFn: (body: StoreGrantBody) => apiFetch<Grant>(grantsPath(agency), { method: 'POST', ...jsonBody(body) }),
+    onSuccess: invalidate,
+  })
+}
+
+/** DELETE /staff/agencies/{slug}/grants/{id} — stops it at once; the agency falls back to its subscription, trial or read-only. */
+export const useRevokeGrant = (agency: string) => {
+  const invalidate = useInvalidateGrants(agency)
+  return useMutation({
+    mutationFn: (id: number) => apiFetch<Grant>(`${grantsPath(agency)}/${id}`, { method: 'DELETE' }),
+    onSuccess: invalidate,
   })
 }

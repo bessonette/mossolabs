@@ -6,7 +6,10 @@ import type {
   Agency,
   ApiToken,
   Asset,
+  Billing,
+  BillingSummary,
   Block,
+  Grant,
   Invite,
   InvitePreview,
   Member,
@@ -39,6 +42,108 @@ export const staffUserFixture: User = {
   created_at: '2026-09-15T09:00:00.000000Z',
 }
 
+// ---- Billing -------------------------------------------------------------------------------
+/** The summary on every agency: Northwind Studio is comped on Agency (as seeded). */
+export const billingSummaryFixture: BillingSummary = {
+  status: 'comped',
+  plan: 'agency',
+  plan_name: 'Agency',
+  can_write: true,
+  ends_at: null,
+}
+/** A trial with 3 days left (from FIXED_NOW). */
+export const trialSummaryFixture: BillingSummary = {
+  status: 'trial',
+  plan: 'studio',
+  plan_name: 'Studio',
+  can_write: true,
+  ends_at: '2026-11-28T15:00:00.000000Z',
+}
+export const pastDueSummaryFixture: BillingSummary = { status: 'past_due', plan: 'studio', plan_name: 'Studio', can_write: true, ends_at: null }
+export const lapsedSummaryFixture: BillingSummary = { status: 'lapsed', plan: null, plan_name: null, can_write: false, ends_at: null }
+
+/** The plans on offer (config/billing.php), for an agency with 3 workspaces and 4 people. */
+export const billingPlansFixture: Billing['plans'] = [
+  { key: 'solo', name: 'Solo', summary: 'One person, up to 3 client workspaces.', limits: { workspaces: 3, members: 1 }, prices: { month: 1900, year: 19000 }, fits: false },
+  { key: 'studio', name: 'Studio', summary: 'Your whole team, up to 10 client workspaces.', limits: { workspaces: 10, members: null }, prices: { month: 5900, year: 59000 }, fits: true },
+  { key: 'agency', name: 'Agency', summary: 'Your whole team, up to 25 client workspaces.', limits: { workspaces: 25, members: null }, prices: { month: 14900, year: 149000 }, fits: true },
+  { key: 'scale', name: 'Scale', summary: 'Unlimited workspaces, on terms agreed with us.', limits: { workspaces: null, members: null }, prices: null, fits: true },
+]
+
+/** An owner's billing page during the trial: no subscription, no Stripe customer yet. */
+export const billingFixture: Billing = {
+  ...trialSummaryFixture,
+  ends_at: '2026-12-06T15:00:00.000000Z',
+  interval: null,
+  cancelled: false,
+  has_subscription: false,
+  has_customer: false,
+  usage: { workspaces: { used: 3, limit: 10 }, members: { used: 4, limit: null } },
+  currency: 'usd',
+  plans: billingPlansFixture,
+}
+/** Paying for Studio, yearly. */
+export const activeBillingFixture: Billing = {
+  ...billingFixture,
+  status: 'active',
+  interval: 'year',
+  ends_at: null,
+  has_subscription: true,
+  has_customer: true,
+}
+export const cancelledBillingFixture: Billing = { ...activeBillingFixture, cancelled: true, ends_at: '2027-01-10T15:00:00.000000Z' }
+export const pastDueBillingFixture: Billing = { ...activeBillingFixture, status: 'past_due', interval: 'month' }
+export const compedBillingFixture: Billing = {
+  ...billingFixture,
+  ...billingSummaryFixture,
+  interval: null,
+  usage: { workspaces: { used: 3, limit: 25 }, members: { used: 4, limit: null } },
+}
+/** The trial ended with no plan: read-only, limits at zero. */
+export const lapsedBillingFixture: Billing = {
+  ...billingFixture,
+  ...lapsedSummaryFixture,
+  has_customer: true,
+  usage: { workspaces: { used: 3, limit: 0 }, members: { used: 4, limit: 0 } },
+}
+
+/** Staff grants on one agency, newest first: the current comp, then a revoked one. */
+export const grantsFixture: Grant[] = [
+  {
+    id: 3,
+    plan: 'agency',
+    limits: { workspaces: 40 },
+    note: 'Design partner through the beta.',
+    active: true,
+    ends_at: '2027-06-30T23:59:59.000000Z',
+    revoked_at: null,
+    granted_by: { id: 1, name: 'Staff User' },
+    created_at: '2026-11-20T10:00:00.000000Z',
+  },
+  {
+    id: 2,
+    plan: null,
+    limits: { members: 30 },
+    note: 'Extra seats for the agency offsite.',
+    active: false,
+    ends_at: null,
+    revoked_at: '2026-11-20T10:00:00.000000Z',
+    granted_by: { id: 1, name: 'Staff User' },
+    created_at: '2026-11-02T10:00:00.000000Z',
+  },
+  {
+    id: 1,
+    plan: 'studio',
+    limits: null,
+    note: 'Longer trial while they move from the old tool.',
+    active: false,
+    ends_at: '2026-10-31T00:00:00.000000Z',
+    revoked_at: null,
+    granted_by: null,
+    created_at: '2026-10-01T10:00:00.000000Z',
+  },
+]
+
 // ---- Agencies ------------------------------------------------------------------------------
 export const agencyFixture: Agency = {
   id: 1,
@@ -47,6 +152,7 @@ export const agencyFixture: Agency = {
   role: 'owner',
   members_count: 3,
   workspaces_count: 3,
+  billing: billingSummaryFixture,
   created_at: '2026-10-01T09:00:00.000000Z',
 }
 
@@ -59,6 +165,7 @@ export const agenciesFixture: Agency[] = [
     role: 'member',
     members_count: 12,
     workspaces_count: 1,
+    billing: trialSummaryFixture,
     created_at: '2026-11-12T09:00:00.000000Z',
   },
 ]
@@ -148,6 +255,7 @@ export const staffAgenciesFixture: StaffAgency[] = [
     owners: [{ id: 7, name: 'Hana Pine', email: 'hana@harbourpine.example' }],
     members_count: 12,
     workspaces_count: 1,
+    billing: trialSummaryFixture,
     created_at: '2026-11-12T09:00:00.000000Z',
   },
   {
@@ -160,7 +268,18 @@ export const staffAgenciesFixture: StaffAgency[] = [
     ],
     members_count: 3,
     workspaces_count: 3,
+    billing: billingSummaryFixture,
     created_at: '2026-10-01T09:00:00.000000Z',
+  },
+  {
+    id: 3,
+    name: 'Quarry Lane',
+    slug: 'quarry-lane',
+    owners: [{ id: 9, name: 'Quinn Lane', email: 'quinn@quarrylane.example' }],
+    members_count: 2,
+    workspaces_count: 4,
+    billing: lapsedSummaryFixture,
+    created_at: '2026-09-01T09:00:00.000000Z',
   },
 ]
 

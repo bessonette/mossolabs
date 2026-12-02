@@ -63,19 +63,22 @@ export const LOGIN_PATH = '/login'
 /**
  * Thrown by apiFetch for non-2xx responses. `message` is the server's message
  * when it sent one (Laravel: `message`, or `error`), so UI can show it directly.
- * `errors` holds Laravel 422 field errors: { field: [msg, ...] }.
+ * `errors` holds Laravel 422 field errors: { field: [msg, ...] }. `code` is the machine-readable
+ * reason some errors carry, e.g. a 402's `read_only` (the agency has no plan) or `limit_reached`.
  */
 export class ApiError extends Error {
   readonly status: number
   readonly errors: Record<string, string[]>
   readonly body: unknown
+  readonly code?: string
 
-  constructor(status: number, message: string, body: unknown, errors: Record<string, string[]> = {}) {
+  constructor(status: number, message: string, body: unknown, errors: Record<string, string[]> = {}, code?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.body = body
     this.errors = errors
+    this.code = code
   }
 
   /** First field error, or the message. Handy for a single-line form error. */
@@ -95,6 +98,7 @@ export const isApiError = (e: unknown): e is ApiError => e instanceof ApiError
 const fallbackMessage = (status: number) => {
   if (status === 401) return 'Your session has expired. Please log in again.'
   if (status === 403) return "You don't have permission to do that."
+  if (status === 402) return 'The agency’s plan does not allow that.'
   if (status === 404) return 'Not found.'
   if (status === 422) return 'Please check the form for errors.'
   if (status === 429) return 'Too many attempts. Please wait a moment.'
@@ -179,9 +183,9 @@ async function readBody(response: Response): Promise<unknown> {
 
 function toApiError(response: Response, body: unknown, token: string | null): ApiError {
   if (response.status === 401) handleUnauthorized(token)
-  const b = (body && typeof body === 'object' ? body : {}) as { message?: string; error?: string; errors?: Record<string, string[]> }
+  const b = (body && typeof body === 'object' ? body : {}) as { message?: string; error?: string; errors?: Record<string, string[]>; code?: unknown }
   const message = b.message || b.error || fallbackMessage(response.status)
-  return new ApiError(response.status, message, body, b.errors ?? {})
+  return new ApiError(response.status, message, body, b.errors ?? {}, typeof b.code === 'string' ? b.code : undefined)
 }
 
 /** JSON body helper: `apiFetch('/agencies/acme/workspaces', { method: 'POST', ...jsonBody(values) })`. */

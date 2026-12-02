@@ -8,6 +8,7 @@ import { NameDialog } from '@/components/name-dialog'
 import { ErrorAlert, PageLoader } from '@/components/query-state'
 import { SectionHeader } from '@/components/section-header'
 import { Button } from '@/components/ui/button'
+import { useCanWrite } from '@/hooks/useAgencies'
 import { useCreateStyle, useDeleteStyle, useStyles, type Style } from '@/hooks/useStyles'
 import { useTemplates } from '@/hooks/useTemplates'
 
@@ -23,6 +24,7 @@ function StylesPage() {
   const create = useCreateStyle(agency, workspace)
   const remove = useDeleteStyle(agency, workspace)
   const [creating, setCreating] = useState(false)
+  const canWrite = useCanWrite(agency) // read-only agency: the banner above says why
   const [deleting, setDeleting] = useState<Style | null>(null)
 
   const usage = useMemo(() => {
@@ -37,7 +39,7 @@ function StylesPage() {
         title="Styles"
         description="The brand style applies to every email. An overlay changes some of it for the templates that wear it."
         actions={
-          <Button variant="brand" onClick={() => setCreating(true)}>
+          <Button variant="brand" onClick={() => setCreating(true)} disabled={!canWrite}>
             <Plus />
             New overlay
           </Button>

@@ -25,6 +25,8 @@ export const AGENCY_ROLE_STYLES: Record<AgencyRole, BadgeVariant> = {
 export const INVITE_ROLES = ['admin', 'member'] as const satisfies readonly AgencyRole[]
 /** Owners and admins manage the agency: members, invites, workspaces, settings. */
 export const canManage = (role: AgencyRole | null | undefined): boolean => role === 'owner' || role === 'admin'
+/** Only owners see and change the agency's plan (AgencyPolicy::manageBilling). */
+export const isOwner = (role: AgencyRole | null | undefined): boolean => role === 'owner'
 
 // ---- Invites ----------------------------------------------------------------
 export const INVITE_STATUSES = ['pending', 'used', 'expired', 'revoked'] as const satisfies readonly Api.InviteStatus[]
@@ -41,6 +43,40 @@ export const INVITE_STATUS_STYLES: Record<InviteStatus, BadgeVariant> = {
   expired: 'outline',
   revoked: 'destructive',
 }
+
+// ---- Billing ----------------------------------------------------------------------
+export const BILLING_STATUSES = ['trial', 'active', 'comped', 'past_due', 'lapsed'] as const satisfies readonly Api.BillingStatus[]
+export type BillingStatus = (typeof BILLING_STATUSES)[number]
+export const BILLING_STATUS_LABELS: Record<BillingStatus, string> = {
+  trial: 'Trial',
+  active: 'Active',
+  comped: 'Comped',
+  past_due: 'Past due',
+  lapsed: 'Lapsed',
+}
+export const BILLING_STATUS_STYLES: Record<BillingStatus, BadgeVariant> = {
+  trial: 'secondary',
+  active: 'default',
+  comped: 'default',
+  past_due: 'destructive',
+  lapsed: 'destructive',
+}
+/** Every plan staff can grant (config/billing.php). Only the ones with prices can be bought. */
+export const PLANS = ['solo', 'studio', 'agency', 'scale'] as const satisfies readonly NonNullable<Api.StoreGrantBody['plan']>[]
+export type Plan = (typeof PLANS)[number]
+export const PLAN_LABELS: Record<Plan, string> = { solo: 'Solo', studio: 'Studio', agency: 'Agency', scale: 'Scale' }
+/** The plan the picker leads with (and the trial's plan). */
+export const RECOMMENDED_PLAN: Plan = 'studio'
+export const BILLING_INTERVALS = ['month', 'year'] as const satisfies readonly Api.CheckoutBody['interval'][]
+export type BillingInterval = (typeof BILLING_INTERVALS)[number]
+export const BILLING_INTERVAL_LABELS: Record<BillingInterval, string> = { month: 'Monthly', year: 'Yearly' }
+/** A staff grant's state (derived from `active` / `revoked_at`: see `grantState`). */
+export const GRANT_STATES = ['active', 'ended', 'revoked'] as const
+export type GrantState = (typeof GRANT_STATES)[number]
+export const GRANT_STATE_LABELS: Record<GrantState, string> = { active: 'Active', ended: 'Ended', revoked: 'Revoked' }
+export const GRANT_STATE_STYLES: Record<GrantState, BadgeVariant> = { active: 'default', ended: 'outline', revoked: 'outline' }
+/** The trial banner shows from this many days before the trial ends. */
+export const TRIAL_WARNING_DAYS = 5
 
 // ---- API tokens ---------------------------------------------------------------------
 /** How long a new API token lasts, in days (StoreApiTokenRequest::LIFETIMES). */

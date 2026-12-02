@@ -12,8 +12,11 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** An owner or admin sees every section. */
-export const Manager: Story = {}
+/** An owner sees every section, Billing included. */
+export const Owner: Story = {}
+/** An admin sees every section but Billing. */
+export const Admin: Story = { args: { agency: { ...agencyFixture, role: 'admin' } } }
 export const OnMembers: Story = { parameters: { router: { initialEntries: ['/a/northwind-studio/members'] } } }
+export const OnBilling: Story = { parameters: { router: { initialEntries: ['/a/northwind-studio/billing'] } } }
 /** A member sees Workspaces and Members only. */
 export const Member: Story = { args: { agency: { ...agencyFixture, role: 'member' } } }

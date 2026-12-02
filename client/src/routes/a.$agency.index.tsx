@@ -20,14 +20,21 @@ function WorkspacesPage() {
   const { data: workspaces, isPending, error } = useWorkspaces(slug)
   const manager = canManage(agency?.role)
 
-  const newLink = (variant: 'brand' | 'default') => (
-    <Button asChild variant={variant}>
-      <Link to="/a/$agency/workspaces/new" params={{ agency: slug }}>
+  // A read-only agency (no plan) can't add one: the banner above says why.
+  const newLink = (variant: 'brand' | 'default') =>
+    agency?.billing.can_write === false ? (
+      <Button variant={variant} disabled>
         <Plus />
         New workspace
-      </Link>
-    </Button>
-  )
+      </Button>
+    ) : (
+      <Button asChild variant={variant}>
+        <Link to="/a/$agency/workspaces/new" params={{ agency: slug }}>
+          <Plus />
+          New workspace
+        </Link>
+      </Button>
+    )
 
   return (
     <PageContainer>

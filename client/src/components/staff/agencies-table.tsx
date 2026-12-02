@@ -1,3 +1,5 @@
+import { StatusBadge } from '@/components/status-badge'
+import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { StaffAgency } from '@/lib/api-client/types'
 import { EMPTY, fmtDate, fmtNum } from '@/lib/format'
@@ -7,11 +9,13 @@ export interface AgenciesTableProps {
   agencies: readonly StaffAgency[]
   /** Dim the rows while a new search loads (the old rows stay on screen). */
   stale?: boolean
+  /** Open an agency's plan and limits (its staff grants). No button without it. */
+  onManagePlan?: (agency: StaffAgency) => void
   className?: string
 }
 
-/** Every agency, for staff: name + slug, owners, members, workspaces, created. Nothing of its content. */
-export function AgenciesTable({ agencies, stale, className }: AgenciesTableProps) {
+/** Every agency, for staff: name + slug, owners, plan, members, workspaces, created. Nothing of its content. */
+export function AgenciesTable({ agencies, stale, onManagePlan, className }: AgenciesTableProps) {
   return (
     <div className={cn('rounded-xl border', stale && 'opacity-60 transition-opacity', className)} aria-busy={stale}>
       <Table>
@@ -19,9 +23,15 @@ export function AgenciesTable({ agencies, stale, className }: AgenciesTableProps
           <TableRow>
             <TableHead className="pl-4">Agency</TableHead>
             <TableHead className="hidden sm:table-cell">Owners</TableHead>
+            <TableHead>Plan</TableHead>
             <TableHead className="text-right">Members</TableHead>
             <TableHead className="text-right">Workspaces</TableHead>
-            <TableHead className="hidden pr-4 text-right md:table-cell">Created</TableHead>
+            <TableHead className={cn('hidden text-right md:table-cell', !onManagePlan && 'pr-4')}>Created</TableHead>
+            {onManagePlan && (
+              <TableHead className="pr-4">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -44,9 +54,27 @@ export function AgenciesTable({ agencies, stale, className }: AgenciesTableProps
                   <span className="text-muted-foreground">{EMPTY}</span>
                 )}
               </TableCell>
+              <TableCell>
+                <div className="flex flex-col items-start gap-1">
+                  <StatusBadge kind="billing" value={a.billing.status} />
+                  <span className="text-sm text-muted-foreground">
+                    {a.billing.plan_name ?? 'No plan'}
+                    {a.billing.ends_at && `, until ${fmtDate(a.billing.ends_at)}`}
+                  </span>
+                </div>
+              </TableCell>
               <TableCell className="text-right tabular-nums">{fmtNum(a.members_count)}</TableCell>
               <TableCell className="text-right tabular-nums">{fmtNum(a.workspaces_count)}</TableCell>
-              <TableCell className="hidden pr-4 text-right text-muted-foreground md:table-cell">{fmtDate(a.created_at)}</TableCell>
+              <TableCell className={cn('hidden text-right text-muted-foreground md:table-cell', !onManagePlan && 'pr-4')}>
+                {fmtDate(a.created_at)}
+              </TableCell>
+              {onManagePlan && (
+                <TableCell className="pr-4 text-right">
+                  <Button variant="outline" size="sm" onClick={() => onManagePlan(a)} aria-label={`Plan and limits for ${a.name}`}>
+                    Plan and limits
+                  </Button>
+                </TableCell>
+              )}
             </TableRow>
           ))}
         </TableBody>

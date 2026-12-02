@@ -8,6 +8,7 @@ import { NameDialog } from '@/components/name-dialog'
 import { EmptyState, ErrorAlert, PageLoader } from '@/components/query-state'
 import { SectionHeader } from '@/components/section-header'
 import { Button } from '@/components/ui/button'
+import { useCanWrite } from '@/hooks/useAgencies'
 import { useStyles } from '@/hooks/useStyles'
 import {
   useCreateTemplate,
@@ -34,9 +35,10 @@ function TemplatesPage() {
   const remove = useDeleteTemplate(agency, workspace)
   const [creating, setCreating] = useState(false)
   const [deleting, setDeleting] = useState<TemplateSummary | null>(null)
+  const canWrite = useCanWrite(agency) // read-only agency: the banner above says why
 
   const newButton = (
-    <Button variant="brand" onClick={() => setCreating(true)}>
+    <Button variant="brand" onClick={() => setCreating(true)} disabled={!canWrite}>
       <Plus />
       New template
     </Button>

@@ -37,6 +37,12 @@ export const useAgencies = () => useQuery(agenciesQueryOptions)
 /** The agency (loaded by the `/a/$agency` loader, so normally already cached). */
 export const useAgency = (slug: string) => useQuery(agencyQueryOptions(slug))
 
+/**
+ * Whether the agency can be changed: false once it has no plan (read-only; the API answers 402).
+ * True while the agency loads, so nothing flickers off; the API is the enforcer.
+ */
+export const useCanWrite = (slug: string): boolean => useAgency(slug).data?.billing.can_write ?? true
+
 /** GET /agencies/{slug}/activity — owners and admins; the last 100 changes, newest first. */
 export const useAgencyActivity = (slug: string) =>
   useQuery({

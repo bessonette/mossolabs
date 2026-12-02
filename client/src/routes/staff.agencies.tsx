@@ -1,26 +1,36 @@
+import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Search, SearchX } from 'lucide-react'
+import { toast } from 'sonner'
 import { z } from 'zod'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { PageContainer } from '@/components/page-container'
 import { PageHeader } from '@/components/page-header'
 import { EmptyState, ErrorAlert, PageLoader } from '@/components/query-state'
 import { AgenciesTable } from '@/components/staff/agencies-table'
+import { GrantsDialog } from '@/components/staff/grants-dialog'
 import { StaffNav } from '@/components/staff/staff-nav'
 import { Input } from '@/components/ui/input'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { useStaffAgencies } from '@/hooks/useStaff'
+import { useCreateGrant, useRevokeGrant, useStaffAgencies, useStaffGrants, type Grant, type StaffAgency } from '@/hooks/useStaff'
+import { PLAN_LABELS, type Plan } from '@/lib/constants'
 import { plural } from '@/lib/format'
 
 export const Route = createFileRoute('/staff/agencies')({
-  validateSearch: z.object({ q: z.string().optional().catch(undefined) }),
+  validateSearch: z.object({
+    q: z.string().optional().catch(undefined),
+    /** The agency (slug) whose plan and limits are open. */
+    plan: z.string().optional().catch(undefined),
+  }),
   component: StaffAgenciesPage,
 })
 
 function StaffAgenciesPage() {
-  const { q = '' } = Route.useSearch()
+  const { q = '', plan } = Route.useSearch()
   const navigate = Route.useNavigate()
   const debouncedQ = useDebouncedValue(q, 250)
   const { data: agencies, isPending, error, isPlaceholderData } = useStaffAgencies(debouncedQ)
+  const openPlan = (slug: string | undefined) => navigate({ search: (s) => ({ ...s, plan: slug }), replace: true })
 
   return (
     <PageContainer>
@@ -35,7 +45,7 @@ function StaffAgenciesPage() {
         <Input
           type="search"
           value={q}
-          onChange={(e) => navigate({ search: { q: e.target.value || undefined }, replace: true })}
+          onChange={(e) => navigate({ search: (s) => ({ ...s, q: e.target.value || undefined }), replace: true })}
           placeholder="Search agency name…"
           aria-label="Search agencies"
           className="pl-8"
@@ -52,8 +62,57 @@ function StaffAgenciesPage() {
           description={q ? 'Try another name.' : 'An agency is created when someone signs up with a staff invite.'}
         />
       ) : (
-        <AgenciesTable agencies={agencies} stale={isPlaceholderData || q !== debouncedQ} />
+        <AgenciesTable agencies={agencies} stale={isPlaceholderData || q !== debouncedQ} onManagePlan={(a) => openPlan(a.slug)} />
       )}
+      {plan && <PlanAndLimits slug={plan} agency={agencies?.find((a) => a.slug === plan)} onClose={() => openPlan(undefined)} />}
     </PageContainer>
+  )
+}
+
+/** The grants dialog for one agency, with its revoke confirmation. */
+function PlanAndLimits({ slug, agency, onClose }: { slug: string; agency?: StaffAgency; onClose: () => void }) {
+  const grants = useStaffGrants(slug)
+  const create = useCreateGrant(slug)
+  const revoke = useRevokeGrant(slug)
+  const [revoking, setRevoking] = useState<Grant | null>(null)
+  const name = agency?.name ?? slug
+  const closeRevoke = () => {
+    setRevoking(null)
+    revoke.reset()
+  }
+  return (
+    <>
+      <GrantsDialog
+        open
+        onOpenChange={(open) => !open && onClose()}
+        agency={agency ?? { name, slug }}
+        grants={grants.data}
+        isLoading={grants.isPending}
+        loadError={grants.error}
+        onGrant={(body) => create.mutate(body, { onSuccess: () => toast.success(`Granted to ${name}`) })}
+        isGranting={create.isPending}
+        grantError={create.error}
+        onRevoke={setRevoking}
+      />
+      <ConfirmDialog
+        open={!!revoking}
+        onOpenChange={(open) => !open && closeRevoke()}
+        title="Revoke this grant?"
+        description={`${revoking?.plan ? `${PLAN_LABELS[revoking.plan as Plan] ?? revoking.plan} for ${name}` : `The raised limits for ${name}`} stop at once. The agency falls back to its subscription, its trial, or read-only.`}
+        confirmLabel="Revoke grant"
+        variant="destructive"
+        isPending={revoke.isPending}
+        error={revoke.error}
+        onConfirm={() =>
+          revoking &&
+          revoke.mutate(revoking.id, {
+            onSuccess: () => {
+              toast.success('Grant revoked')
+              closeRevoke()
+            },
+          })
+        }
+      />
+    </>
   )
 }

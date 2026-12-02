@@ -2,14 +2,16 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { PAGE_GUTTER } from '@/components/page-container'
 import { RoleBadge } from '@/components/status-badge'
 import type { Agency } from '@/lib/api-client/types'
-import { canManage } from '@/lib/constants'
+import { canManage, isOwner } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
+/** `who`: everyone, managers (owners and admins), or owners only. */
 const SECTIONS = [
-  { section: 'members', to: '/a/$agency/members', label: 'Members', managers: false },
-  { section: 'invites', to: '/a/$agency/invites', label: 'Invites', managers: true },
-  { section: 'activity', to: '/a/$agency/activity', label: 'Activity', managers: true },
-  { section: 'settings', to: '/a/$agency/settings', label: 'Settings', managers: true },
+  { section: 'members', to: '/a/$agency/members', label: 'Members', who: 'all' },
+  { section: 'invites', to: '/a/$agency/invites', label: 'Invites', who: 'managers' },
+  { section: 'activity', to: '/a/$agency/activity', label: 'Activity', who: 'managers' },
+  { section: 'settings', to: '/a/$agency/settings', label: 'Settings', who: 'managers' },
+  { section: 'billing', to: '/a/$agency/billing', label: 'Billing', who: 'owners' },
 ] as const
 
 const TAB = cn(
@@ -25,7 +27,8 @@ export interface AgencyHeaderProps {
 
 /**
  * The band under the top bar on every `/a/$agency` page: which agency you are in, your role there,
- * and its sections (Workspaces, Members; Invites, Activity and Settings for owners and admins).
+ * and its sections (Workspaces, Members; Invites, Activity and Settings for owners and admins;
+ * Billing for owners).
  * Each page under it still has its own PageHeader h1.
  */
 export function AgencyHeader({ agency, className }: AgencyHeaderProps) {
@@ -33,7 +36,7 @@ export function AgencyHeader({ agency, className }: AgencyHeaderProps) {
   const base = `/a/${agency.slug}`
   const current = SECTIONS.find((s) => pathname === `${base}/${s.section}` || pathname.startsWith(`${base}/${s.section}/`))?.section
   const params = { agency: agency.slug }
-  const manager = canManage(agency.role)
+  const visible = { all: true, managers: canManage(agency.role), owners: isOwner(agency.role) }
 
   return (
     <div className={cn('border-b', className)}>
@@ -54,7 +57,7 @@ export function AgencyHeader({ agency, className }: AgencyHeaderProps) {
           <Link to="/a/$agency" params={params} className={cn(TAB, !current && ACTIVE)} aria-current={!current ? 'page' : undefined}>
             Workspaces
           </Link>
-          {SECTIONS.filter((s) => !s.managers || manager).map((s) => (
+          {SECTIONS.filter((s) => visible[s.who]).map((s) => (
             <Link
               key={s.section}
               to={s.to}

@@ -22,6 +22,7 @@ export type { paths }
 // ---- Enums ------------------------------------------------------------------------------
 export type AgencyRole = Schemas['AgencyRole']
 export type InviteStatus = Schemas['InviteStatus']
+export type BillingStatus = Schemas['BillingStatus']
 
 // ---- Responses --------------------------------------------------------------------------
 export type User = Schemas['UserResource']
@@ -43,6 +44,15 @@ export type InvitePreview = Schemas['InvitePreviewResource']
 export type StaffOverview = Schemas['StaffOverviewResource']
 export type StaffUser = Schemas['StaffUserResource']
 export type StaffAgency = Schemas['StaffAgencyResource']
+/** The few billing facts every member gets on the agency (banners, what is switched off). */
+export type BillingSummary = Agency['billing']
+/** GET /agencies/{agency}/billing: owners only. */
+export type Billing = Schemas['BillingResource']
+export type BillingPlan = Billing['plans'][number]
+export type BillingUsage = Billing['usage']
+export type Grant = Schemas['GrantResource']
+/** A URL to send the browser to (Stripe Checkout, the billing portal). */
+export type Redirect = Schemas['RedirectResource']
 
 // ---- Request bodies (Form Requests) -----------------------------------------------------
 export type LoginBody = Schemas['LoginRequest']
@@ -72,3 +82,5 @@ export type StoreApiTokenBody = Omit<Schemas['StoreApiTokenRequest'], 'expires_i
 export type StoreAgencyInviteBody = Schemas['StoreAgencyInviteRequest']
 export type StoreInviteBody = Schemas['StoreInviteRequest']
 export type UpdateStaffUserBody = Schemas['UpdateStaffUserRequest']
+export type CheckoutBody = Schemas['CheckoutRequest']
+export type StoreGrantBody = Schemas['StoreGrantRequest']

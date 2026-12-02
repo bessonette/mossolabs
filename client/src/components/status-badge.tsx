@@ -1,6 +1,8 @@
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import {
   AGENCY_ROLE_LABELS, AGENCY_ROLE_STYLES,
+  BILLING_STATUS_LABELS, BILLING_STATUS_STYLES,
+  GRANT_STATE_LABELS, GRANT_STATE_STYLES,
   INVITE_STATUS_LABELS, INVITE_STATUS_STYLES,
   humanize,
 } from '@/lib/constants'
@@ -10,6 +12,10 @@ const MAPS = {
   /** AgencyRole: someone's role in one agency. */
   role: { labels: AGENCY_ROLE_LABELS, styles: AGENCY_ROLE_STYLES },
   invite: { labels: INVITE_STATUS_LABELS, styles: INVITE_STATUS_STYLES },
+  /** BillingStatus: where an agency's plan stands. */
+  billing: { labels: BILLING_STATUS_LABELS, styles: BILLING_STATUS_STYLES },
+  /** GrantState: a staff grant, active, ended or revoked. */
+  grant: { labels: GRANT_STATE_LABELS, styles: GRANT_STATE_STYLES },
 } satisfies Record<string, { labels: Record<string, string>; styles: Record<string, BadgeVariant> }>
 
 export type BadgeKind = keyof typeof MAPS
@@ -22,7 +28,7 @@ export interface StatusBadgeProps extends React.HTMLAttributes<HTMLSpanElement> 
 }
 
 /**
- * The Badge for every domain enum (agency role, invite status). The word is the state, so colour is
+ * The Badge for every domain enum (agency role, invite status, billing status). The word is the state, so colour is
  * never the only signal; unknown values still render, humanised, as an outline badge.
  */
 export function StatusBadge({ kind, value, ...props }: StatusBadgeProps) {

@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { EmptyState, ErrorAlert, PageLoader } from '@/components/query-state'
 import { SectionHeader } from '@/components/section-header'
 import { Button } from '@/components/ui/button'
+import { useCanWrite } from '@/hooks/useAgencies'
 import { useBlocks, useCreateBlock, useDeleteBlock, type Block } from '@/hooks/useBlocks'
 import { plural } from '@/lib/format'
 import { STARTER_BLOCK } from '@/lib/mjml/starters'
@@ -23,6 +24,7 @@ function BlocksPage() {
   const create = useCreateBlock(agency, workspace)
   const remove = useDeleteBlock(agency, workspace)
   const [creating, setCreating] = useState(false)
+  const canWrite = useCanWrite(agency) // read-only agency: the banner above says why
   const [deleting, setDeleting] = useState<Pick<Block, 'id' | 'name' | 'slug'> | null>(null)
 
   return (
@@ -31,7 +33,7 @@ function BlocksPage() {
         title="Blocks"
         description={blocks.data ? plural(blocks.data.length, 'block') : 'Reusable pieces of MJML.'}
         actions={
-          <Button variant="brand" onClick={() => setCreating(true)}>
+          <Button variant="brand" onClick={() => setCreating(true)} disabled={!canWrite}>
             <Plus />
             New block
           </Button>

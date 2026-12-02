@@ -3,7 +3,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { agencyQueryOptions } from '@/hooks/useAgencies'
 import { userQueryOptions } from '@/hooks/useAuth'
 import type { Agency } from '@/lib/api-client/types'
-import { canManage } from '@/lib/constants'
+import { canManage, isOwner } from '@/lib/constants'
 import { LOGIN_PATH, getAuthToken, isApiError } from './api'
 
 /**
@@ -80,5 +80,17 @@ export const loadAgency = async (queryClient: QueryClient, slug: string): Promis
 export const requireManager = async (queryClient: QueryClient, slug: string) => {
   const agency = await loadAgency(queryClient, slug)
   if (!canManage(agency.role)) throw redirect({ to: '/a/$agency', params: { agency: slug } })
+  return agency
+}
+
+/**
+ * Owners only (billing): everyone else goes to the agency's workspaces. The API's policy is the
+ * real check (403 for an admin or member).
+ *
+ *   loader: ({ context, params }) => requireOwner(context.queryClient, params.agency)
+ */
+export const requireOwner = async (queryClient: QueryClient, slug: string) => {
+  const agency = await loadAgency(queryClient, slug)
+  if (!isOwner(agency.role)) throw redirect({ to: '/a/$agency', params: { agency: slug } })
   return agency
 }

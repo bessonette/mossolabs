@@ -42,7 +42,7 @@ function AgencyInvitesPage() {
         title="Invites"
         description="Invite people to the agency. Create a link and send it yourself."
         actions={
-          <Button variant="brand" onClick={openCreate}>
+          <Button variant="brand" onClick={openCreate} disabled={agency?.billing.can_write === false}>
             <Plus />
             New invite
           </Button>
