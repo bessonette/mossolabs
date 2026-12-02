@@ -1,6 +1,16 @@
 // API base URL, INCLUDING /api. Set VITE_API_URL in client/.env (local) or .env.local; production
 // builds get it from deploy/build.sh. The server's CORS_ALLOWED_ORIGINS must list this app's origin.
-export const BASE_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api'
+//
+// In dev, a page opened on a Captain Zevo hostname (https://mossolabs.localhost, or another
+// checkout's https://<slug>.localhost) talks to that checkout's API at https://api.<host>:
+// the http://127.0.0.1 URL in client/.env is not reachable from there.
+function devProxyApiUrl(): string | null {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null
+  const { protocol, hostname } = window.location
+  return protocol === 'https:' && hostname.endsWith('.localhost') ? `https://api.${hostname}/api` : null
+}
+
+export const BASE_URL = devProxyApiUrl() ?? (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api')
 
 /** The MCP server an agent talks to with an API token: the API's origin + `/mcp` (not under `/api`). */
 export const MCP_URL = `${BASE_URL.replace(/\/+$/, '').replace(/\/api$/, '')}/mcp`
