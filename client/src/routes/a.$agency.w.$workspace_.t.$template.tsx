@@ -11,8 +11,10 @@ import { ExportMenu } from '@/components/builder/export-menu'
 import { InsertBlockMenu } from '@/components/builder/insert-block-menu'
 import { InsertImageMenu } from '@/components/builder/insert-image-menu'
 import { IssuesPanel } from '@/components/builder/issues-panel'
+import { SourcePane } from '@/components/builder/source-pane'
 import { TemplateDetails } from '@/components/builder/template-details'
 import { UnsavedChangesDialog } from '@/components/builder/unsaved-changes-dialog'
+import { VisualBuilder } from '@/components/builder/visual-builder'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { useAssets, type Asset } from '@/hooks/useAssets'
@@ -21,10 +23,12 @@ import { useSaveShortcut, useUnsavedChangesGuard } from '@/hooks/useEditorGuards
 import { usePreview } from '@/hooks/usePreview'
 import { useStyles, type Style } from '@/hooks/useStyles'
 import { useTemplate, useUpdateTemplate, type Template, type UpdateTemplateBody } from '@/hooks/useTemplates'
+import { useVisualBuilder } from '@/hooks/useVisualBuilder'
 import { useWorkspace, type Workspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
-import { previewAssetUrls } from '@/lib/builder'
+import { previewAssetUrls, withSelection } from '@/lib/builder'
 import { errorMessage } from '@/lib/errors'
+import { resolveSettings, toVariables } from '@/lib/mjml'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace_/t/$template')({
   staticData: { fullHeight: true },
@@ -63,23 +67,23 @@ function TemplateEditorPage() {
   )
 }
 
-type Draft = { name: string; subject: string; preheader: string; mjml: string; style_id: number | null }
+/** The template's fields as edited; its MJML lives in useVisualBuilder (with its undo history). */
+type Draft = { name: string; subject: string; preheader: string; style_id: number | null }
 
 const draftOf = (t: Template): Draft => ({
   name: t.name,
   subject: t.subject ?? '',
   preheader: t.preheader ?? '',
-  mjml: t.mjml,
   style_id: t.style_id,
 })
 
 /** Only what differs from the saved template (PATCH sends only what changes). */
-function changesOf(draft: Draft, saved: Template): UpdateTemplateBody {
+function changesOf(draft: Draft, mjml: string, saved: Template): UpdateTemplateBody {
   const out: UpdateTemplateBody = {}
   if (draft.name !== saved.name) out.name = draft.name.trim()
   if ((draft.subject || null) !== saved.subject) out.subject = draft.subject || null
   if ((draft.preheader || null) !== saved.preheader) out.preheader = draft.preheader || null
-  if (draft.mjml !== saved.mjml) out.mjml = draft.mjml
+  if (mjml !== saved.mjml) out.mjml = mjml
   if (draft.style_id !== saved.style_id) out.style_id = draft.style_id
   return out
 }
@@ -106,10 +110,11 @@ function TemplateEditor({
   const [draft, setDraft] = useState(() => draftOf(template))
   const [showDetails, setShowDetails] = useState(false)
   const editor = useRef<CodeEditorHandle>(null)
+  const builder = useVisualBuilder({ initial: template.mjml, kind: 'template', editor, blocks })
   const update = useUpdateTemplate(agency, workspace, template.id)
   const navigate = useNavigate()
 
-  const changes = changesOf(draft, template)
+  const changes = changesOf(draft, builder.mjml, template)
   const dirty = Object.keys(changes).length > 0
   const save = () => {
     if (!dirty || update.isPending) return
@@ -124,12 +129,14 @@ function TemplateEditor({
   // In the editor, images are the clean signed links; the export picks its own URLs.
   const images = useMemo(() => previewAssetUrls(assets), [assets])
   const source = useMemo(
-    () => ({ mjml: draft.mjml, blocks, brand, overlay, subject: draft.subject, preheader: draft.preheader, assets: images }),
-    [draft.mjml, draft.subject, draft.preheader, blocks, brand, overlay, images],
+    () => ({ mjml: builder.mjml, blocks, brand, overlay, subject: draft.subject, preheader: draft.preheader, assets: images }),
+    [builder.mjml, draft.subject, draft.preheader, blocks, brand, overlay, images],
   )
+  const variables = useMemo(() => toVariables(resolveSettings(brand?.settings, overlay?.settings)), [brand, overlay])
   const setImageHost = () =>
     void navigate({ to: '/a/$agency/w/$workspace/images', params: { agency, workspace }, hash: 'image-host' })
-  const preview = usePreview(source)
+  // The preview outlines the Build selection; the export uses `source` as it is.
+  const preview = usePreview(useMemo(() => withSelection(source, builder.highlighted), [source, builder.highlighted]))
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
   const fieldError = (f: string) => (isApiError(update.error) ? update.error.fieldError(f) : undefined)
 
@@ -164,8 +171,8 @@ function TemplateEditor({
             }
             actions={
               <>
-                <InsertBlockMenu blocks={blocks} onInsert={(tag) => editor.current?.insert(tag)} />
-                <InsertImageMenu assets={assets} agency={agency} workspace={workspace} onInsert={(tag) => editor.current?.insert(tag)} />
+                <InsertBlockMenu blocks={blocks} onInsert={builder.insertSnippet} />
+                <InsertImageMenu assets={assets} agency={agency} workspace={workspace} onInsert={builder.insertSnippet} />
                 <ExportMenu source={source} name={draft.name} assets={assets} imageBaseUrl={imageBaseUrl} onSetImageHost={setImageHost} />
               </>
             }
@@ -183,8 +190,34 @@ function TemplateEditor({
             />
           )
         }
-        code={<CodeEditor ref={editor} value={draft.mjml} onChange={(v) => set('mjml', v)} language="mjml" label="MJML" />}
-        below={<IssuesPanel issues={preview.issues} onSelect={(line) => editor.current?.goToLine(line)} />}
+        code={
+          <SourcePane
+            view={builder.view}
+            onViewChange={builder.setView}
+            canUndo={builder.canUndo}
+            canRedo={builder.canRedo}
+            onUndo={builder.undo}
+            onRedo={builder.redo}
+            code={<CodeEditor ref={editor} value={builder.mjml} onChange={(v) => builder.change(v, 'code')} language="mjml" label="MJML" />}
+            build={
+              <VisualBuilder
+                kind="template"
+                src={builder.mjml}
+                onEdit={builder.edit}
+                selected={builder.selected}
+                onSelect={builder.setSelected}
+                blocks={blocks}
+                assets={assets}
+                variables={variables}
+                onShowInCode={(offset) => builder.showInCode({ offset })}
+                onOpenBlock={(b) => void navigate({ to: '/a/$agency/w/$workspace/blocks/$block', params: { agency, workspace, block: String(b.id) } })}
+                agency={agency}
+                workspace={workspace}
+              />
+            }
+          />
+        }
+        below={<IssuesPanel issues={preview.issues} onSelect={(line) => builder.showInCode({ line })} />}
         preview={<EmailPreview html={preview.html} compiling={preview.compiling} />}
       />
       <UnsavedChangesDialog open={blocker.status === 'blocked'} onStay={() => blocker.reset?.()} onLeave={() => blocker.proceed?.()} />

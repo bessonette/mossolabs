@@ -288,6 +288,34 @@ export const templateFixture: Template = {
 `,
 }
 
+/** MJML the visual builder must leave alone: a comment, an ESP conditional, odd indentation, an unknown tag. */
+export const espTemplateMjmlFixture = `<mjml>
+  <mj-body>
+    <!-- Header: do not touch -->
+    <mj-include path="header" />
+    {{#if vip}}
+      <mj-section mj-class="surface">
+        <mj-column>
+            <mj-text mj-class="h2">Hello, VIP</mj-text>
+          <mj-button href="https://example.com/vip"   align="left">See your perks</mj-button>
+        </mj-column>
+      </mj-section>
+    {{/if}}
+    <mj-section>
+      <mj-column width="50%">
+        <mj-image src="asset:hero.jpg" alt="Beans" data-tracking="hero" />
+      </mj-column>
+      <mj-column width="50%">
+        <mj-carousel>
+          <mj-carousel-image src="https://example.com/a.png" />
+        </mj-carousel>
+      </mj-column>
+    </mj-section>
+    <mj-include path="footer" />
+  </mj-body>
+</mjml>
+`
+
 export const templatesFixture: TemplateSummary[] = [
   {
     id: 2,

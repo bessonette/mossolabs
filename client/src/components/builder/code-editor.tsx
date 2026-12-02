@@ -18,6 +18,10 @@ export interface CodeEditorHandle {
   insert: (text: string) => void
   /** Put the cursor at the start of `line` (1-based), scroll it into view and focus. */
   goToLine: (line: number) => void
+  /** Put the cursor at `offset` (0-based, in the text), scroll it into view and focus. */
+  goToOffset: (offset: number) => void
+  /** Where the cursor is, as an offset in the text (null before the editor is ready). */
+  cursorOffset: () => number | null
 }
 
 export interface CodeEditorProps {
@@ -76,6 +80,14 @@ export function CodeEditor({ value, onChange, language, label, readOnly, classNa
       view.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: 'center' }) })
       view.focus()
     },
+    goToOffset: (offset) => {
+      const view = cm.current?.view
+      if (!view) return
+      const at = Math.min(Math.max(0, offset), view.state.doc.length)
+      view.dispatch({ selection: { anchor: at }, effects: EditorView.scrollIntoView(at, { y: 'center' }) })
+      view.focus()
+    },
+    cursorOffset: () => cm.current?.view?.state.selection.main.head ?? null,
   }))
 
   const extensions = useMemo(

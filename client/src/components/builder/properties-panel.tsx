@@ -1,0 +1,224 @@
+import { useMemo, useState } from 'react'
+import { Code2, Copy, ExternalLink, Trash2 } from 'lucide-react'
+import { ElementIcon } from '@/components/builder/element-icon'
+import { BlockField, ChoiceField, ColorField, ContentField, ImageField, LengthField, TextField } from '@/components/builder/property-fields'
+import { Button } from '@/components/ui/button'
+import type { Asset, Block } from '@/lib/api-client/types'
+import {
+  BRAND_CLASSES,
+  colorVariables,
+  duplicateAt,
+  lengthVariables,
+  otherAttributes,
+  pathKey,
+  readAttr,
+  removeAt,
+  type Edit,
+  type Scope,
+} from '@/lib/builder'
+import {
+  describeNode,
+  getAttr,
+  includeSlug,
+  nodeAt,
+  setAttribute,
+  setContent,
+  specOf,
+  type ElementNode,
+  type Field,
+  type TreeNode,
+  type Variables,
+} from '@/lib/mjml'
+import { cn } from '@/lib/utils'
+
+export interface PropertiesPanelProps {
+  src: string
+  tree: TreeNode[]
+  scope: Scope | null
+  selected: number[] | null
+  /** A change; `key` names the field, so rapid typing in it is one undo step. */
+  onEdit: (edit: Edit, key?: string) => void
+  /** The brand's (and overlay's) variables: colour swatches, sizes. */
+  variables: Variables
+  blocks: readonly Pick<Block, 'id' | 'name' | 'slug' | 'description'>[]
+  assets: readonly Pick<Asset, 'id' | 'name' | 'url'>[]
+  /** Switch to the code view with the cursor at this offset of the source. */
+  onShowInCode: (offset: number) => void
+  /** Open a block's editor (an mj-include's "Open block"). */
+  onOpenBlock?: (block: Pick<Block, 'id' | 'slug'>) => void
+  className?: string
+}
+
+const ALIGN_LABELS = { left: 'Left', center: 'Centre', right: 'Right' }
+/** Fields that take a full row. */
+const WIDE = new Set<Field['type']>(['color', 'image', 'spacing', 'block'])
+
+/**
+ * The selected element's settings, from its spec in the catalogue: its content, a control per
+ * field, and every other attribute it has as plain text (the panel never hides what is in the
+ * source). Each change is one splice of the source; emptying a field removes the attribute.
+ */
+export function PropertiesPanel({ src, tree, scope, selected, onEdit, variables, blocks, assets, onShowInCode, onOpenBlock, className }: PropertiesPanelProps) {
+  const node = scope && selected ? nodeAt(tree, selected) : undefined
+  if (!node || !selected || !scope) {
+    return <p className={cn('p-4 text-sm text-muted-foreground', className)}>Select an element in the outline to edit it.</p>
+  }
+  const key = pathKey(selected)
+  const run = (edit: Edit | null) => edit && onEdit(edit)
+  const { label } = describeNode(src, node)
+
+  return (
+    <div className={cn('flex flex-col', className)}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-2">
+        <ElementIcon node={node} />
+        <h3 className="font-medium">{label}</h3>
+        {node.kind === 'element' && <span className="font-mono text-xs text-muted-foreground">{node.tag}</span>}
+        <div className="ml-auto flex items-center">
+          <Button variant="ghost" size="xs" onClick={() => run(duplicateAt(src, tree, scope, selected))}>
+            <Copy />
+            Duplicate
+          </Button>
+          <Button variant="ghost" size="xs" onClick={() => run(removeAt(src, tree, scope, selected))}>
+            <Trash2 />
+            Delete
+          </Button>
+          <Button variant="ghost" size="xs" onClick={() => onShowInCode(node.start)}>
+            <Code2 />
+            Show in code
+          </Button>
+        </div>
+      </div>
+      {node.kind === 'raw' ? (
+        <div className="grid gap-3 p-3">
+          <p className="text-sm text-muted-foreground">
+            {node.what === 'comment' ? 'A comment.' : 'Text the builder does not edit, such as an ESP tag.'} Move or delete it here; change it in code.
+          </p>
+          <pre tabIndex={0} aria-label="Source text" className="max-h-60 overflow-auto border bg-muted p-2 font-mono text-xs whitespace-pre-wrap">{src.slice(node.start, node.end)}</pre>
+          <div>
+            <Button variant="outline" size="sm" onClick={() => onShowInCode(node.start)}>
+              <Code2 />
+              Edit in code
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <ElementFields
+          key={key}
+          src={src}
+          node={node}
+          selected={selected}
+          onEdit={onEdit}
+          variables={variables}
+          blocks={blocks}
+          assets={assets}
+          onOpenBlock={onOpenBlock}
+        />
+      )}
+    </div>
+  )
+}
+
+type FieldsProps = Pick<PropertiesPanelProps, 'src' | 'onEdit' | 'variables' | 'blocks' | 'assets' | 'onOpenBlock'> & {
+  node: ElementNode
+  selected: number[]
+}
+
+function ElementFields({ src, node, selected, onEdit, variables, blocks, assets, onOpenBlock }: FieldsProps) {
+  const spec = specOf(node.tag)
+  const key = pathKey(selected)
+  // Attributes without a control stay listed once seen, even when emptied (so the field being typed in stays).
+  const [seen, setSeen] = useState<string[]>([])
+  const others = useMemo(() => [...new Set([...otherAttributes(node, spec), ...seen])], [node, spec, seen])
+  const colors = useMemo(() => colorVariables(variables), [variables])
+
+  const value = (name: string) => readAttr(getAttr(node, name))
+  const setAttr = (name: string, v: string) =>
+    onEdit({ src: setAttribute(src, node, name, v === '' ? null : v), select: selected }, `attr:${key}:${name}`)
+
+  const control = (field: Field) => {
+    const props = { label: field.label, value: value(field.name), onChange: (v: string) => setAttr(field.name, v), placeholder: field.placeholder }
+    switch (field.type) {
+      case 'color':
+        return <ColorField {...props} colors={colors} />
+      case 'size':
+      case 'spacing':
+        return <LengthField {...props} options={lengthVariables(variables, field)} />
+      case 'class':
+        return <ChoiceField {...props} options={BRAND_CLASSES} />
+      case 'image':
+        return <ImageField {...props} assets={assets} />
+      case 'block':
+        return <BlockField {...props} blocks={blocks} />
+      case 'align':
+        return <ChoiceField {...props} options={['left', 'center', 'right']} labels={ALIGN_LABELS} />
+      case 'select':
+        return <ChoiceField {...props} options={field.options ?? []} />
+      case 'url':
+        return <TextField {...props} type="url" mono />
+      default:
+        return <TextField {...props} />
+    }
+  }
+
+  const included = node.tag === 'mj-include' ? blocks.find((b) => b.slug === includeSlug(getAttr(node, 'path') ?? '')) : undefined
+
+  return (
+    <div className="grid gap-4 p-3">
+      {node.tag === 'mj-include' && (
+        <div className="flex items-start gap-3 border p-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium">{included?.name ?? 'No such block'}</p>
+            <p className="text-xs text-muted-foreground">
+              {included ? (included.description ?? 'A block of this workspace. Edit it in its own editor.') : `"${getAttr(node, 'path') ?? ''}" is not a block of this workspace.`}
+            </p>
+          </div>
+          {included && onOpenBlock && (
+            <Button variant="outline" size="sm" onClick={() => onOpenBlock(included)}>
+              <ExternalLink />
+              Open block
+            </Button>
+          )}
+        </div>
+      )}
+      {spec?.content && (
+        <ContentField
+          label={spec.content.label}
+          multiline={spec.content.multiline}
+          value={node.content ? src.slice(node.content.start, node.content.end) : ''}
+          onChange={(v) => onEdit({ src: setContent(src, node, v), select: selected }, `content:${key}`)}
+        />
+      )}
+      {spec && spec.fields.length > 0 && (
+        <div className="grid grid-cols-2 gap-x-3 gap-y-3">
+          {spec.fields.map((f) => (
+            <div key={f.name} className={cn('min-w-0', WIDE.has(f.type) && 'col-span-2')}>
+              {control(f)}
+            </div>
+          ))}
+        </div>
+      )}
+      {others.length > 0 && (
+        <section aria-labelledby={`others-${key}`} className="grid gap-3">
+          <h4 id={`others-${key}`} className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
+            {spec ? 'Other attributes' : 'Attributes'}
+          </h4>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-3">
+            {others.map((name) => (
+              <TextField
+                key={name}
+                label={name}
+                mono
+                value={value(name)}
+                onChange={(v) => {
+                  if (!seen.includes(name)) setSeen((s) => [...s, name])
+                  setAttr(name, v)
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+      {!spec && others.length === 0 && <p className="text-sm text-muted-foreground">The builder does not know this element. Edit it in code.</p>}
+    </div>
+  )
+}

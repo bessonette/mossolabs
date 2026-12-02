@@ -12,18 +12,21 @@ import { ExportMenu } from '@/components/builder/export-menu'
 import { InsertBlockMenu } from '@/components/builder/insert-block-menu'
 import { InsertImageMenu } from '@/components/builder/insert-image-menu'
 import { IssuesPanel } from '@/components/builder/issues-panel'
+import { SourcePane } from '@/components/builder/source-pane'
 import { UnsavedChangesDialog } from '@/components/builder/unsaved-changes-dialog'
+import { VisualBuilder } from '@/components/builder/visual-builder'
 import { NativeSelect } from '@/components/ui/native-select'
 import { useAssets, type Asset } from '@/hooks/useAssets'
 import { useBlock, useBlocks, useUpdateBlock, type Block, type UpdateBlockBody } from '@/hooks/useBlocks'
 import { useSaveShortcut, useUnsavedChangesGuard } from '@/hooks/useEditorGuards'
 import { usePreview } from '@/hooks/usePreview'
 import { useStyles, type Style } from '@/hooks/useStyles'
+import { useVisualBuilder } from '@/hooks/useVisualBuilder'
 import { useWorkspace, type Workspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
-import { previewAssetUrls } from '@/lib/builder'
+import { previewAssetUrls, withSelection } from '@/lib/builder'
 import { errorMessage } from '@/lib/errors'
-import { includedSlugs } from '@/lib/mjml'
+import { includedSlugs, resolveSettings, toVariables } from '@/lib/mjml'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace_/blocks/$block')({
   staticData: { fullHeight: true },
@@ -62,13 +65,14 @@ function BlockEditorPage() {
   )
 }
 
-type Draft = { name: string; description: string; mjml: string }
+/** The block's fields as edited; its MJML lives in useVisualBuilder (with its undo history). */
+type Draft = { name: string; description: string }
 
-function changesOf(draft: Draft, saved: Block): UpdateBlockBody {
+function changesOf(draft: Draft, mjml: string, saved: Block): UpdateBlockBody {
   const out: UpdateBlockBody = {}
   if (draft.name !== saved.name) out.name = draft.name.trim()
   if ((draft.description || null) !== saved.description) out.description = draft.description || null
-  if (draft.mjml !== saved.mjml) out.mjml = draft.mjml
+  if (mjml !== saved.mjml) out.mjml = mjml
   return out
 }
 
@@ -91,14 +95,15 @@ function BlockEditor({
   imageBaseUrl: Workspace['image_base_url']
   back: React.ReactNode
 }) {
-  const [draft, setDraft] = useState<Draft>(() => ({ name: block.name, description: block.description ?? '', mjml: block.mjml }))
+  const [draft, setDraft] = useState<Draft>(() => ({ name: block.name, description: block.description ?? '' }))
   // Preview only: which overlay to look at the block with. Not saved; a block has no style of its own.
   const [overlayId, setOverlayId] = useState('')
   const editor = useRef<CodeEditorHandle>(null)
+  const builder = useVisualBuilder({ initial: block.mjml, kind: 'block', editor, blocks })
   const update = useUpdateBlock(agency, workspace, block.id)
   const navigate = useNavigate()
 
-  const changes = changesOf(draft, block)
+  const changes = changesOf(draft, builder.mjml, block)
   const dirty = Object.keys(changes).length > 0
   const save = () => {
     if (!dirty || update.isPending) return
@@ -111,17 +116,20 @@ function BlockEditor({
   const overlays = useMemo(() => styles.filter((s) => !s.is_base), [styles])
   const overlay = useMemo(() => overlays.find((s) => String(s.id) === overlayId) ?? null, [overlays, overlayId])
   // The other blocks as saved, this one as it is being edited (so a block it includes that includes it back is caught).
-  const withDraft = useMemo(() => blocks.map((b) => (b.id === block.id ? { ...b, mjml: draft.mjml } : b)), [blocks, block.id, draft.mjml])
+  const withDraft = useMemo(() => blocks.map((b) => (b.id === block.id ? { ...b, mjml: builder.mjml } : b)), [blocks, block.id, builder.mjml])
   const usedBy = useMemo(() => blocks.filter((b) => b.id !== block.id && includedSlugs(b.mjml).includes(block.slug)), [blocks, block])
   // In the editor, images are the clean signed links; the export picks its own URLs.
   const images = useMemo(() => previewAssetUrls(assets), [assets])
   const source = useMemo(
-    () => ({ mjml: draft.mjml, blocks: withDraft, brand, overlay, assets: images }),
-    [draft.mjml, withDraft, brand, overlay, images],
+    () => ({ mjml: builder.mjml, blocks: withDraft, brand, overlay, assets: images }),
+    [builder.mjml, withDraft, brand, overlay, images],
   )
+  const variables = useMemo(() => toVariables(resolveSettings(brand?.settings, overlay?.settings)), [brand, overlay])
+  const otherBlocks = useMemo(() => blocks.filter((b) => b.id !== block.id), [blocks, block.id])
   const setImageHost = () =>
     void navigate({ to: '/a/$agency/w/$workspace/images', params: { agency, workspace }, hash: 'image-host' })
-  const preview = usePreview(source)
+  // The preview outlines the Build selection; the export uses `source` as it is.
+  const preview = usePreview(useMemo(() => withSelection(source, builder.highlighted), [source, builder.highlighted]))
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
   const fieldError = (f: string) => (isApiError(update.error) ? update.error.fieldError(f) : undefined)
 
@@ -140,8 +148,8 @@ function BlockEditor({
             onSave={save}
             actions={
               <>
-                <InsertBlockMenu blocks={blocks.filter((b) => b.id !== block.id)} onInsert={(tag) => editor.current?.insert(tag)} />
-                <InsertImageMenu assets={assets} agency={agency} workspace={workspace} onInsert={(tag) => editor.current?.insert(tag)} />
+                <InsertBlockMenu blocks={otherBlocks} onInsert={builder.insertSnippet} />
+                <InsertImageMenu assets={assets} agency={agency} workspace={workspace} onInsert={builder.insertSnippet} />
                 <ExportMenu source={source} name={draft.name} assets={assets} imageBaseUrl={imageBaseUrl} onSetImageHost={setImageHost} />
               </>
             }
@@ -156,8 +164,34 @@ function BlockEditor({
             usedBy={usedBy}
           />
         }
-        code={<CodeEditor ref={editor} value={draft.mjml} onChange={(v) => set('mjml', v)} language="mjml" label="MJML" />}
-        below={<IssuesPanel issues={preview.issues} onSelect={(line) => editor.current?.goToLine(line)} />}
+        code={
+          <SourcePane
+            view={builder.view}
+            onViewChange={builder.setView}
+            canUndo={builder.canUndo}
+            canRedo={builder.canRedo}
+            onUndo={builder.undo}
+            onRedo={builder.redo}
+            code={<CodeEditor ref={editor} value={builder.mjml} onChange={(v) => builder.change(v, 'code')} language="mjml" label="MJML" />}
+            build={
+              <VisualBuilder
+                kind="block"
+                src={builder.mjml}
+                onEdit={builder.edit}
+                selected={builder.selected}
+                onSelect={builder.setSelected}
+                blocks={otherBlocks}
+                assets={assets}
+                variables={variables}
+                onShowInCode={(offset) => builder.showInCode({ offset })}
+                onOpenBlock={(b) => void navigate({ to: '/a/$agency/w/$workspace/blocks/$block', params: { agency, workspace, block: String(b.id) } })}
+                agency={agency}
+                workspace={workspace}
+              />
+            }
+          />
+        }
+        below={<IssuesPanel issues={preview.issues} onSelect={(line) => builder.showInCode({ line })} />}
         preview={
           <EmailPreview
             html={preview.html}

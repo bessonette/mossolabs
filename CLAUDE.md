@@ -257,6 +257,15 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   lines are the editor's lines; exports use `false`. `compile()` lazy-loads `mjml-browser`.
   **Compiled HTML is untrusted:** show it only in `<iframe sandbox="">` (no `allow-scripts`, no
   `allow-same-origin`), never with `dangerouslySetInnerHTML`.
+- **Visual builder** (the Build view beside Code in the template and block editors): the MJML source text is the
+  one document, and Build is another way to edit that text. Every visual action is a targeted splice made by
+  `lib/mjml/tree.ts` (`setAttribute`, `setContent`, `insertNode`, `moveNode`, …). **Never regenerate MJML from the
+  tree**: a developer's formatting, comments and ESP conditionals must survive byte for byte
+  (`e2e/visual-builder.spec.ts` checks it). What the parser does not know is an opaque row that can be moved and
+  deleted. `lib/mjml/catalog.ts` is the list of elements offered, where each may go and which attributes get a
+  control (its test compiles every snippet and field against MJML); placement, moves, history and the preview
+  highlight are pure functions in `lib/builder/`. The selection shows in the preview through a preview-only
+  `css-class` plus one outline rule, because the iframe stays `sandbox=""`.
 - **Guards:** `beforeLoad: requireAuth | requireGuest | requireStaff` (`lib/route-guards.ts`). After login, follow
   `?next=` with `consumeNextParam()`. The router context carries `queryClient` for `ensureQueryData` in loaders.
 - **Shared pieces — reuse, don't re-style:**
@@ -379,7 +388,7 @@ makes a good email quicker to build. MJML stays the source of truth.
   workspace. Billing actions (comping an account) will live there.
 - **Styling model:** one brand style per workspace (settings that generate the defaults, plus CSS) and optional
   overlays for a series (a holiday design). An overlay holds only what it changes.
-- **Planned, not built:** block parameters; merge-tag preview data; template version history; test
+- **Planned, not built:** block parameters; merge-tag preview data; editing text in the preview itself; template version history; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
   (Passport), so an agent connects without a pasted token; MCP tools for styles;
   Stripe billing on the agency (Cashier); staff comping. `legacy-platform/` (gitignored) is the previous prototype: take
