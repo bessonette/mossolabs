@@ -27,8 +27,9 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property int $agency_id
  * @property string $name
  * @property string $slug
+ * @property string|null $image_base_url
  */
-#[Fillable(['name'])]
+#[Fillable(['name', 'image_base_url'])]
 class Workspace extends Model
 {
     /** @use HasFactory<WorkspaceFactory> */
@@ -36,6 +37,9 @@ class Workspace extends Model
 
     protected static function booted(): void
     {
+        // The rows go with the workspace (foreign key); their files have to be removed here.
+        static::deleted(fn (Workspace $workspace) => Asset::disk()->deleteDirectory(Asset::workspaceDirectory($workspace->id)));
+
         static::creating(function (Workspace $workspace) {
             $workspace->slug ??= self::uniqueSlug($workspace->agency_id, $workspace->name);
         });
@@ -79,6 +83,12 @@ class Workspace extends Model
     public function blocks(): HasMany
     {
         return $this->hasMany(Block::class);
+    }
+
+    /** Images hosted while emails are built. @return HasMany<Asset, $this> */
+    public function assets(): HasMany
+    {
+        return $this->hasMany(Asset::class);
     }
 
     /** The brand style and the overlays. @return HasMany<Style, $this> */

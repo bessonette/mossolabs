@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assemble, includedSlugs, wrapFragment } from './assemble'
+import { assemble, includedSlugs, referencedAssets, wrapFragment } from './assemble'
 import { splitCss } from './css'
 import { mergeSettings, resolveSettings, resolveVars, toVariables } from './settings'
 
@@ -103,6 +103,34 @@ describe('styles', () => {
     expect(resolveVars('var(--a)', { a: 'var(--b)', b: 'x' })).toBe('x')
     expect(resolveVars('var(--a)', { a: 'var(--a)' })).toBe('var(--a)')
     expect(resolveVars('var(--f, rgb(0, 0, 0))', {})).toBe('rgb(0, 0, 0)')
+  })
+})
+
+describe('assets', () => {
+  const assets = [{ name: 'hero.png', url: 'https://img.example/a?x=1&y=2' }]
+
+  it('resolves asset: in attributes, block content and CSS, and nowhere else', () => {
+    const { mjml, warnings } = assemble({
+      mjml: doc('<mj-image src="asset:hero.png" />\n<mj-include path="b" /><mj-text>Write asset:hero.png in a src.</mj-text>'),
+      blocks: [block('b', "<mj-section background-url='asset:hero.png' />")],
+      brand: { settings: {}, css: '.x { background: url(asset:hero.png); }' },
+      assets,
+    })
+    expect(warnings).toEqual([])
+    expect(mjml).toContain('<mj-image src="https://img.example/a?x=1&amp;y=2" />')
+    expect(mjml).toContain("background-url='https://img.example/a?x=1&amp;y=2'")
+    expect(mjml).toContain('url(https://img.example/a?x=1&amp;y=2)')
+    expect(mjml).toContain('Write asset:hero.png in a src.')
+  })
+
+  it('reports an image the workspace does not have, with its line', () => {
+    const { mjml, warnings } = assemble({ mjml: doc('\n<mj-image src="asset:nope.jpg" />'), assets })
+    expect(warnings).toEqual([{ line: 2, message: 'Image "nope.jpg" is not in this workspace\'s images.' }])
+    expect(mjml).toContain('src="asset:nope.jpg"')
+  })
+
+  it('lists the images a source refers to', () => {
+    expect(referencedAssets('<a src="asset:a.png" b=\'asset:b.jpg\' /> asset:c.png url( asset:a.png)')).toEqual(['a.png', 'b.jpg'])
   })
 })
 

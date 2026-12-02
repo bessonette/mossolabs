@@ -9,7 +9,10 @@ import { resolveSettings, resolveVars, toVariables, type ResolvedSettings } from
  *   3. the brand style, then the overlay, go in at the START of <mj-head> (so the email's
  *      own head still wins): fonts, default attributes, classes, CSS;
  *   4. the subject and preheader become <mj-title> / <mj-preview> unless the email has them;
- *   5. every `var(--name)` is replaced by its value.
+ *   5. every `var(--name)` is replaced by its value;
+ *   6. `asset:hero.png` (in an attribute or a CSS url()) becomes the URL the caller gives for
+ *      that image: a signed clean link in the editor, the public banded one in a server
+ *      render, the client's own host in an export.
  *
  * With `keepLines` everything inserted stays on the line it was inserted at, so the line
  * numbers of MJML's validation errors are the lines of the source in the editor.
@@ -24,12 +27,22 @@ export type AssembleInput = {
   overlay?: Pick<Style, 'settings' | 'css'> | null
   subject?: string | null
   preheader?: string | null
+  /** The workspace's images and the URL each `asset:{name}` resolves to in this render. */
+  assets?: { name: string; url: string }[]
   keepLines?: boolean
 }
 
 export type AssembleResult = { mjml: string; warnings: AssembleWarning[]; settings: ResolvedSettings }
 
 export const MAX_INCLUDE_DEPTH = 10
+
+/** `asset:name` right after a quote or `url(`: an attribute value or a CSS url, not body copy. */
+const ASSET_REF = /(["'(]\s*)asset:([A-Za-z0-9][A-Za-z0-9._-]*)/g
+
+/** The image names a piece of MJML (or CSS) refers to. */
+export function referencedAssets(text: string): string[] {
+  return [...new Set([...text.matchAll(ASSET_REF)].map((m) => m[2]))]
+}
 
 const COMMENT_OR_INCLUDE = /<!--[\s\S]*?-->|<mj-include\b([^>]*?)\/?>(?:\s*<\/mj-include>)?/g
 const SECTION_LEVEL = /^\s*(?:<!--[\s\S]*?-->\s*)*<(?:mj-section|mj-wrapper|mj-hero|mj-include)\b/
@@ -156,6 +169,24 @@ export function assemble(input: AssembleInput): AssembleResult {
     const index = input.mjml.indexOf(`--${name}`)
     warnings.push({
       message: `var(--${name}) is not defined by the brand style or the overlay.`,
+      line: index === -1 ? undefined : lineAt(input.mjml, index),
+    })
+  }
+
+  const urls = new Map((input.assets ?? []).map((a) => [a.name, a.url]))
+  const missing = new Set<string>()
+  doc = doc.replace(ASSET_REF, (whole, before: string, name: string) => {
+    const url = urls.get(name)
+    if (url === undefined) {
+      missing.add(name)
+      return whole
+    }
+    return before + escapeAttr(url)
+  })
+  for (const name of missing) {
+    const index = input.mjml.indexOf(`asset:${name}`)
+    warnings.push({
+      message: `Image "${name}" is not in this workspace's images.`,
       line: index === -1 ? undefined : lineAt(input.mjml, index),
     })
   }

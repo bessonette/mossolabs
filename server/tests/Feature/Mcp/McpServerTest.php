@@ -10,6 +10,7 @@ use App\Mcp\Tools\GetBlock;
 use App\Mcp\Tools\GetBrand;
 use App\Mcp\Tools\GetTemplate;
 use App\Mcp\Tools\ListBlocks;
+use App\Mcp\Tools\ListImages;
 use App\Mcp\Tools\ListTemplates;
 use App\Mcp\Tools\ListWorkspaces;
 use App\Mcp\Tools\RenderMjml;
@@ -22,6 +23,8 @@ use App\Models\Template;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesUsers;
 use Tests\TestCase;
 
@@ -70,7 +73,7 @@ class McpServerTest extends TestCase
 
         $tools = $this->rpc($api, 'tools/list')->assertOk()->json('result.tools.*.name');
         $this->assertEqualsCanonicalizing(
-            ['list-workspaces', 'get-brand', 'list-blocks', 'get-block', 'save-block', 'list-templates', 'get-template', 'save-template', 'render-mjml'],
+            ['list-workspaces', 'get-brand', 'list-images', 'list-blocks', 'get-block', 'save-block', 'list-templates', 'get-template', 'save-template', 'render-mjml'],
             $tools,
         );
 
@@ -194,6 +197,40 @@ class McpServerTest extends TestCase
         $this->assertSame(['Secret', 'Foreign'], [$secret->fresh()->name, $foreign->fresh()->name]);
         $this->assertSame(2, Template::count());
         $this->assertSame(0, Block::count());
+    }
+
+    public function test_an_agent_uploads_an_image_and_the_render_uses_the_banded_copy(): void
+    {
+        Storage::fake('local');
+        $user = $this->memberOfWorkspace();
+        $api = $user->createToken('agent', McpContext::abilitiesFor($this->agency))->plainTextToken;
+        $im = imagecreatetruecolor(300, 100);
+        ob_start();
+        imagepng($im);
+        $file = fn () => UploadedFile::fake()->createWithContent('Hero.png', ob_get_contents());
+
+        $this->postJson('/mcp/workspaces/aurora-coffee/images', ['file' => $file()])->assertUnauthorized();
+        $this->withToken($user->issueSessionToken())->postJson('/mcp/workspaces/aurora-coffee/images', ['file' => $file()])->assertForbidden();
+        $this->forgetAuth();
+        $this->withToken($api)->postJson('/mcp/workspaces/nope/images', ['file' => $file()])->assertJsonValidationErrors('workspace');
+        $this->workspaceIn($this->agency, ['name' => 'Lumen Bank']);
+        $this->withToken($api)->postJson('/mcp/workspaces/lumen-bank/images', ['file' => $file()])->assertJsonValidationErrors('workspace');
+
+        $uploaded = $this->withToken($api)->postJson('/mcp/workspaces/aurora-coffee/images', ['file' => $file()])
+            ->assertCreated()->assertJsonPath('reference', 'asset:hero.png');
+        ob_end_clean();
+        $publicUrl = $uploaded->json('public_url');
+
+        $agent = $this->agent($user);
+        $agent->tool(ListImages::class, ['workspace' => 'aurora-coffee'])->assertOk()
+            ->assertStructuredContentPath('images.0.reference', 'asset:hero.png')
+            ->assertSee('/mcp/workspaces/aurora-coffee/images');
+
+        $mjml = '<mjml><mj-body><mj-section><mj-column><mj-image src="asset:hero.png" /><mj-image src="asset:nope.png" /></mj-column></mj-section></mj-body></mjml>';
+        $agent->tool(RenderMjml::class, ['workspace' => 'aurora-coffee', 'mjml' => $mjml, 'include_html' => true])->assertOk()
+            ->assertStructuredContentPath('warnings.0.message', 'Image "nope.png" is not in this workspace\'s images.')
+            ->assertSee($publicUrl)
+            ->assertDontSee('/clean');
     }
 
     private function memberOfWorkspace(): User

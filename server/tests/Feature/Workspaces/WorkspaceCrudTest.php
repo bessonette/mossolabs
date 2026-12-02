@@ -18,7 +18,7 @@ class WorkspaceCrudTest extends TestCase
 
     private const URL = '/api/agencies/northwind-studio/workspaces';
 
-    private const KEYS = ['id', 'name', 'slug', 'member_ids', 'created_at', 'updated_at'];
+    private const KEYS = ['id', 'name', 'slug', 'member_ids', 'image_base_url', 'created_at', 'updated_at'];
 
     private Agency $agency;
 

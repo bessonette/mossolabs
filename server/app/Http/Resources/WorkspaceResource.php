@@ -21,6 +21,7 @@ class WorkspaceResource extends JsonResource
      *   name: string,
      *   slug: string,
      *   member_ids: list<int>,
+     *   image_base_url: ?string,
      *   created_at: string,
      *   updated_at: string,
      * }
@@ -32,6 +33,7 @@ class WorkspaceResource extends JsonResource
             'name' => $this->name,
             'slug' => $this->slug,
             'member_ids' => $this->users->modelKeys(),
+            'image_base_url' => $this->image_base_url,
             'created_at' => $this->created_at?->toJSON(),
             'updated_at' => $this->updated_at?->toJSON(),
         ];

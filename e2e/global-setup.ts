@@ -50,7 +50,7 @@ export default function globalSetup() {
     execSync('php artisan migrate:fresh --seed --force --no-interaction', {
       cwd: resolve(__dirname, '../server'),
       stdio: 'inherit',
-      env: { ...process.env, DB_DATABASE: E2E_DB },
+      env: { ...process.env, DB_DATABASE: E2E_DB, ASSETS_PREFIX: 'e2e-assets' },
     })
   } catch (err) {
     rmSync(E2E_LOCK, { recursive: true, force: true })

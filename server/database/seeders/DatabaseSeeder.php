@@ -4,9 +4,12 @@ namespace Database\Seeders;
 
 use App\Enums\AgencyRole;
 use App\Models\Agency;
+use App\Models\Asset;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\AssetStore;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\UploadedFile;
 
 /**
  * Local + e2e data. Every seeded user's password is `passwordpassword`
@@ -14,13 +17,16 @@ use Illuminate\Database\Seeder;
  *
  * One agency, Northwind Studio, with an owner, an admin and a member, and three client
  * workspaces; the member is assigned to the first only, and that one (Aurora Coffee) has a
- * brand style, a Holiday overlay, three blocks and two templates. The staff user belongs to
+ * brand style, a Holiday overlay, three blocks, an image (hero.jpg) and two templates. The staff user belongs to
  * no agency.
  */
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        // A fresh database: image files left from the last one belong to nobody.
+        Asset::disk()->deleteDirectory(config('builder.assets_prefix'));
+
         User::factory()->staff()->create([
             'name' => 'Staff User',
             'email' => 'staff@mossolabs.example',
@@ -66,6 +72,16 @@ class DatabaseSeeder extends Seeder
             'css' => ".eyebrow { letter-spacing: 3px; }\n",
         ]);
 
+        // A generated picture (no binary in the repo), uploaded the way a person would.
+        $picture = imagecreatetruecolor(1200, 600);
+        for ($y = 0; $y < 600; $y++) {
+            imageline($picture, 0, $y, 1200, $y, imagecolorallocate($picture, 200 - intdiv(80 * $y, 600), 135 - intdiv(60 * $y, 600), 58));
+        }
+        imagefilledellipse($picture, 840, 270, 300, 300, imagecolorallocate($picture, 243, 238, 231));
+        ob_start();
+        imagejpeg($picture, null, 85);
+        app(AssetStore::class)->store($workspace, UploadedFile::fake()->createWithContent('hero.jpg', ob_get_clean()));
+
         $workspace->blocks()->create([
             'name' => 'Wordmark',
             'slug' => 'wordmark',
@@ -89,6 +105,7 @@ class DatabaseSeeder extends Seeder
                 <mj-include path="header" />
                 <mj-section mj-class="surface" padding="16px 0 32px">
                   <mj-column>
+                    <mj-image src="asset:hero.jpg" alt="" padding="0 0 16px" />
                     <mj-text css-class="eyebrow" font-size="12px">$eyebrow</mj-text>
                     <mj-text mj-class="h1">$headline</mj-text>
                     <mj-text>$body</mj-text>

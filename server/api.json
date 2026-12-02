@@ -573,6 +573,338 @@
                 }
             }
         },
+        "/assets/{asset}/clean": {
+            "get": {
+                "operationId": "assets.clean",
+                "description": "Reached only through the signed `url` of an image (the `signed` middleware); no token.",
+                "summary": "The clean image",
+                "tags": [
+                    "Asset"
+                ],
+                "parameters": [
+                    {
+                        "name": "asset",
+                        "in": "path",
+                        "required": true,
+                        "description": "The asset ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/i/{publicId}/{name}": {
+            "get": {
+                "operationId": "assets.public",
+                "description": "What `public_url` points at. No token: the id in the path is the credential.",
+                "summary": "The public, banded image",
+                "tags": [
+                    "Asset"
+                ],
+                "parameters": [
+                    {
+                        "name": "publicId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/assets": {
+            "get": {
+                "operationId": "asset.index",
+                "description": "By name. Each `url` is a signed link to the clean image that lasts an hour.",
+                "summary": "List images",
+                "tags": [
+                    "Asset"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `AssetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AssetResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "asset.store",
+                "description": "Multipart, field `file`: JPEG, PNG, GIF or WebP, up to 2 MB and 4000 \u00d7 4000 px. `name`\ndefaults to the file's name; it is slugged and given the extension of the real type.\nA name already in use is a 422 unless `replace` is true. The workspace's images are\ncapped in total (422 on `file` when full).",
+                "summary": "Upload an image",
+                "tags": [
+                    "Asset"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreAssetRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`AssetResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AssetResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/assets/zip": {
+            "get": {
+                "operationId": "asset.zip",
+                "description": "A zip of the clean originals under their names, to upload wherever the client hosts\nimages (the workspace's `image_base_url`). 404 when there are none.",
+                "summary": "Download every image",
+                "tags": [
+                    "Asset"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/zip": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string"
+                                },
+                                "example": "attachment; filename=-images.zip"
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/assets/{asset}": {
+            "delete": {
+                "operationId": "asset.destroy",
+                "description": "204. Emails that refer to it show a broken image and a warning until it is back.",
+                "summary": "Delete an image",
+                "tags": [
+                    "Asset"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "asset",
+                        "in": "path",
+                        "required": true,
+                        "description": "The asset ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/login": {
             "post": {
                 "operationId": "auth.login",
@@ -2369,8 +2701,8 @@
             },
             "patch": {
                 "operationId": "workspace.update",
-                "description": "Owners and admins. The `slug` stays the same.",
-                "summary": "Rename a workspace",
+                "description": "Owners and admins. Send only what changes: `name` (the `slug` stays the same) or\n`image_base_url`, the https address the client hosts its images under (exports point\n`asset:` references there; null to unset).",
+                "summary": "Update a workspace",
                 "tags": [
                     "Workspace"
                 ],
@@ -2395,7 +2727,6 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
@@ -2743,6 +3074,58 @@
                     "created_at"
                 ],
                 "title": "ApiTokenResource"
+            },
+            "AssetResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "mime": {
+                        "type": "string"
+                    },
+                    "size": {
+                        "type": "integer"
+                    },
+                    "width": {
+                        "type": "integer"
+                    },
+                    "height": {
+                        "type": "integer"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "url_expires_at": {
+                        "type": "string"
+                    },
+                    "public_url": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "mime",
+                    "size",
+                    "width",
+                    "height",
+                    "url",
+                    "url_expires_at",
+                    "public_url",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "AssetResource"
             },
             "AuthTokenResource": {
                 "type": "object",
@@ -3297,6 +3680,37 @@
                     "agency"
                 ],
                 "title": "StoreApiTokenRequest"
+            },
+            "StoreAssetRequest": {
+                "type": "object",
+                "description": "POST \u2026/workspaces/{workspace}/assets (multipart).",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "JPEG, PNG, GIF or WebP, by content (not by extension). No SVG."
+                    },
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What MJML will call it (`asset:{name}`). Defaults to the file's own name. The\nextension always follows the real type.",
+                        "maxLength": 100
+                    },
+                    "replace": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Overwrite the image that already has this name (its public URL changes)."
+                    }
+                },
+                "required": [
+                    "file"
+                ],
+                "title": "StoreAssetRequest"
             },
             "StoreBlockRequest": {
                 "type": "object",
@@ -4297,11 +4711,18 @@
                     "name": {
                         "type": "string",
                         "maxLength": 120
+                    },
+                    "image_base_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uri",
+                        "description": "Where the client really hosts its images: exports turn `asset:hero.png` into\n`{image_base_url}/hero.png`. Null to unset.",
+                        "pattern": "^[^<>\"'\\s]*$",
+                        "maxLength": 500
                     }
                 },
-                "required": [
-                    "name"
-                ],
                 "title": "UpdateWorkspaceRequest"
             },
             "UserResource": {
@@ -4350,6 +4771,12 @@
                             "type": "integer"
                         }
                     },
+                    "image_base_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "created_at": {
                         "type": "string"
                     },
@@ -4362,6 +4789,7 @@
                     "name",
                     "slug",
                     "member_ids",
+                    "image_base_url",
                     "created_at",
                     "updated_at"
                 ],

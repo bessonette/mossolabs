@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Asset;
 use App\Models\Style;
 use App\Models\Workspace;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
@@ -26,6 +27,9 @@ class EmailRenderer
             'blocks' => $workspace->blocks()->get(['slug', 'mjml'])->map->only(['slug', 'mjml'])->all(),
             'subject' => $subject,
             'preheader' => $preheader,
+            // A server render never gets the clean images: its output leaves the app (a test
+            // send, an agent), so it points at the public, banded copies.
+            'assets' => $workspace->assets()->get()->map(fn (Asset $a) => ['name' => $a->name, 'url' => $a->publicUrl()])->all(),
             ...$this->styles($workspace, $overlay),
         ]);
 

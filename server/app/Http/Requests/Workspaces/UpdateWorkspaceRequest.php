@@ -18,7 +18,10 @@ class UpdateWorkspaceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:120'],
+            'name' => ['sometimes', 'required', 'string', 'max:120'],
+            // Where the client really hosts its images: exports turn `asset:hero.png` into
+            // `{image_base_url}/hero.png`. Null to unset.
+            'image_base_url' => ['sometimes', 'nullable', 'string', 'max:500', 'url:https', 'regex:/^[^<>"\'\s]*$/'],
         ];
     }
 }

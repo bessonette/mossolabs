@@ -207,6 +207,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/assets/{asset}/clean": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The clean image
+         * @description Reached only through the signed `url` of an image (the `signed` middleware); no token.
+         */
+        get: operations["assets.clean"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/i/{publicId}/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The public, banded image
+         * @description What `public_url` points at. No token: the id in the path is the credential.
+         */
+        get: operations["assets.public"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List images
+         * @description By name. Each `url` is a signed link to the clean image that lasts an hour.
+         */
+        get: operations["asset.index"];
+        put?: never;
+        /**
+         * Upload an image
+         * @description Multipart, field `file`: JPEG, PNG, GIF or WebP, up to 2 MB and 4000 × 4000 px. `name`
+         *     defaults to the file's name; it is slugged and given the extension of the real type.
+         *     A name already in use is a 422 unless `replace` is true. The workspace's images are
+         *     capped in total (422 on `file` when full).
+         */
+        post: operations["asset.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/assets/zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download every image
+         * @description A zip of the clean originals under their names, to upload wherever the client hosts
+         *     images (the workspace's `image_base_url`). 404 when there are none.
+         */
+        get: operations["asset.zip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/assets/{asset}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an image
+         * @description 204. Emails that refer to it show a broken image and a warning until it is back.
+         */
+        delete: operations["asset.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/login": {
         parameters: {
             query?: never;
@@ -737,8 +845,10 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Rename a workspace
-         * @description Owners and admins. The `slug` stays the same.
+         * Update a workspace
+         * @description Owners and admins. Send only what changes: `name` (the `slug` stays the same) or
+         *     `image_base_url`, the https address the client hosts its images under (exports point
+         *     `asset:` references there; null to unset).
          */
         patch: operations["workspace.update"];
         trace?: never;
@@ -831,6 +941,20 @@ export interface components {
             last_used_at: string | null;
             expires_at: string | null;
             created_at: string;
+        };
+        /** AssetResource */
+        AssetResource: {
+            id: number;
+            name: string;
+            mime: string;
+            size: number;
+            width: number;
+            height: number;
+            url: string;
+            url_expires_at: string;
+            public_url: string;
+            created_at: string;
+            updated_at: string;
         };
         /** AuthTokenResource */
         AuthTokenResource: {
@@ -1003,6 +1127,24 @@ export interface components {
             agency: string;
             /** @enum {integer|null} */
             expires_in_days?: "30" | "90" | "365" | null;
+        };
+        /**
+         * StoreAssetRequest
+         * @description POST …/workspaces/{workspace}/assets (multipart).
+         */
+        StoreAssetRequest: {
+            /**
+             * Format: binary
+             * @description JPEG, PNG, GIF or WebP, by content (not by extension). No SVG.
+             */
+            file: string;
+            /**
+             * @description What MJML will call it (`asset:{name}`). Defaults to the file's own name. The
+             *     extension always follows the real type.
+             */
+            name?: string | null;
+            /** @description Overwrite the image that already has this name (its public URL changes). */
+            replace?: boolean | null;
         };
         /**
          * StoreBlockRequest
@@ -1279,7 +1421,13 @@ export interface components {
          * @description PATCH /agencies/{agency}/workspaces/{workspace}. The slug never changes.
          */
         UpdateWorkspaceRequest: {
-            name: string;
+            name?: string;
+            /**
+             * Format: uri
+             * @description Where the client really hosts its images: exports turn `asset:hero.png` into
+             *     `{image_base_url}/hero.png`. Null to unset.
+             */
+            image_base_url?: string | null;
         };
         /** UserResource */
         UserResource: {
@@ -1295,6 +1443,7 @@ export interface components {
             name: string;
             slug: string;
             member_ids: number[];
+            image_base_url: string | null;
             created_at: string;
             updated_at: string;
         };
@@ -1700,6 +1849,171 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "assets.clean": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The asset ID */
+                asset: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "assets.public": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicId: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    "asset.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AssetResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "asset.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["StoreAssetRequest"];
+            };
+        };
+        responses: {
+            /** @description `AssetResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "asset.zip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    /** @example attachment; filename=-images.zip */
+                    "Content-Disposition": string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "asset.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The asset ID */
+                asset: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
         };
     };
@@ -2797,7 +3111,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateWorkspaceRequest"];
             };

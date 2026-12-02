@@ -50,6 +50,8 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       env: {
         DB_DATABASE: E2E_DB,
+        // Its own folder for uploaded images too (the seeder empties it): never the dev stack's.
+        ASSETS_PREFIX: 'e2e-assets',
         // Parallel workers share one SQLite file: wait for locks (ms) and take the write lock at
         // BEGIN, so concurrent sign-ups/uploads queue instead of failing with "database is locked".
         DB_BUSY_TIMEOUT: '5000',

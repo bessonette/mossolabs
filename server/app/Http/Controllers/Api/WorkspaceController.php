@@ -61,9 +61,11 @@ class WorkspaceController extends Controller
     }
 
     /**
-     * Rename a workspace
+     * Update a workspace
      *
-     * Owners and admins. The `slug` stays the same.
+     * Owners and admins. Send only what changes: `name` (the `slug` stays the same) or
+     * `image_base_url`, the https address the client hosts its images under (exports point
+     * `asset:` references there; null to unset).
      */
     public function update(UpdateWorkspaceRequest $request, Agency $agency, Workspace $workspace): WorkspaceResource
     {

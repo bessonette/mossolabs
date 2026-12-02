@@ -1,0 +1,27 @@
+meta {
+  name: Download every image
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/assets/zip
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  A zip of the clean originals under their names, to upload wherever the client hosts
+  images (the workspace's `image_base_url`). 404 when there are none.
+}

@@ -1,0 +1,41 @@
+meta {
+  name: Upload an image
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/assets
+  body: multipartForm
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:multipart-form {
+  @description('JPEG, PNG, GIF or WebP, by content (not by extension). No SVG.')
+  file: @file()
+  @description('''
+    What MJML will call it (`asset:{name}`). Defaults to the file's own name. The
+    extension always follows the real type.
+  ''')
+  name: 
+  @description('Overwrite the image that already has this name (its public URL changes).')
+  replace: 
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Multipart, field `file`: JPEG, PNG, GIF or WebP, up to 2 MB and 4000 × 4000 px. `name`
+  defaults to the file's name; it is slugged and given the extension of the real type.
+  A name already in use is a 422 unless `replace` is true. The workspace's images are
+  capped in total (422 on `file` when full).
+}

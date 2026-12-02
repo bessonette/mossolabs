@@ -1,0 +1,24 @@
+meta {
+  name: The clean image
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/assets/:asset/clean
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The asset ID')
+  asset: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Reached only through the signed `url` of an image (the `signed` middleware); no token.
+}

@@ -1,5 +1,5 @@
 meta {
-  name: Rename a workspace
+  name: Update a workspace
   type: http
   seq: 4
 }
@@ -19,7 +19,8 @@ params:path {
 
 body:json {
   {
-    "name": ""
+    "name": "",
+    "image_base_url": ""
   }
 }
 
@@ -28,5 +29,7 @@ assert {
 }
 
 docs {
-  Owners and admins. The `slug` stays the same.
+  Owners and admins. Send only what changes: `name` (the `slug` stays the same) or
+  `image_base_url`, the https address the client hosts its images under (exports point
+  `asset:` references there; null to unset).
 }

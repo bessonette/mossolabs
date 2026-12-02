@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AgencyController;
 use App\Http\Controllers\Api\AgencyInviteController;
 use App\Http\Controllers\Api\AgencyMemberController;
 use App\Http\Controllers\Api\ApiTokenController;
+use App\Http\Controllers\Api\AssetController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\InviteController;
@@ -27,6 +28,11 @@ Route::middleware('throttle:auth')->group(function () {
 
 // Invite preview for the sign-up page — public, the token is the credential.
 Route::get('/invites/{invite:token}', [InviteController::class, 'show'])->middleware('throttle:60,1');
+
+// Image files. No token: the clean one needs a signed link (an hour), the public one an
+// unguessable id and carries the preview band. See App\Models\Asset.
+Route::get('/assets/{asset}/clean', [AssetController::class, 'clean'])->middleware('signed')->name('assets.clean');
+Route::get('/i/{publicId}/{name}', [AssetController::class, 'public'])->name('assets.public');
 
 // `app-token`: an API token made for an agent works on the MCP server only (routes/ai.php).
 Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
@@ -72,6 +78,11 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
 
         // The email builder: everything a workspace owns, bound through it (by id).
         Route::prefix('workspaces/{workspace}')->group(function () {
+            Route::get('assets', [AssetController::class, 'index']);
+            Route::post('assets', [AssetController::class, 'store']);
+            Route::get('assets/zip', [AssetController::class, 'zip']);
+            Route::delete('assets/{asset}', [AssetController::class, 'destroy']);
+
             foreach (['templates' => TemplateController::class, 'blocks' => BlockController::class, 'styles' => StyleController::class] as $name => $controller) {
                 $key = '{'.rtrim($name, 's').'}';
                 Route::get($name, [$controller, 'index']);

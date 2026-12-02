@@ -145,7 +145,8 @@ navigates away).
   - Return data from `respond()`; say in the description what the tool does and when. Mark read-only tools
     `#[IsReadOnly]`. Writes save even when the render reports problems, and return them (`ok`, `issues`,
     `warnings`) so the agent can fix and save again.
-  - The agent can read brand, blocks and templates and write blocks and templates. It cannot change styles,
+  - The agent can read brand, blocks, images and templates, write blocks and templates, and upload images
+    (multipart `POST /mcp/workspaces/{slug}/images`, same token; `list-images` explains it). It cannot change styles,
     members or the agency; widen that deliberately, with a boundary test in `tests/Feature/Mcp`.
   - Test with `MossoServer::actingAs($user->withAccessToken($token))->tool(...)` (see `McpServerTest`).
 - **Server render:** `App\Services\EmailRenderer` pipes JSON to `node resources/render/render.cjs`, a committed
@@ -179,6 +180,13 @@ navigates away).
     template wears at most one (`templates.style_id`, an overlay of the same workspace, null on delete).
     Setting values are validated to characters that cannot close an attribute or a CSS rule (`StyleRules`).
   - The activity log records create, rename and delete of these, never content saves.
+  - **Images (`Asset`) are hosted for building, not for sending.** MJML refers to one by name (`asset:hero.png`),
+    never by URL. Two files are kept on the private `ASSETS_DISK`: the clean original, served only through a
+    signed link that lasts an hour (`cleanUrl()`, used by the editor), and a copy with a "preview" band across
+    the bottom (`ImageBander`), served at a lasting public URL (`publicUrl()`, `/api/i/{public_id}/{name}`).
+    **Anything that leaves the app gets the banded URL** (`EmailRenderer`, agents); never hand out a clean URL
+    that lasts. Exports resolve `asset:` to `workspaces.image_base_url`, the client's own host. Uploads go through
+    `AssetStore` (naming, replace, 2 MB a file, 50 MB a workspace); raster types only, never SVG.
 - **Sign-up** is built self-serve and switched off: `REGISTRATION_OPEN=false` (`config('app.registration_open')`).
   While it is off, `POST /register` needs an `invite_token`. Invites are links (the app sends no email; copy the
   `url`), of two kinds, told apart by `invites.agency_id`:
@@ -243,8 +251,9 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 - **MJML assembly (`lib/mjml`)** is the single implementation of what turns source into an email, pure TypeScript
   with no DOM or React (so a Node render can reuse it; it has unit tests: `npm test` in `client/`):
   `assemble()` wraps a fragment, expands `mj-include` (nested, cycle-safe), puts the brand style then the overlay
-  at the start of `<mj-head>` (the email's own head wins), adds subject/preheader, and resolves `var(--name)`
-  (email clients have no custom properties). `keepLines: true` keeps inserted content on one line so MJML's error
+  at the start of `<mj-head>` (the email's own head wins), adds subject/preheader, resolves `var(--name)`
+  (email clients have no custom properties) and replaces `asset:name` with the URLs the caller passes (clean in
+  the editor, the client's host or the banded public URL in an export). `keepLines: true` keeps inserted content on one line so MJML's error
   lines are the editor's lines; exports use `false`. `compile()` lazy-loads `mjml-browser`.
   **Compiled HTML is untrusted:** show it only in `<iframe sandbox="">` (no `allow-scripts`, no
   `allow-same-origin`), never with `dangerouslySetInnerHTML`.
@@ -301,7 +310,7 @@ npm run shot:live -- /agencies               # …screenshot against it: no rese
 ```
 
 E2E (`npm run e2e`, `npm run e2e:ui`) runs against **its own** stack: SQLite file `server/database/e2e.sqlite`
-(reseeded every run, `migrate:fresh --seed`), API on 8010 and Vite on 5174 (override with `E2E_API_PORT` /
+(reseeded every run, `migrate:fresh --seed`), its own image folder (`ASSETS_PREFIX=e2e-assets`), API on 8010 and Vite on 5174 (override with `E2E_API_PORT` /
 `E2E_CLIENT_PORT` when those are taken), its own Vite dep cache. Your dev servers and database are never touched. A
 lock directory serialises runs so two reseeds never collide. Fixtures (`e2e/fixtures.ts`): `USERS`, `apiLogin()`,
 `injectToken()`, `authedPage` (admin), `loginAs(user)`, `uid()`, and `createUser()` (a fresh user through a staff
@@ -312,7 +321,7 @@ The Playwright MCP server (`.mcp.json`) drives a headless browser live.
 Seeded users (password `passwordpassword`): `staff@mossolabs.example` (staff, in no agency) and, in the agency
 Northwind Studio (`northwind-studio`), `owner@`, `admin@` and `member@mossolabs.example`. Its workspaces are Aurora
 Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee only. Aurora Coffee has a brand
-style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, and two templates
+style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, an image `hero.jpg`, and two templates
 ("December offer" wears Holiday).
 
 ## Running the app
@@ -371,8 +380,7 @@ makes a good email quicker to build. MJML stays the source of truth.
 - **Styling model:** one brand style per workspace (settings that generate the defaults, plus CSS) and optional
   overlays for a series (a holiday design). An overlay holds only what it changes.
 - **Planned, not built:** block parameters; merge-tag preview data; template version history; test
-  sends and thumbnails (the server render is there for them); image hosting (an agent building from Figma or
-  Sketch creative has nowhere to put the images yet: emails need absolute https URLs); OAuth for the MCP server
+  sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
   (Passport), so an agent connects without a pasted token; MCP tools for styles;
   Stripe billing on the agency (Cashier); staff comping. `legacy-platform/` (gitignored) is the previous prototype: take
   ideas from it, not code. It evaluates user MJML as Blade (remote code execution) and never enforces tenancy.

@@ -41,7 +41,7 @@ if [ "${1:-}" != "--no-seed" ]; then
   done
   trap 'rm -rf "$LOCK"' EXIT
   touch "$E2E_DB"
-  (cd server && DB_DATABASE=$E2E_DB php artisan migrate:fresh --seed --force --no-interaction)
+  (cd server && DB_DATABASE=$E2E_DB ASSETS_PREFIX=e2e-assets php artisan migrate:fresh --seed --force --no-interaction)
   rm -rf "$LOCK"; trap - EXIT
 fi
 
@@ -51,6 +51,7 @@ trap cleanup EXIT INT TERM
 
 (cd server && exec env \
   DB_DATABASE="$E2E_DB" \
+  ASSETS_PREFIX=e2e-assets \
   DB_BUSY_TIMEOUT=5000 \
   DB_TRANSACTION_MODE=IMMEDIATE \
   APP_URL="http://127.0.0.1:$API_PORT" \
