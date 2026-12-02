@@ -107,6 +107,17 @@ class ReadOnlyAndLimitsTest extends TestCase
         $this->assertTrue($invite->fresh()->isValid());
     }
 
+    public function test_a_paid_price_we_do_not_recognise_is_never_locked_out(): void
+    {
+        $agency = Agency::factory()->lapsed()->create();
+        $this->subscribe($agency, 'retired');
+        Sanctum::actingAs($this->ownerOf($agency));
+
+        $this->postJson("/api/agencies/{$agency->slug}/workspaces", ['name' => 'One'])->assertCreated();
+        $this->getJson("/api/agencies/{$agency->slug}/billing")->assertOk()
+            ->assertJson(['status' => 'active', 'plan' => null, 'can_write' => true, 'usage' => ['workspaces' => ['limit' => null]]]);
+    }
+
     public function test_plans_with_unlimited_people_invite_freely(): void
     {
         $agency = $this->agency();

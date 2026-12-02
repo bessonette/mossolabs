@@ -46,7 +46,13 @@ final readonly class Entitlements
             default => [BillingStatus::Lapsed, null, null, null],
         };
 
-        $limits = $plan ? config("billing.plans.$plan.limits", []) : ['workspaces' => 0, 'members' => 0];
+        $limits = match (true) {
+            $plan !== null => config("billing.plans.$plan.limits", []),
+            // Paying for a price this config does not list (a retired plan, a bad env):
+            // never lock a paying customer out over our own configuration.
+            $status !== BillingStatus::Lapsed => ['workspaces' => null, 'members' => null],
+            default => ['workspaces' => 0, 'members' => 0],
+        };
         foreach ($grant?->limits ?? [] as $key => $value) {
             // A grant only ever raises a limit.
             if (array_key_exists($key, $limits) && $limits[$key] !== null) {

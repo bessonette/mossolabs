@@ -187,6 +187,25 @@ navigates away).
     **Anything that leaves the app gets the banded URL** (`EmailRenderer`, agents); never hand out a clean URL
     that lasts. Exports resolve `asset:` to `workspaces.image_base_url`, the client's own host. Uploads go through
     `AssetStore` (naming, replace, 2 MB a file, 50 MB a workspace); raster types only, never SVG.
+- **Billing** (`app/Billing`, `config/billing.php`, Laravel Cashier; the `Agency` is the Stripe customer, one
+  subscription with one item per product):
+  - **Ask `$agency->entitlements()`, never Cashier or a grant directly.** It resolves, in order: a staff grant with
+    a plan (`comped`), a Stripe subscription (`active` / `past_due`, plan found by price id), the 14-day trial on
+    Studio limits (`trial`, set by `Agency::found()`), else `lapsed`. A grant's `limits` only raise limits.
+  - **Lapsed is read-only, not locked:** the `writable` middleware on the `agencies/{agency}` group answers 402
+    `{message, code: read_only}` to members for anything but GET and DELETE (billing routes exempt; non-members
+    still get the policy's 404). Open, export and delete always work. MCP writes call `McpContext::ensureWritable()`.
+  - **Limits** (`workspaces`, `members`; null = unlimited): call `ensureRoom($key, $used)` where the thing is
+    created (402 `limit_reached`). A new limit is a key in every plan's `limits` plus that one call.
+  - Plans and prices live in `config/billing.php`; Stripe price ids come from `STRIPE_PRICE_{PLAN}_{MONTH|YEAR}`.
+    Scale has no price: staff grant it. Checkout refuses a plan smaller than what the agency already has.
+  - We hold no card data: `BillingController` (owners only, `AgencyPolicy::manageBilling`) returns URLs for Stripe
+    Checkout and the portal through `BillingGateway`; Cashier's webhook (`POST /stripe/webhook`) writes the result.
+    Tests bind a fake gateway and insert subscription rows (`FakesBilling`); never call Stripe in a test.
+  - Staff grants (`/staff/agencies/{agency}/grants`): a plan and/or raised limits, a required note, an optional end.
+    A new grant replaces the current one. This is comping, custom deals and trial extensions.
+  - **Metered tools are not built.** When the first run-time tool arrives (countdowns, sending): allowance plus
+    overage billed in arrears, never cut off mid-campaign, and not available on a trial.
 - **Sign-up** is built self-serve and switched off: `REGISTRATION_OPEN=false` (`config('app.registration_open')`).
   While it is off, `POST /register` needs an `invite_token`. Invites are links (the app sends no email; copy the
   `url`), of two kinds, told apart by `invites.agency_id`:
@@ -222,7 +241,7 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 
 ### Testing
 
-- PHPUnit Feature tests grouped by area: `server/tests/Feature/{Auth,Agencies,Workspaces,Builder,Staff,Invites}/`; shared
+- PHPUnit Feature tests grouped by area: `server/tests/Feature/{Auth,Agencies,Workspaces,Builder,Billing,Staff,Invites}/`; shared
   helpers in `tests/Concerns/` (`CreatesUsers`: `agency()`, `ownerOf()`, `adminOf()`, `memberOf()`, `workspaceIn()`;
   `AssertsJsonKeys`). Every endpoint gets tests for its happy path, its
   validation, and its authorization boundary.
@@ -385,13 +404,13 @@ makes a good email quicker to build. MJML stays the source of truth.
 - **An agency always has an owner.** `AgencyMemberController` refuses to demote or remove the last one, under a
   lock on the agency's memberships. Only an owner changes who the owners are.
 - **Staff see accounts, not content.** The staff portal lists agencies, owners and sizes; it never reads a
-  workspace. Billing actions (comping an account) will live there.
+  workspace. Billing actions (granting a plan or limits) live there.
 - **Styling model:** one brand style per workspace (settings that generate the defaults, plus CSS) and optional
   overlays for a series (a holiday design). An overlay holds only what it changes.
 - **Planned, not built:** block parameters; merge-tag preview data; editing text in the preview itself; template version history; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
   (Passport), so an agent connects without a pasted token; MCP tools for styles;
-  Stripe billing on the agency (Cashier); staff comping. `legacy-platform/` (gitignored) is the previous prototype: take
+  metered usage and overage billing (with the first run-time tool: countdown clocks, ESP sending). `legacy-platform/` (gitignored) is the previous prototype: take
   ideas from it, not code. It evaluates user MJML as Blade (remote code execution) and never enforces tenancy.
 
 <!-- Add rules as they appear: invariants, which service owns which write, what each feature's tests guard.
