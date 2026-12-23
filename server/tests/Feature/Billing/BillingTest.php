@@ -35,7 +35,7 @@ class BillingTest extends TestCase
 
         $response = $this->getJson($this->url())->assertOk();
 
-        $this->assertExactKeys(['status', 'plan', 'plan_name', 'interval', 'can_write', 'ends_at', 'cancelled', 'has_subscription', 'has_customer', 'usage', 'currency', 'plans'], $response);
+        $this->assertExactKeys(['status', 'plan', 'plan_name', 'interval', 'can_write', 'ends_at', 'cancelled', 'has_subscription', 'has_customer', 'usage', 'metered', 'usage_invoices', 'currency', 'plans'], $response);
         $this->assertExactKeys(['key', 'name', 'summary', 'limits', 'prices', 'fits'], $response, 'plans.0');
         $response->assertJson([
             'status' => 'trial', 'plan' => 'studio', 'can_write' => true, 'has_subscription' => false, 'has_customer' => false,

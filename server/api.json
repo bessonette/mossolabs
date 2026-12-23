@@ -3275,6 +3275,138 @@
                 }
             }
         },
+        "/staff/usage-invoices": {
+            "get": {
+                "operationId": "staff.usageInvoices",
+                "description": "Months billed for metered use, newest first. By default the ones waiting for staff:\n`held` (past the review limit) and `failed` (Stripe refused; check Stripe first).",
+                "summary": "List metered overage",
+                "tags": [
+                    "Staff"
+                ],
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Only these; default: held and failed, the ones waiting for staff.\n| |\n|---|\n| `held` <br/> Over the review limit (config billing.review_multiple): waits for staff to release or waive it. |\n| `invoiced` <br/> Sent to Stripe as an invoice, which Stripe finalizes and collects. |\n| `waived` <br/> Not charged: a staff grant (comped), or staff waived it. |\n| `failed` <br/> Stripe refused or did not answer. Staff check Stripe, then release it again or waive it. |",
+                        "schema": {
+                            "$ref": "#/components/schemas/UsageInvoiceStatus"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `UsageInvoiceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/UsageInvoiceResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/staff/usage-invoices/{usageInvoice}/release": {
+            "post": {
+                "operationId": "staff.releaseUsageInvoice",
+                "description": "Invoices a held month, or tries a failed one again. Check Stripe before releasing a\nfailed one: it may have made the invoice. 422 unless held or failed.",
+                "summary": "Release metered overage",
+                "tags": [
+                    "Staff"
+                ],
+                "parameters": [
+                    {
+                        "name": "usageInvoice",
+                        "in": "path",
+                        "required": true,
+                        "description": "The usage invoice ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`UsageInvoiceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UsageInvoiceResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/staff/usage-invoices/{usageInvoice}/waive": {
+            "post": {
+                "operationId": "staff.waiveUsageInvoice",
+                "description": "Not charged; `note` says why. 422 unless held or failed.",
+                "summary": "Waive metered overage",
+                "tags": [
+                    "Staff"
+                ],
+                "parameters": [
+                    {
+                        "name": "usageInvoice",
+                        "in": "path",
+                        "required": true,
+                        "description": "The usage invoice ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/WaiveUsageInvoiceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`UsageInvoiceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UsageInvoiceResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/staff/invites": {
             "get": {
                 "operationId": "staff.invites",
@@ -5088,6 +5220,132 @@
                             "members"
                         ]
                     },
+                    "metered": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "meter": {
+                                    "type": "string"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "period": {
+                                    "type": "string"
+                                },
+                                "from": {
+                                    "type": "string"
+                                },
+                                "to": {
+                                    "type": "string"
+                                },
+                                "used": {
+                                    "type": "integer"
+                                },
+                                "billable": {
+                                    "type": "integer"
+                                },
+                                "included": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "overage": {
+                                    "type": "integer"
+                                },
+                                "per": {
+                                    "type": "integer"
+                                },
+                                "unit_amount": {
+                                    "type": "integer"
+                                },
+                                "units": {
+                                    "type": "integer"
+                                },
+                                "amount": {
+                                    "type": "integer"
+                                },
+                                "billed": {
+                                    "type": "boolean"
+                                },
+                                "review_at": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "meter",
+                                "name",
+                                "period",
+                                "from",
+                                "to",
+                                "used",
+                                "billable",
+                                "included",
+                                "overage",
+                                "per",
+                                "unit_amount",
+                                "units",
+                                "amount",
+                                "billed",
+                                "review_at"
+                            ]
+                        }
+                    },
+                    "usage_invoices": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "meter": {
+                                    "type": "string"
+                                },
+                                "period": {
+                                    "type": "string"
+                                },
+                                "used": {
+                                    "type": "integer"
+                                },
+                                "included": {
+                                    "type": "integer"
+                                },
+                                "overage": {
+                                    "type": "integer"
+                                },
+                                "units": {
+                                    "type": "integer"
+                                },
+                                "amount": {
+                                    "type": "integer"
+                                },
+                                "currency": {
+                                    "type": "string"
+                                },
+                                "status": {
+                                    "$ref": "#/components/schemas/UsageMonthStatus"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "meter",
+                                "period",
+                                "used",
+                                "included",
+                                "overage",
+                                "units",
+                                "amount",
+                                "currency",
+                                "status"
+                            ]
+                        }
+                    },
                     "currency": {
                         "type": "string"
                     },
@@ -5119,11 +5377,18 @@
                                                 "integer",
                                                 "null"
                                             ]
+                                        },
+                                        "views": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
                                         }
                                     },
                                     "required": [
                                         "workspaces",
-                                        "members"
+                                        "members",
+                                        "views"
                                     ]
                                 },
                                 "prices": {
@@ -5170,6 +5435,8 @@
                     "has_subscription",
                     "has_customer",
                     "usage",
+                    "metered",
+                    "usage_invoices",
                     "currency",
                     "plans"
                 ],
@@ -5489,6 +5756,9 @@
                                 "type": "integer"
                             },
                             "members": {
+                                "type": "integer"
+                            },
+                            "views": {
                                 "type": "integer"
                             }
                         }
@@ -6897,6 +7167,15 @@
                                 ],
                                 "minimum": 1,
                                 "maximum": 10000
+                            },
+                            "views": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "Views a month (metered; see config/billing.php `meters`).",
+                                "minimum": 1,
+                                "maximum": 1000000000
                             }
                         }
                     },
@@ -8764,6 +9043,145 @@
                 },
                 "title": "UpdateWorkspaceRequest"
             },
+            "UsageInvoiceResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "meter": {
+                        "type": "string"
+                    },
+                    "period": {
+                        "type": "string"
+                    },
+                    "plan": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "used": {
+                        "type": "integer"
+                    },
+                    "included": {
+                        "type": "integer"
+                    },
+                    "overage": {
+                        "type": "integer"
+                    },
+                    "units": {
+                        "type": "integer"
+                    },
+                    "amount": {
+                        "type": "integer"
+                    },
+                    "currency": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/UsageInvoiceStatus"
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "stripe_invoice_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "decided_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "decided_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "agency": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "slug": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "slug"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "meter",
+                    "period",
+                    "plan",
+                    "used",
+                    "included",
+                    "overage",
+                    "units",
+                    "amount",
+                    "currency",
+                    "status",
+                    "note",
+                    "stripe_invoice_id",
+                    "decided_by",
+                    "decided_at",
+                    "created_at"
+                ],
+                "title": "UsageInvoiceResource"
+            },
+            "UsageInvoiceStatus": {
+                "type": "string",
+                "description": "What happened to a month's metered overage.\n| |\n|---|\n| `held` <br/> Over the review limit (config billing.review_multiple): waits for staff to release or waive it. |\n| `invoiced` <br/> Sent to Stripe as an invoice, which Stripe finalizes and collects. |\n| `waived` <br/> Not charged: a staff grant (comped), or staff waived it. |\n| `failed` <br/> Stripe refused or did not answer. Staff check Stripe, then release it again or waive it. |",
+                "enum": [
+                    "held",
+                    "invoiced",
+                    "waived",
+                    "failed"
+                ],
+                "title": "UsageInvoiceStatus"
+            },
+            "UsageMonthStatus": {
+                "type": "string",
+                "description": "A month over the allowance as its owner sees it: staff's held and failed are both \"review\".\n| |\n|---|\n| `review` <br/> Staff are looking at it before anything is charged. |\n| `invoiced` <br/>  |\n| `waived` <br/> Not charged. |",
+                "enum": [
+                    "review",
+                    "invoiced",
+                    "waived"
+                ],
+                "title": "UsageMonthStatus"
+            },
             "UserResource": {
                 "type": "object",
                 "properties": {
@@ -8791,6 +9209,20 @@
                     "created_at"
                 ],
                 "title": "UserResource"
+            },
+            "WaiveUsageInvoiceRequest": {
+                "type": "object",
+                "properties": {
+                    "note": {
+                        "type": "string",
+                        "description": "Why it is not charged, for the record.",
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "note"
+                ],
+                "title": "WaiveUsageInvoiceRequest"
             },
             "WorkStage": {
                 "type": "string",

@@ -1,9 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch, jsonBody, queryString } from '@/lib/api'
-import type { Grant, Invite, InviteStatus, StaffAgency, StaffOverview, StaffUser, StoreGrantBody, StoreInviteBody } from '@/lib/api-client/types'
+import type { Grant, Invite, InviteStatus, StaffAgency, StaffOverview, StaffUser, StoreGrantBody, StoreInviteBody, UsageInvoice, UsageInvoiceStatus } from '@/lib/api-client/types'
 import { agencyKeys } from './useAgencies'
 
-export type { Grant, Invite, InviteStatus, StaffAgency, StaffOverview, StaffUser, StoreGrantBody, StoreInviteBody }
+export type { Grant, Invite, InviteStatus, StaffAgency, StaffOverview, StaffUser, StoreGrantBody, StoreInviteBody, UsageInvoice, UsageInvoiceStatus }
 
 /** Query keys, all under `['staff']`; mutations invalidate the prefix (counts change too). */
 export const staffKeys = {
@@ -13,6 +13,7 @@ export const staffKeys = {
   agencies: (q = '') => ['staff', 'agencies', q] as const,
   invites: () => ['staff', 'invites'] as const,
   grants: (agency: string) => ['staff', 'grants', agency] as const,
+  usage: (status?: UsageInvoiceStatus) => ['staff', 'usage', status ?? 'open'] as const,
 }
 
 /** GET /staff/overview — installation-wide counts. */
@@ -109,5 +110,23 @@ export const useRevokeGrant = (agency: string) => {
   return useMutation({
     mutationFn: (id: number) => apiFetch<Grant>(`${grantsPath(agency)}/${id}`, { method: 'DELETE' }),
     onSuccess: invalidate,
+  })
+}
+
+/** GET /staff/usage-invoices[?status=] — months over their allowance; by default the held and failed ones. */
+export const useStaffUsageInvoices = (status?: UsageInvoiceStatus) =>
+  useQuery({
+    queryKey: staffKeys.usage(status),
+    queryFn: () => apiFetch<UsageInvoice[]>(`/staff/usage-invoices${queryString({ status })}`),
+    placeholderData: keepPreviousData,
+  })
+
+/** POST /staff/usage-invoices/{id}/release, or …/waive {note}: invoice it, or not. */
+export const useDecideUsageInvoice = () => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, action, note }: { id: number; action: 'release' | 'waive'; note?: string }) =>
+      apiFetch<UsageInvoice>(`/staff/usage-invoices/${id}/${action}`, { method: 'POST', ...jsonBody(action === 'waive' ? { note } : {}) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['staff', 'usage'] }),
   })
 }

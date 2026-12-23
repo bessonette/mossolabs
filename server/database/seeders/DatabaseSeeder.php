@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Billing\Usage;
 use App\Enums\AgencyRole;
 use App\Models\Agency;
 use App\Models\Asset;
@@ -13,6 +14,7 @@ use App\Services\PopupPublisher;
 use App\Services\ProjectBuilder;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Local + e2e data. Every seeded user's password is `passwordpassword`
@@ -58,11 +60,18 @@ class DatabaseSeeder extends Seeder
         // The bar is live (rendered by the real pop-up render, like a publish from the editor).
         $bar = app(PopupPublisher::class)->publish($aurora->popups()->where('kind', 'bar_top')->sole(), $admin);
         // A month of numbers for it (Stats), as if it had been live that long.
+        $terms = $agency->forgetEntitlements()->entitlements();
         foreach (range(29, 0) as $ago) {
             $views = 300 + (int) round(150 * sin($ago / 2)) + ($ago % 7 < 2 ? 120 : 0);
             PopupStat::create([
                 'popup_id' => $bar->id, 'workspace_id' => $aurora->id, 'day' => now()->utc()->subDays($ago),
                 'views' => $views, 'clicks' => intdiv($views * 3, 100), 'closes' => intdiv($views * 2, 5),
+            ]);
+            // The billed meter counts a visitor once a day per pop-up: fewer than the showings.
+            $billed = intdiv($views * 7, 10);
+            DB::table('agency_usage')->insert([
+                'agency_id' => $agency->id, 'meter' => Usage::VIEWS, 'day' => now()->utc()->subDays($ago)->toDateString(), 'quantity' => $billed,
+                'billable' => $terms->billsUsage() ? $billed : 0, 'included' => $terms->limit(Usage::VIEWS),
             ]);
         }
     }

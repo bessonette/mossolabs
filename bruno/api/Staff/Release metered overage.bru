@@ -1,0 +1,25 @@
+meta {
+  name: Release metered overage
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/staff/usage-invoices/:usageInvoice/release
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The usage invoice ID')
+  usageInvoice: 
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Invoices a held month, or tries a failed one again. Check Stripe before releasing a
+  failed one: it may have made the invoice. 422 unless held or failed.
+}

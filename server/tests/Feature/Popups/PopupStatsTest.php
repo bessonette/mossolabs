@@ -77,19 +77,30 @@ class PopupStatsTest extends TestCase
         $this->assertSame([3, 1], PopupStat::orderBy('day')->pluck('views')->all());
     }
 
-    public function test_only_this_sites_published_pop_ups_are_counted(): void
+    public function test_only_this_sites_live_pop_ups_are_counted(): void
     {
         $workspace = $this->setUpWorkspace();
         $draft = Popup::factory()->for($workspace)->create();
         $paused = $this->livePopup($workspace);
         $paused->forceFill(['status' => PopupStatus::Paused])->save();
         $other = $this->livePopup($this->setUpWorkspace($workspace->agency, ['fjord.example']));
+        $live = $this->livePopup($workspace);
 
-        $this->send($workspace, self::events([$draft->id, 'view'], [$other->id, 'view'], [999999, 'view'], [$paused->id, 'click']))
+        $this->send($workspace, self::events([$draft->id, 'view'], [$other->id, 'view'], [999999, 'view'], [$paused->id, 'click'], [$live->id, 'click']))
             ->assertNoContent();
 
-        // A click in flight as it was paused still counts; the rest is dropped.
-        $this->assertSame([[$paused->id, 0, 1]], PopupStat::get()->map(fn ($s) => [$s->popup_id, $s->views, $s->clicks])->all());
+        // A paused pop-up keeps its snapshot, but is not being served: nothing of it counts
+        // (views on it would be billed for a pop-up nobody sees).
+        $this->assertSame([[$live->id, 0, 1]], PopupStat::get()->map(fn ($s) => [$s->popup_id, $s->views, $s->clicks])->all());
+    }
+
+    public function test_nothing_counts_while_the_agency_cannot_run_pop_ups(): void
+    {
+        $workspace = $this->setUpWorkspace($this->agency(['name' => 'On trial']));
+        $popup = $this->livePopup($workspace);
+
+        $this->send($workspace, self::events([$popup->id, 'view']))->assertNoContent();
+        $this->assertSame(0, PopupStat::count());
     }
 
     public function test_only_the_listed_domains_may_report(): void

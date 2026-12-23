@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { billingStatusText, daysLeft, grantState, fmtLimit, fmtPrice, fmtPricePer, fmtUsage, inDays } from './billing'
+import { billingStatusText, daysLeft, grantState, fmtLimit, fmtPeriod, fmtPrice, fmtPricePer, fmtUsage, inDays, meteredText } from './billing'
 import { activeBillingFixture, billingFixture, cancelledBillingFixture, compedBillingFixture, FIXED_NOW, lapsedBillingFixture, pastDueBillingFixture } from '@/lib/fixtures'
 
 describe('fmtPrice', () => {
@@ -64,5 +64,33 @@ describe('grantState', () => {
     expect(grantState({ active: true, revoked_at: null })).toBe('active')
     expect(grantState({ active: false, revoked_at: '2026-11-20T10:00:00Z' })).toBe('revoked')
     expect(grantState({ active: false, revoked_at: null })).toBe('ended')
+  })
+})
+
+describe('metered usage', () => {
+  const m = { meter: 'views', name: 'Views', period: '2026-12', from: '2026-12-01', to: '2026-12-31', used: 31_420, billable: 31_420, included: 50_000, overage: 0, per: 1000, unit_amount: 200, units: 0, amount: 0, billed: true, review_at: 150_000 }
+
+  it('names the month', () => {
+    expect(fmtPeriod('2026-12')).toBe('December 2026')
+    expect(fmtPeriod('2027-01')).toBe('January 2027')
+  })
+
+  it('says what overage costs and when it is billed', () => {
+    expect(meteredText(m, 'active')[0]).toBe('Over the allowance, views cost $2 per 1,000 views, billed after the month ends.')
+    expect(meteredText({ ...m, used: 62_345, billable: 62_345, overage: 12_345, units: 13, amount: 2600 }, 'active')[0]).toBe(
+      '12,345 over the allowance so far: about $26 at $2 per 1,000 views.',
+    )
+  })
+
+  it('bills nothing on the trial, covers comped overage, and has no allowance when unlimited', () => {
+    expect(meteredText({ ...m, billed: false }, 'trial')).toEqual(['Nothing is billed on the trial.'])
+    expect(meteredText({ ...m, used: 50_010, billable: 0, billed: false }, 'comped')[0]).toBe('10 over the allowance: covered by your arrangement with us.')
+    expect(meteredText({ ...m, included: null }, 'active')).toEqual(['Unlimited views on this plan.'])
+  })
+
+  it('says what came before the subscription is not billed', () => {
+    const after = meteredText({ ...m, used: 112_000, billable: 52_000, overage: 2000, units: 2, amount: 400 }, 'active')
+    expect(after).toContain('60,000 came before your subscription and are not billed.')
+    expect(meteredText(m, 'active')).toHaveLength(2)
   })
 })

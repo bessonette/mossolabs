@@ -6,6 +6,7 @@ const ITEMS: { to: LinkProps['to']; label: string; exact?: boolean }[] = [
   { to: '/staff/agencies', label: 'Agencies' },
   { to: '/staff/users', label: 'Users' },
   { to: '/staff/invites', label: 'Invites' },
+  { to: '/staff/usage', label: 'Overage' },
 ]
 
 /** Tabs-style links between the staff pages (under each staff page's header). */

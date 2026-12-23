@@ -1,0 +1,30 @@
+meta {
+  name: Waive metered overage
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/staff/usage-invoices/:usageInvoice/waive
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The usage invoice ID')
+  usageInvoice: 
+}
+
+body:json {
+  {
+    "note": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Not charged; `note` says why. 422 unless held or failed.
+}

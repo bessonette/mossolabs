@@ -235,7 +235,7 @@ navigates away).
   - **Numbers** (`PopupStats`): the script reports each view, click (`data-mp-click`) and close to
     `POST /e/{key}/events` (text/plain JSON, same origin check, `throttle:embed-events`), which adds them to
     `popup_stats`, one row per pop-up per UTC day (an upsert; no raw events kept, nothing about the visitor).
-    Only published pop-ups of that workspace count. Anyone can send events, so they are indicative, not an
+    Only pop-ups the config would serve now count (live, not ended, the agency on a plan). Anyone can send events, so they are indicative, not an
     audit: keep that in mind before billing on them. `GET …/popups/{id}/stats?days=7|30|90` reads them
     (`build`), and the list carries `views_30d` / `clicks_30d`.
   - Pop-up images are hosted by the client (an https URL); we do not serve images to live sites.
@@ -266,7 +266,7 @@ navigates away).
   - **Lapsed is read-only, not locked:** the `writable` middleware on the `agencies/{agency}` group answers 402
     `{message, code: read_only}` to members for anything but GET and DELETE (billing routes exempt; non-members
     still get the policy's 404). Open, export and delete always work. MCP writes call `McpContext::ensureWritable()`.
-  - **Limits** (`workspaces`, `members`; null = unlimited): call `ensureRoom($key, $used)` where the thing is
+  - **Limits** (`workspaces`, `members`, and the metered `views`; null = unlimited): call `ensureRoom($key, $used)` where the thing is
     created (402 `limit_reached`). A new limit is a key in every plan's `limits` plus that one call.
   - Plans and prices live in `config/billing.php`; Stripe price ids come from `STRIPE_PRICE_{PLAN}_{MONTH|YEAR}`.
     Scale has no price: staff grant it. Checkout refuses a plan smaller than what the agency already has.
@@ -275,8 +275,29 @@ navigates away).
     Tests bind a fake gateway and insert subscription rows (`FakesBilling`); never call Stripe in a test.
   - Staff grants (`/staff/agencies/{agency}/grants`): a plan and/or raised limits, a required note, an optional end.
     A new grant replaces the current one. This is comping, custom deals and trial extensions.
-  - **Metered tools are not built.** When the first run-time tool arrives (countdowns, sending): allowance plus
-    overage billed in arrears, never cut off mid-campaign, and not available on a trial.
+  - **Metered use** (`config('billing.meters')`; today one meter, `views`): a plan's `limits` hold what a calendar
+    month (UTC) includes; past that, each started `per` costs the meter's price, billed in arrears on its own
+    invoice. Never cut off mid-campaign, never on a trial, never for a comped (grant) plan. The allowances and the
+    price are PLACEHOLDERS until decided (`STRIPE_PRICE_VIEWS_OVERAGE`).
+    - `App\Billing\Usage` is the meter: `agency_usage`, a row per agency, meter and day, written only by `add()`,
+      and kept whatever happens to the client or pop-up it came from. Each day keeps its terms: `billable` (used on
+      a paid subscription; never the trial or a comped plan) and `included` (that day's allowance). A month is
+      billed on those, against the most generous allowance it had, never on the plan of the day it is billed.
+      `summary()` is a month against the plan (`used` is everything, the overage is from `billable`).
+    - A billed pop-up view counts once per visitor per pop-up per UTC day (an IPv4 address or an IPv6 /64;
+      `PopupStats`: a salted hash that changes daily, in the cache only, never stored); Stats still count every
+      showing. The database cache store never drops an expired key it is not asked for again, so
+      `cache:prune-database` runs hourly. Views come from a
+      public endpoint, so treat them as indicative.
+    - `php artisan billing:usage [--period=YYYY-MM]` (`UsageBiller`, scheduled daily, idempotent: one
+      `usage_invoices` row per agency, meter and month) invoices last month's overage through
+      `BillingGateway::invoiceUsage` (Stripe finalizes and collects). Overage past `review_multiple` x the allowance
+      is `held`; a Stripe error is `failed` and never retried by itself (Stripe may have made the invoice). Staff
+      release or waive them at `/staff/usage-invoices` (logged on the agency), each under a lock on the row. The
+      overage goes on a draft invoice of its own, never as a pending item (which the next renewal would sweep
+      up). Owners see the month and the past months on the billing page (`UsageMonthResource`: no staff notes,
+      held and failed are both `review`).
+    - A new meter: a key in `meters`, an allowance in every plan's `limits`, and a `Usage::add()` where it is used.
 - **Sign-up** is built self-serve and switched off: `REGISTRATION_OPEN=false` (`config('app.registration_open')`).
   While it is off, `POST /register` needs an `invite_token`. Invites are links (the app sends no email; copy the
   `url`), of two kinds, told apart by `invites.agency_id`:
@@ -532,14 +553,15 @@ the client's website (Puck), whose source of truth is its Puck document.
 - **An agency always has an owner.** `AgencyMemberController` refuses to demote or remove the last one, under a
   lock on the agency's memberships. Only an owner changes who the owners are.
 - **Staff see accounts, not content.** The staff portal lists agencies, owners and sizes; it never reads a
-  workspace. Billing actions (granting a plan or limits) live there.
+  workspace. Billing actions (granting a plan or limits, releasing or waiving overage) live there.
 - **Styling model:** one brand style per workspace (settings that generate the defaults, plus CSS) and optional
   overlays for a series (a holiday design). An overlay holds only what it changes.
 - **Planned, not built:** client-side approval of a deliverable (clients have no accounts); task dependencies;
   agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
-  (Passport), so an agent connects without a pasted token; MCP tools for styles;
-  metered usage and overage billing (with the first run-time tool: countdown clocks, ESP sending). `legacy-platform/` (gitignored) is the previous prototype: take
+  (Passport), so an agent connects without a pasted token; MCP tools for styles; countdown clocks and goal
+  thermometers in pop-ups, and animated GIF countdowns in emails (on the `views` meter); ESP sending.
+  `legacy-platform/` (gitignored) is the previous prototype: take
   ideas from it, not code. It evaluates user MJML as Blade (remote code execution) and never enforces tenancy.
 
 <!-- Add rules as they appear: invariants, which service owns which write, what each feature's tests guard.

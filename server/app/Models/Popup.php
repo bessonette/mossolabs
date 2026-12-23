@@ -138,6 +138,14 @@ class Popup extends Model
         $query->where('status', PopupStatus::Live)->whereNotNull('published_html');
     }
 
+    /** Past the end date it was published with: the embed no longer shows it. */
+    public function hasEnded(): bool
+    {
+        $end = $this->published_rules['ends_at'] ?? null;
+
+        return $end !== null && strtotime($end) !== false && strtotime($end) <= time();
+    }
+
     /** @return HasMany<PopupStat, $this> */
     public function stats(): HasMany
     {

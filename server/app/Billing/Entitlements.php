@@ -50,8 +50,8 @@ final readonly class Entitlements
             $plan !== null => config("billing.plans.$plan.limits", []),
             // Paying for a price this config does not list (a retired plan, a bad env):
             // never lock a paying customer out over our own configuration.
-            $status !== BillingStatus::Lapsed => ['workspaces' => null, 'members' => null],
-            default => ['workspaces' => 0, 'members' => 0],
+            $status !== BillingStatus::Lapsed => ['workspaces' => null, 'members' => null, 'views' => null],
+            default => ['workspaces' => 0, 'members' => 0, 'views' => 0],
         };
         foreach ($grant?->limits ?? [] as $key => $value) {
             // A grant only ever raises a limit.
@@ -91,6 +91,12 @@ final readonly class Entitlements
     public function canRun(): bool
     {
         return $this->canWrite() && $this->status !== BillingStatus::Trial;
+    }
+
+    /** Whether metered overage is charged: a Stripe subscription, not a staff grant (comped is on its terms). */
+    public function billsUsage(): bool
+    {
+        return in_array($this->status, [BillingStatus::Active, BillingStatus::PastDue], true);
     }
 
     public function limit(string $key): ?int

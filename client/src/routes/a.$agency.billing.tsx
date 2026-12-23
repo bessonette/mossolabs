@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { BillingOverview } from '@/components/billing/billing-overview'
+import { MeteredUsage } from '@/components/billing/metered-usage'
 import { PlanPicker } from '@/components/billing/plan-picker'
 import { PageContainer } from '@/components/page-container'
 import { PageHeader } from '@/components/page-header'
@@ -79,6 +80,15 @@ function BillingPage() {
             isManaging={portal.isPending || portal.isSuccess}
             onManage={() => portal.mutate(undefined, { onSuccess: ({ url }) => go(url), onError: (e) => toast.error(errorMessage(e)) })}
           />
+          {billing.metered.map((meter) => (
+            <MeteredUsage
+              key={meter.meter}
+              meter={meter}
+              status={billing.status}
+              currency={billing.currency}
+              history={billing.usage_invoices.filter((h) => h.meter === meter.meter)}
+            />
+          ))}
           {showPicker && (
             <section>
               <SectionHeader

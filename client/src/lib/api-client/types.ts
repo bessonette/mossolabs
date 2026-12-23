@@ -66,6 +66,13 @@ export type Billing = Schemas['BillingResource']
 export type BillingPlan = Billing['plans'][number]
 export type BillingUsage = Billing['usage']
 export type Grant = Schemas['GrantResource']
+export type MeteredUsage = Billing['metered'][number]
+/** A month over the allowance, as its owners see it (the billing page). */
+export type UsageMonth = Billing['usage_invoices'][number]
+export type UsageMonthStatus = Schemas['UsageMonthStatus']
+/** The same month as staff see it (/staff/usage-invoices): notes, who decided, held or failed. */
+export type UsageInvoice = Schemas['UsageInvoiceResource']
+export type UsageInvoiceStatus = Schemas['UsageInvoiceStatus']
 /** A URL to send the browser to (Stripe Checkout, the billing portal). */
 export type Redirect = Schemas['RedirectResource']
 

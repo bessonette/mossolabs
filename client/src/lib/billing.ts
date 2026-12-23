@@ -1,6 +1,6 @@
 // Pure helpers for showing an agency's plan: prices, limits, days left. No React, so they are unit
 // tested (billing.test.ts) and shared by the billing page, the banner and the staff grants.
-import type { Billing, Grant } from '@/lib/api-client/types'
+import type { Billing, Grant, MeteredUsage } from '@/lib/api-client/types'
 import type { BillingInterval, GrantState } from '@/lib/constants'
 import { fmtDate, fmtNum, plural } from '@/lib/format'
 
@@ -35,8 +35,8 @@ export function daysLeft(endsAt: string | null | undefined, now: Date = new Date
 /** "today" / "tomorrow" / "in 3 days", for a count from `daysLeft`. */
 export const inDays = (days: number): string => (days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`)
 
-type Noun = 'workspaces' | 'members'
-const NOUNS: Record<Noun, [string, string]> = { workspaces: ['client', 'clients'], members: ['person', 'people'] }
+type Noun = 'workspaces' | 'members' | 'views'
+const NOUNS: Record<Noun, [string, string]> = { workspaces: ['client', 'clients'], members: ['person', 'people'], views: ['view a month', 'views a month'] }
 
 /** "10 clients" / "1 person" / "Unlimited people": a plan's limit for one thing. */
 export function fmtLimit(limit: number | null | undefined, noun: Noun): string {
@@ -83,3 +83,40 @@ export function billingStatusText(billing: Billing, now: Date = new Date()): str
 /** A grant is active, revoked by staff, or ended by itself (its `ends_at` passed). */
 export const grantState = (grant: Pick<Grant, 'active' | 'revoked_at'>): GrantState =>
   grant.revoked_at ? 'revoked' : grant.active ? 'active' : 'ended'
+
+/** "December 2026" for a `YYYY-MM` period (UTC). */
+export const fmtPeriod = (period: string): string =>
+  new Date(`${period}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+/** "$2 per 1,000 views": the overage price. */
+export const fmtOveragePrice = (m: Pick<MeteredUsage, 'unit_amount' | 'per' | 'name'>, currency?: string): string =>
+  `${fmtPrice(m.unit_amount, currency)} per ${fmtNum(m.per)} ${m.name.toLowerCase()}`
+
+/**
+ * What the month means, in sentences: within the allowance, over it (and what that costs and
+ * when), or not billed (a trial, a comped plan, no plan).
+ */
+export function meteredText(m: MeteredUsage, status: Billing['status'], currency?: string): string[] {
+  const noun = m.name.toLowerCase()
+  const end = fmtDate(m.to)
+  if (m.included === null) return [`Unlimited ${noun} on this plan.`]
+  if (!m.billed) {
+    if (status === 'trial') return ['Nothing is billed on the trial.']
+    if (status === 'comped') {
+      const over = m.used - m.included
+      return [over > 0 ? `${fmtNum(over)} over the allowance: covered by your arrangement with us.` : 'Your arrangement with us covers what you use.']
+    }
+    return [`Over the allowance, ${noun} cost ${fmtOveragePrice(m, currency)} once there is a plan.`]
+  }
+  // Used before the subscription (the trial, a comped plan): shown, never billed.
+  const unbilled = m.used - m.billable
+  const before = unbilled > 0 ? [`${fmtNum(unbilled)} came before your subscription and are not billed.`] : []
+  if (m.overage === 0) {
+    return [...before, `Over the allowance, ${noun} cost ${fmtOveragePrice(m, currency)}, billed after the month ends.`, `The count starts again after ${end} (UTC).`]
+  }
+  return [
+    `${fmtNum(m.overage)} over the allowance so far: about ${fmtPrice(m.amount, currency)} at ${fmtOveragePrice(m, currency)}.`,
+    `Billed on its own invoice after ${end} (UTC). Nothing is switched off.`,
+    ...before,
+  ]
+}

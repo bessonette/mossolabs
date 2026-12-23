@@ -59,7 +59,7 @@ class EmbedController extends Controller
         // Live pop-ups run on a plan, never on the trial or with none (they come back with one).
         if ($workspace->agency->entitlements()->canRun()) {
             $popups = $workspace->popups()->servable()->orderBy('id')->get()
-                ->filter(fn (Popup $p) => ! $this->ended($p))
+                ->reject(fn (Popup $p) => $p->hasEnded())
                 ->map(fn (Popup $p) => [
                     'id' => $p->id,
                     'version' => $p->version,
@@ -100,7 +100,7 @@ class EmbedController extends Controller
             return response()->json(['message' => 'Send {"events":[{"p":id,"v":version,"t":"view|click|close"}]}.'], 400);
         }
 
-        $stats->record($workspace, $events);
+        $stats->record($workspace, $events, $request->ip());
 
         $response = response()->noContent();
         $response->headers->set('Access-Control-Allow-Origin', $origin);
@@ -134,13 +134,6 @@ class EmbedController extends Controller
         }
 
         return $events;
-    }
-
-    private function ended(Popup $popup): bool
-    {
-        $end = $popup->published_rules['ends_at'] ?? null;
-
-        return $end !== null && strtotime($end) !== false && strtotime($end) <= time();
     }
 
     /** CORS for one origin, no credentials; caches keep one copy per origin. */

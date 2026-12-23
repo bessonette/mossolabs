@@ -21,6 +21,7 @@ const limitsText = (limits: Grant['limits']) => {
   const parts = [
     limits?.workspaces !== undefined && fmtLimit(limits.workspaces, 'workspaces'),
     limits?.members !== undefined && fmtLimit(limits.members, 'members'),
+    limits?.views !== undefined && fmtLimit(limits.views, 'views'),
   ].filter(Boolean)
   return parts.length ? parts.join(', ') : null
 }

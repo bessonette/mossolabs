@@ -1,0 +1,63 @@
+meta {
+  name: List metered overage
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/staff/usage-invoices
+  body: none
+  auth: inherit
+}
+
+params:query {
+  @description('''
+    Only these; default: held and failed, the ones waiting for staff.
+    | |
+    |---|
+    | `held` <br/> Over the review limit (config billing.review_multiple): waits for staff to release or waive it. |
+    | `invoiced` <br/> Sent to Stripe as an invoice, which Stripe finalizes and collects. |
+    | `waived` <br/> Not charged: a staff grant (comped), or staff waived it. |
+    | `failed` <br/> Stripe refused or did not answer. Staff check Stripe, then release it again or waive it. |
+  ''')
+  ~status: held
+  @description('''
+    Only these; default: held and failed, the ones waiting for staff.
+    | |
+    |---|
+    | `held` <br/> Over the review limit (config billing.review_multiple): waits for staff to release or waive it. |
+    | `invoiced` <br/> Sent to Stripe as an invoice, which Stripe finalizes and collects. |
+    | `waived` <br/> Not charged: a staff grant (comped), or staff waived it. |
+    | `failed` <br/> Stripe refused or did not answer. Staff check Stripe, then release it again or waive it. |
+  ''')
+  ~status: invoiced
+  @description('''
+    Only these; default: held and failed, the ones waiting for staff.
+    | |
+    |---|
+    | `held` <br/> Over the review limit (config billing.review_multiple): waits for staff to release or waive it. |
+    | `invoiced` <br/> Sent to Stripe as an invoice, which Stripe finalizes and collects. |
+    | `waived` <br/> Not charged: a staff grant (comped), or staff waived it. |
+    | `failed` <br/> Stripe refused or did not answer. Staff check Stripe, then release it again or waive it. |
+  ''')
+  ~status: waived
+  @description('''
+    Only these; default: held and failed, the ones waiting for staff.
+    | |
+    |---|
+    | `held` <br/> Over the review limit (config billing.review_multiple): waits for staff to release or waive it. |
+    | `invoiced` <br/> Sent to Stripe as an invoice, which Stripe finalizes and collects. |
+    | `waived` <br/> Not charged: a staff grant (comped), or staff waived it. |
+    | `failed` <br/> Stripe refused or did not answer. Staff check Stripe, then release it again or waive it. |
+  ''')
+  ~status: failed
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Months billed for metered use, newest first. By default the ones waiting for staff:
+  `held` (past the review limit) and `failed` (Stripe refused; check Stripe first).
+}

@@ -4,7 +4,10 @@ namespace App\Http\Resources;
 
 use App\Billing\BillingStatus;
 use App\Billing\Entitlements;
+use App\Billing\Usage;
+use App\Enums\UsageMonthStatus;
 use App\Models\Agency;
+use App\Models\UsageInvoice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,12 +36,14 @@ class BillingResource extends JsonResource
      *     workspaces: array{used: int, limit: ?int},
      *     members: array{used: int, limit: ?int},
      *   },
+     *   metered: array<array{meter: string, name: string, period: string, from: string, to: string, used: int, billable: int, included: ?int, overage: int, per: int, unit_amount: int, units: int, amount: int, billed: bool, review_at: ?int}>,
+     *   usage_invoices: array<array{id: int, meter: string, period: string, used: int, included: int, overage: int, units: int, amount: int, currency: string, status: UsageMonthStatus}>,
      *   currency: string,
      *   plans: array<array{
      *     key: string,
      *     name: string,
      *     summary: string,
-     *     limits: array{workspaces: ?int, members: ?int},
+     *     limits: array{workspaces: ?int, members: ?int, views: ?int},
      *     prices: array{month: int, year: int}|null,
      *     fits: bool,
      *   }>,
@@ -65,6 +70,10 @@ class BillingResource extends JsonResource
                 'workspaces' => ['used' => $workspaces, 'limit' => $e->limit('workspaces')],
                 'members' => ['used' => $members, 'limit' => $e->limit('members')],
             ],
+            // This month so far (UTC), against what the plan includes.
+            'metered' => collect(array_keys(config('billing.meters')))->map(fn (string $meter) => app(Usage::class)->summary($this->resource, $meter, null, $e))->all(),
+            // The last year of months that went over.
+            'usage_invoices' => UsageMonthResource::collection(UsageInvoice::where('agency_id', $this->id)->latest('period')->limit(12)->get())->resolve($request),
             'currency' => config('billing.currency'),
             'plans' => collect(config('billing.plans'))->map(fn (array $plan, string $key) => [
                 'key' => $key,

@@ -47,6 +47,12 @@ export const INVITE_STATUS_STYLES: Record<InviteStatus, BadgeVariant> = {
 // ---- Billing ----------------------------------------------------------------------
 export const BILLING_STATUSES = ['trial', 'active', 'comped', 'past_due', 'lapsed'] as const satisfies readonly Api.BillingStatus[]
 export type BillingStatus = (typeof BILLING_STATUSES)[number]
+/** What happened to a month over its allowance. Staff see these; owners see `held` and `failed` as one "under review". */
+export const USAGE_INVOICE_STATUSES = ['held', 'invoiced', 'waived', 'failed'] as const satisfies readonly Api.UsageInvoiceStatus[]
+export type UsageInvoiceStatus = (typeof USAGE_INVOICE_STATUSES)[number]
+export const USAGE_INVOICE_STATUS_LABELS: Record<UsageInvoiceStatus, string> = { held: 'Held', invoiced: 'Invoiced', waived: 'Waived', failed: 'Failed' }
+export const USAGE_INVOICE_STATUS_STYLES: Record<UsageInvoiceStatus, BadgeVariant> = { held: 'secondary', invoiced: 'default', waived: 'outline', failed: 'destructive' }
+
 export const BILLING_STATUS_LABELS: Record<BillingStatus, string> = {
   trial: 'Trial',
   active: 'Active',

@@ -2,8 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Billing\UsageBiller;
+use App\Enums\UsageInvoiceStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Billing\StaffUsageInvoiceIndexRequest;
 use App\Http\Requests\Billing\StoreGrantRequest;
+use App\Http\Requests\Billing\WaiveUsageInvoiceRequest;
 use App\Http\Requests\Staff\StaffAgencyIndexRequest;
 use App\Http\Requests\Staff\StaffUserIndexRequest;
 use App\Http\Requests\Staff\StoreInviteRequest;
@@ -13,9 +17,11 @@ use App\Http\Resources\InviteResource;
 use App\Http\Resources\StaffAgencyResource;
 use App\Http\Resources\StaffOverviewResource;
 use App\Http\Resources\StaffUserResource;
+use App\Http\Resources\UsageInvoiceResource;
 use App\Models\Agency;
 use App\Models\Grant;
 use App\Models\Invite;
+use App\Models\UsageInvoice;
 use App\Models\User;
 use App\Services\StaffAccess;
 use DomainException;
@@ -232,5 +238,41 @@ class StaffController extends Controller
         }
 
         return new GrantResource($grant->load('grantedBy'));
+    }
+
+    /**
+     * List metered overage
+     *
+     * Months billed for metered use, newest first. By default the ones waiting for staff:
+     * `held` (past the review limit) and `failed` (Stripe refused; check Stripe first).
+     */
+    public function usageInvoices(StaffUsageInvoiceIndexRequest $request)
+    {
+        $status = $request->validated('status');
+
+        return UsageInvoiceResource::collection(UsageInvoice::with(['agency', 'decider'])
+            ->whereIn('status', $status ? [$status] : [UsageInvoiceStatus::Held, UsageInvoiceStatus::Failed])
+            ->latest('period')->latest('id')->limit(200)->get());
+    }
+
+    /**
+     * Release metered overage
+     *
+     * Invoices a held month, or tries a failed one again. Check Stripe before releasing a
+     * failed one: it may have made the invoice. 422 unless held or failed.
+     */
+    public function releaseUsageInvoice(Request $request, UsageInvoice $usageInvoice, UsageBiller $biller): UsageInvoiceResource
+    {
+        return new UsageInvoiceResource($biller->release($usageInvoice, $request->user())->load(['agency', 'decider']));
+    }
+
+    /**
+     * Waive metered overage
+     *
+     * Not charged; `note` says why. 422 unless held or failed.
+     */
+    public function waiveUsageInvoice(WaiveUsageInvoiceRequest $request, UsageInvoice $usageInvoice, UsageBiller $biller): UsageInvoiceResource
+    {
+        return new UsageInvoiceResource($biller->waive($usageInvoice, $request->user(), $request->validated('note'))->load(['agency', 'decider']));
     }
 }

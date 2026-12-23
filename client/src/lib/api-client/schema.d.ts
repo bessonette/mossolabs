@@ -1018,6 +1018,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/usage-invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List metered overage
+         * @description Months billed for metered use, newest first. By default the ones waiting for staff:
+         *     `held` (past the review limit) and `failed` (Stripe refused; check Stripe first).
+         */
+        get: operations["staff.usageInvoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/usage-invoices/{usageInvoice}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Release metered overage
+         * @description Invoices a held month, or tries a failed one again. Check Stripe before releasing a
+         *     failed one: it may have made the invoice. 422 unless held or failed.
+         */
+        post: operations["staff.releaseUsageInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/usage-invoices/{usageInvoice}/waive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Waive metered overage
+         * @description Not charged; `note` says why. 422 unless held or failed.
+         */
+        post: operations["staff.waiveUsageInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/invites": {
         parameters: {
             query?: never;
@@ -1471,6 +1533,35 @@ export interface components {
                     limit: number | null;
                 };
             };
+            metered: {
+                meter: string;
+                name: string;
+                period: string;
+                from: string;
+                to: string;
+                used: number;
+                billable: number;
+                included: number | null;
+                overage: number;
+                per: number;
+                unit_amount: number;
+                units: number;
+                amount: number;
+                billed: boolean;
+                review_at: number | null;
+            }[];
+            usage_invoices: {
+                id: number;
+                meter: string;
+                period: string;
+                used: number;
+                included: number;
+                overage: number;
+                units: number;
+                amount: number;
+                currency: string;
+                status: components["schemas"]["UsageMonthStatus"];
+            }[];
             currency: string;
             plans: {
                 key: string;
@@ -1479,6 +1570,7 @@ export interface components {
                 limits: {
                     workspaces: number | null;
                     members: number | null;
+                    views: number | null;
                 };
                 prices: {
                     month: number;
@@ -1599,6 +1691,7 @@ export interface components {
             limits: {
                 workspaces?: number;
                 members?: number;
+                views?: number;
             } | null;
             note: string;
             active: boolean;
@@ -2035,6 +2128,8 @@ export interface components {
             limits?: {
                 workspaces?: number | null;
                 members?: number | null;
+                /** @description Views a month (metered; see config/billing.php `meters`). */
+                views?: number | null;
             };
             /** @description Why: a comp, a custom deal, a longer trial. Shown to other staff. */
             note: string;
@@ -2548,6 +2643,56 @@ export interface components {
              */
             embed_domains?: string[] | null;
         };
+        /** UsageInvoiceResource */
+        UsageInvoiceResource: {
+            id: number;
+            meter: string;
+            period: string;
+            plan: string | null;
+            used: number;
+            included: number;
+            overage: number;
+            units: number;
+            amount: number;
+            currency: string;
+            status: components["schemas"]["UsageInvoiceStatus"];
+            note: string | null;
+            stripe_invoice_id: string | null;
+            decided_by: {
+                id: number;
+                name: string;
+            } | null;
+            decided_at: string | null;
+            agency?: {
+                id: number;
+                name: string;
+                slug: string;
+            };
+            created_at: string;
+        };
+        /**
+         * UsageInvoiceStatus
+         * @description What happened to a month's metered overage.
+         *     | |
+         *     |---|
+         *     | `held` <br/> Over the review limit (config billing.review_multiple): waits for staff to release or waive it. |
+         *     | `invoiced` <br/> Sent to Stripe as an invoice, which Stripe finalizes and collects. |
+         *     | `waived` <br/> Not charged: a staff grant (comped), or staff waived it. |
+         *     | `failed` <br/> Stripe refused or did not answer. Staff check Stripe, then release it again or waive it. |
+         * @enum {string}
+         */
+        UsageInvoiceStatus: "held" | "invoiced" | "waived" | "failed";
+        /**
+         * UsageMonthStatus
+         * @description A month over the allowance as its owner sees it: staff's held and failed are both "review".
+         *     | |
+         *     |---|
+         *     | `review` <br/> Staff are looking at it before anything is charged. |
+         *     | `invoiced` <br/>  |
+         *     | `waived` <br/> Not charged. |
+         * @enum {string}
+         */
+        UsageMonthStatus: "review" | "invoiced" | "waived";
         /** UserResource */
         UserResource: {
             id: number;
@@ -2555,6 +2700,11 @@ export interface components {
             email: string;
             is_staff: boolean;
             created_at: string;
+        };
+        /** WaiveUsageInvoiceRequest */
+        WaiveUsageInvoiceRequest: {
+            /** @description Why it is not charged, for the record. */
+            note: string;
         };
         /**
          * WorkStage
@@ -4451,6 +4601,94 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "staff.usageInvoices": {
+        parameters: {
+            query?: {
+                /**
+                 * @description Only these; default: held and failed, the ones waiting for staff.
+                 *     | |
+                 *     |---|
+                 *     | `held` <br/> Over the review limit (config billing.review_multiple): waits for staff to release or waive it. |
+                 *     | `invoiced` <br/> Sent to Stripe as an invoice, which Stripe finalizes and collects. |
+                 *     | `waived` <br/> Not charged: a staff grant (comped), or staff waived it. |
+                 *     | `failed` <br/> Stripe refused or did not answer. Staff check Stripe, then release it again or waive it. |
+                 */
+                status?: components["schemas"]["UsageInvoiceStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `UsageInvoiceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageInvoiceResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "staff.releaseUsageInvoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The usage invoice ID */
+                usageInvoice: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `UsageInvoiceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageInvoiceResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "staff.waiveUsageInvoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The usage invoice ID */
+                usageInvoice: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WaiveUsageInvoiceRequest"];
+            };
+        };
+        responses: {
+            /** @description `UsageInvoiceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageInvoiceResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "staff.invites": {

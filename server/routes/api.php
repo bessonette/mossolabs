@@ -142,6 +142,9 @@ Route::prefix('staff')->middleware(['auth:sanctum', 'app-token', 'staff'])->grou
     Route::get('agencies/{agency}/grants', [StaffController::class, 'grants']);
     Route::post('agencies/{agency}/grants', [StaffController::class, 'storeGrant']);
     Route::delete('agencies/{agency}/grants/{grant}', [StaffController::class, 'revokeGrant'])->scopeBindings();
+    Route::get('usage-invoices', [StaffController::class, 'usageInvoices']);
+    Route::post('usage-invoices/{usageInvoice}/release', [StaffController::class, 'releaseUsageInvoice']);
+    Route::post('usage-invoices/{usageInvoice}/waive', [StaffController::class, 'waiveUsageInvoice']);
     Route::get('invites', [StaffController::class, 'invites']);
     Route::post('invites', [StaffController::class, 'storeInvite']);
     Route::delete('invites/{invite}', [StaffController::class, 'destroyInvite']);
