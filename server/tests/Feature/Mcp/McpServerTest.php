@@ -73,7 +73,8 @@ class McpServerTest extends TestCase
 
         $tools = $this->rpc($api, 'tools/list')->assertOk()->json('result.tools.*.name');
         $this->assertEqualsCanonicalizing(
-            ['list-workspaces', 'get-brand', 'list-images', 'list-blocks', 'get-block', 'save-block', 'list-templates', 'get-template', 'save-template', 'render-mjml'],
+            ['list-workspaces', 'get-brand', 'list-images', 'list-blocks', 'get-block', 'save-block', 'list-templates', 'get-template', 'save-template', 'render-mjml',
+                'list-projects', 'get-project', 'save-project', 'clone-project', 'save-deliverable', 'save-task'],
             $tools,
         );
 
@@ -126,9 +127,34 @@ class McpServerTest extends TestCase
         $agent->tool(ListTemplates::class, ['workspace' => 'aurora-coffee'])->assertStructuredContentPath('templates.0.overlay', 'Holiday');
         $agent->tool(GetTemplate::class, ['workspace' => 'aurora-coffee', 'id' => $template->id])->assertStructuredContentPath('mjml', $mjml);
 
+        // The email's own variables reach the block it includes; one nothing sets is named with its block.
+        Block::factory()->for($this->aurora)->create(['name' => 'CTA', 'slug' => 'cta', 'mjml' => '<mj-section><mj-column><mj-button href="var(--cta-url)">var(--cta-label, Shop)</mj-button></mj-column></mj-section>']);
+        $withCta = "<mjml>\n<mj-body>\n<mj-include path=\"cta\" />\n</mj-body>\n</mjml>";
+        $agent->tool(RenderMjml::class, ['workspace' => 'aurora-coffee', 'mjml' => $withCta])->assertOk()
+            ->assertStructuredContentPath('ok', false)
+            ->assertStructuredContentPath('warnings.0.variable', 'cta-url')
+            ->assertStructuredContentPath('warnings.0.line', 3)
+            ->assertSee('Block \"cta\" uses var(--cta-url)', false);
+        $variables = [['name' => 'cta-url', 'value' => 'https://example.com/roast']];
+        $agent->tool(RenderMjml::class, ['workspace' => 'aurora-coffee', 'mjml' => $withCta, 'variables' => $variables, 'include_text' => true])->assertOk()
+            ->assertStructuredContentPath('ok', true)
+            ->assertStructuredContentPath('text', "Shop (https://example.com/roast)\n");
+        $agent->tool(SaveTemplate::class, ['workspace' => 'aurora-coffee', 'id' => $template->id, 'variables' => $variables])->assertOk();
+        $agent->tool(GetTemplate::class, ['workspace' => 'aurora-coffee', 'id' => $template->id])->assertStructuredContentPath('variables', $variables);
+        $agent->tool(SaveTemplate::class, ['workspace' => 'aurora-coffee', 'id' => $template->id, 'variables' => [['name' => 'Bad name', 'value' => 'x']]])->assertHasErrors();
+
+        // One use of a block gets its own value on the include; campaign tracking lands on every link.
+        $twice = "<mjml>\n<mj-body>\n<mj-include path=\"cta\" cta-url=\"https://example.com/a\" cta-label=\"First\" />\n<mj-include path=\"cta\" />\n</mj-body>\n</mjml>";
+        $agent->tool(RenderMjml::class, ['workspace' => 'aurora-coffee', 'mjml' => $twice, 'variables' => $variables, 'utm' => ['source' => 'news', 'medium' => 'email'], 'include_text' => true])->assertOk()
+            ->assertStructuredContentPath('ok', true)
+            ->assertStructuredContentPath('text', "First (https://example.com/a?utm_source=news&utm_medium=email)\n\nShop (https://example.com/roast?utm_source=news&utm_medium=email)\n");
+        $agent->tool(SaveTemplate::class, ['workspace' => 'aurora-coffee', 'id' => $template->id, 'utm' => ['source' => 'news']])->assertOk();
+        $agent->tool(GetTemplate::class, ['workspace' => 'aurora-coffee', 'id' => $template->id])->assertStructuredContentPath('utm.source', 'news');
+        $this->assertSame($variables, $template->fresh()->variables);
+
         // Update: only what is sent changes; an empty overlay takes it off.
         $agent->tool(SaveTemplate::class, ['workspace' => 'aurora-coffee', 'id' => $template->id, 'subject' => 'Hello again', 'overlay' => ''])->assertOk();
-        $this->assertSame(['Welcome', 'Hello again', $mjml, null], array_values($template->fresh()->only(['name', 'subject', 'mjml', 'style_id'])));
+        $this->assertSame(['Welcome', 'Hello again', $mjml, null, $variables], array_values($template->fresh()->only(['name', 'subject', 'mjml', 'style_id', 'variables'])));
     }
 
     public function test_problems_come_back_with_their_lines_and_the_template_is_still_saved(): void
@@ -138,7 +164,7 @@ class McpServerTest extends TestCase
 
         $agent->tool(RenderMjml::class, ['workspace' => 'aurora-coffee', 'mjml' => $mjml])->assertOk()
             ->assertStructuredContentPath('ok', false)
-            ->assertStructuredContentPath('warnings.0', ['message' => 'Block "nope" does not exist in this workspace.', 'line' => 3])
+            ->assertStructuredContentPath('warnings.0', ['message' => 'Block "nope" does not exist for this client.', 'line' => 3])
             ->assertStructuredContentPath('warnings.1.line', 4)
             ->assertStructuredContentPath('issues.0.line', 4)
             ->assertStructuredContentMissingPath('html');
@@ -228,7 +254,7 @@ class McpServerTest extends TestCase
 
         $mjml = '<mjml><mj-body><mj-section><mj-column><mj-image src="asset:hero.png" /><mj-image src="asset:nope.png" /></mj-column></mj-section></mj-body></mjml>';
         $agent->tool(RenderMjml::class, ['workspace' => 'aurora-coffee', 'mjml' => $mjml, 'include_html' => true])->assertOk()
-            ->assertStructuredContentPath('warnings.0.message', 'Image "nope.png" is not in this workspace\'s images.')
+            ->assertStructuredContentPath('warnings.0.message', 'Image "nope.png" is not among this client\'s images.')
             ->assertSee($publicUrl)
             ->assertDontSee('/clean');
     }

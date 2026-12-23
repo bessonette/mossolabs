@@ -1,0 +1,30 @@
+meta {
+  name: Delete a deliverable
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/projects/:project/deliverables/:deliverable
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The project ID')
+  project: 
+  @description('The deliverable ID')
+  deliverable: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  With its tasks. 204.
+}

@@ -19,4 +19,6 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+/** A CTA block that takes its link and label from the email. */
+export const ExpectsVariables: Story = { args: { slug: 'cta', description: 'The button. Set cta-url in the email.', usedBy: [], expects: ['cta-url', 'cta-label'] } }
 export const NotIncluded: Story = { args: { slug: 'footer', description: '', usedBy: [] } }

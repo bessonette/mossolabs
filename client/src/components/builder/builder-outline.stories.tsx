@@ -48,9 +48,9 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The Welcome template. Click a row, use the arrow keys, Alt+arrows to move, drag rows. */
+/** The Welcome email. Click a row, use the arrow keys, Alt+arrows to move, drag rows. */
 export const Default: Story = { render: () => <Stateful src={templateFixture.mjml} /> }
-/** The headline selected: the move and delete buttons apply to it. */
+/** The headline selected: the move and delete buttons apply to it, and its row shows Duplicate (as any row does under the pointer). */
 export const Selected: Story = { render: () => <Stateful src={templateFixture.mjml} selected={[0, 0, 1, 0, 1]} /> }
 /** Comments and ESP tags are rows in mono; an unknown element shows its tag. */
 export const RawAndUnknown: Story = { render: () => <Stateful src={espTemplateMjmlFixture} selected={[0, 0, 2]} /> }
@@ -59,5 +59,5 @@ export const Block: Story = {
   render: () => <Stateful kind="block" src={'<mj-section>\n  <mj-column>\n    <mj-text>Promo</mj-text>\n  </mj-column>\n</mj-section>\n'} />,
 }
 export const EmptyBody: Story = { render: () => <Stateful src="<mjml><mj-body></mj-body></mjml>" /> }
-/** A template without an mj-body has nothing to outline. */
+/** An email without an mj-body has nothing to outline. */
 export const NoBody: Story = { args: { src: '<mjml></mjml>', tree: treeOf('<mjml></mjml>'), scope: null } }

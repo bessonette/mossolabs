@@ -35,6 +35,8 @@ class TemplateController extends Controller
      * Create a template
      *
      * `mjml` is stored as written. `style_id` is an overlay of this workspace, or null.
+     * `variables` are the email's own `var(--name)` values: `[{name: "cta-url", value: "https://…"}]`.
+     * `utm` is campaign tracking added to every link: `{source, medium, campaign, term, content}`.
      */
     public function store(StoreTemplateRequest $request, Agency $agency, Workspace $workspace)
     {
@@ -58,7 +60,8 @@ class TemplateController extends Controller
     /**
      * Save a template
      *
-     * Send only what changes. `style_id: null` takes the overlay off.
+     * Send only what changes. `style_id: null` takes the overlay off. `variables` replaces
+     * the whole list and `utm` the whole set.
      */
     public function update(UpdateTemplateRequest $request, Agency $agency, Workspace $workspace, Template $template): TemplateResource
     {

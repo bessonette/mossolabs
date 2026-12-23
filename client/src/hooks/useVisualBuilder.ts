@@ -70,6 +70,7 @@ export function useVisualBuilder({
   const [state, dispatch] = useReducer(sourceReducer, { value: initial, history: emptyHistory })
   const [view, storeView] = useEditorView()
   const [selected, setSelected] = useState<number[] | null>(null)
+  const [picked, setPicked] = useState(0)
   const reveal = useRef<{ offset: number } | { line: number } | null>(null)
 
   const tree = treeOf(state.value)
@@ -85,6 +86,16 @@ export function useVisualBuilder({
     },
     [change],
   )
+
+  /**
+   * A click in the preview (EmailPreview's onPick). The path comes from the preview frame, which
+   * holds untrusted markup: it only ever becomes a selection, and `validSelection` drops one
+   * that is not a node the outline shows.
+   */
+  const pick = useCallback((path: number[]) => {
+    setSelected(path)
+    setPicked((n) => n + 1)
+  }, [])
 
   /** Code -> Build selects the node under the code cursor; Build -> Code puts the cursor on the selection. */
   const setView = (v: SourceView) => {
@@ -154,7 +165,8 @@ export function useVisualBuilder({
     canRedo: state.history.future.length > 0,
     showInCode,
     insertSnippet,
-    /** What the preview outlines: the selection, in Build only. */
-    highlighted: view === 'build' ? selectedNode : undefined,
+    pick,
+    /** Counts the picks, so the Build view can bring the picked element's properties forward. */
+    picked,
   }
 }

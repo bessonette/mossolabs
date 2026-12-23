@@ -1,0 +1,24 @@
+meta {
+  name: List the agency's projects
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/projects
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Across every workspace you can open, soonest due first. `?status=active|on_hold|completed`.
+}

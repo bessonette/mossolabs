@@ -13,9 +13,9 @@ export interface UsageMeterProps {
   className?: string
 }
 
-const LABELS = { workspaces: 'Workspaces', members: 'People' } as const
+const LABELS = { workspaces: 'Clients', members: 'People' } as const
 
-/** "3 of 10 workspaces" with a bar, or "Unlimited people" with the count beside it. */
+/** "3 of 10 clients" with a bar, or "Unlimited people" with the count beside it. */
 export function UsageMeter({ noun, used, limit, className }: UsageMeterProps) {
   const label = LABELS[noun]
   const limited = typeof limit === 'number'

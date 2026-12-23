@@ -81,7 +81,7 @@ describe('assembleForExport', () => {
     const out = assembleForExport({ mjml: doc(imageTag('nope.jpg')) }, [hero], null)
     expect(out).toMatchObject({ images: [], banded: false })
     expect(out.mjml).toContain('asset:nope.jpg')
-    expect(out.warnings[0].message).toContain('"nope.jpg" is not in this workspace')
+    expect(out.warnings[0].message).toContain('"nope.jpg" is not among this client')
   })
 })
 

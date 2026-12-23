@@ -20,6 +20,14 @@ params:path {
 body:json {
   {
     "name": "",
+    "variables": "",
+    "utm": {
+      "source": "",
+      "medium": "",
+      "campaign": "",
+      "term": "",
+      "content": ""
+    },
     "subject": "",
     "preheader": "",
     "mjml": "",
@@ -33,4 +41,6 @@ assert {
 
 docs {
   `mjml` is stored as written. `style_id` is an overlay of this workspace, or null.
+  `variables` are the email's own `var(--name)` values: `[{name: "cta-url", value: "https://…"}]`.
+  `utm` is campaign tracking added to every link: `{source, medium, campaign, term, content}`.
 }

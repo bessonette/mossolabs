@@ -111,7 +111,7 @@ final readonly class Entitlements
         $limit = $this->limit($key);
 
         if ($limit !== null && $used >= $limit) {
-            $what = $key === 'members' ? ($limit === 1 ? 'person' : 'people') : ($limit === 1 ? 'workspace' : 'workspaces');
+            $what = $key === 'members' ? ($limit === 1 ? 'person' : 'people') : ($limit === 1 ? 'client' : 'clients');
             throw new BillingException("The {$this->planName()} plan allows $limit $what. An owner can change the plan under Billing.", BillingException::LIMIT_REACHED);
         }
     }

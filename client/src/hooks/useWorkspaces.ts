@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { apiFetch, jsonBody } from '@/lib/api'
-import type {
+import type { UpdatePreviewDataBody,
   StoreWorkspaceBody,
   SyncWorkspaceMembersBody,
   UpdateWorkspaceBody,
@@ -81,6 +81,16 @@ export const useUpdateWorkspace = (agency: string, workspace: string) => {
       queryClient.setQueryData(workspaceKeys.detail(agency, workspace), ws)
       return queryClient.invalidateQueries({ queryKey: agencyKeys.detail(agency) })
     },
+  })
+}
+
+/** PUT …/workspaces/{slug}/preview-data — sample values for ESP tags; anyone who builds in the workspace. */
+export const useUpdatePreviewData = (agency: string, workspace: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (preview_data: UpdatePreviewDataBody['preview_data']) =>
+      apiFetch<Workspace>(`${base(agency)}/${encodeURIComponent(workspace)}/preview-data`, { method: 'PUT', ...jsonBody({ preview_data }) }),
+    onSuccess: (ws) => queryClient.setQueryData(workspaceKeys.detail(agency, workspace), ws),
   })
 }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Workspaces\StoreWorkspaceRequest;
 use App\Http\Requests\Workspaces\SyncWorkspaceMembersRequest;
+use App\Http\Requests\Workspaces\UpdatePreviewDataRequest;
 use App\Http\Requests\Workspaces\UpdateWorkspaceRequest;
 use App\Http\Resources\WorkspaceResource;
 use App\Models\Agency;
@@ -73,6 +74,22 @@ class WorkspaceController extends Controller
         Gate::authorize('update', $workspace);
 
         $workspace->update($request->validated());
+
+        return new WorkspaceResource($workspace->load('users'));
+    }
+
+    /**
+     * Set the preview data
+     *
+     * Everyone who builds in the workspace. Sample values for the ESP's tags, replacing the
+     * whole list: `[{tag: "{{ first_name }}", value: "Ada"}]`. Previews show the value in
+     * place of the tag; the saved MJML and every export keep the tag.
+     */
+    public function previewData(UpdatePreviewDataRequest $request, Agency $agency, Workspace $workspace): WorkspaceResource
+    {
+        Gate::authorize('build', $workspace);
+
+        $workspace->update(['preview_data' => $request->validated('preview_data')]);
 
         return new WorkspaceResource($workspace->load('users'));
     }

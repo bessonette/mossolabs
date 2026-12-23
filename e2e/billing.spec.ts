@@ -19,7 +19,7 @@ test('an owner sees Billing in the agency nav, and the comped plan with its usag
   await expect(page.getByRole('heading', { level: 2, name: 'Agency' })).toBeVisible()
   await expect(page.locator('[data-kind="billing"]')).toHaveText('Comped')
   await expect(page.getByText('Comped by Mosso Labs. There is nothing to pay.')).toBeVisible()
-  await expect(page.getByRole('meter', { name: 'Workspaces' })).toHaveAttribute('aria-valuetext', /^\d+ of 25 workspaces$/)
+  await expect(page.getByRole('meter', { name: 'Clients' })).toHaveAttribute('aria-valuetext', /^\d+ of 25 clients$/)
   await expect(page.getByText('Unlimited people')).toBeVisible()
   // Comped: nothing to buy, and no Stripe customer to manage.
   await expect(page.getByRole('heading', { name: 'Choose a plan' })).toHaveCount(0)
@@ -28,7 +28,7 @@ test('an owner sees Billing in the agency nav, and the comped plan with its usag
   await expect(page.locator('[data-billing-status]')).toHaveCount(0)
 })
 
-test('an admin has no Billing tab, and its URL sends them to the workspaces', async ({ loginAs }) => {
+test('an admin has no Billing link, and its URL sends them to the clients', async ({ loginAs }) => {
   const page = await loginAs('admin')
   await page.goto(`/a/${SEEDED_AGENCY.slug}`)
   const nav = page.getByRole('navigation', { name: 'Agency' })
@@ -37,7 +37,7 @@ test('an admin has no Billing tab, and its URL sends them to the workspaces', as
 
   await page.goto(`/a/${SEEDED_AGENCY.slug}/billing`)
   await expect(page).toHaveURL(new RegExp(`/a/${SEEDED_AGENCY.slug}$`))
-  await expect(page.getByRole('heading', { level: 1, name: 'Workspaces' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Clients' })).toBeVisible()
 })
 
 test('a new agency is on its trial and can pick a plan, monthly or yearly', async ({ page }) => {
@@ -48,7 +48,7 @@ test('a new agency is on its trial and can pick a plan, monthly or yearly', asyn
   await expect(page.getByRole('heading', { level: 2, name: 'Studio' })).toBeVisible()
   await expect(page.locator('[data-kind="billing"]')).toHaveText('Trial')
   await expect(page.getByText(/^The trial ends on .+\(in 1[34] days\)/)).toBeVisible()
-  await expect(page.getByRole('meter', { name: 'Workspaces' })).toHaveAttribute('aria-valuetext', '0 of 10 workspaces')
+  await expect(page.getByRole('meter', { name: 'Clients' })).toHaveAttribute('aria-valuetext', '0 of 10 clients')
   // Fourteen days left: no banner yet.
   await expect(page.locator('[data-billing-status]')).toHaveCount(0)
 

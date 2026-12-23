@@ -1,0 +1,144 @@
+import { useId, useState } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import type { Person, Task, UpdateTaskBody } from '@/hooks/useProjects'
+import { WORK_STAGE_LABELS } from '@/lib/constants'
+import { isPast } from '@/lib/projects'
+import { cn } from '@/lib/utils'
+import { DayInput } from './day-input'
+
+export interface TaskListProps {
+  tasks: readonly Task[]
+  people: readonly Person[]
+  /** Tick (true) or reopen (false). */
+  onToggle: (task: Task, done: boolean) => void
+  /** Assignee or due date changed. */
+  onUpdate: (task: Task, body: UpdateTaskBody) => void
+  onDelete: (task: Task) => void
+  /** A new task with this title. */
+  onAdd: (title: string) => void
+  /** What the tasks belong to, for the add field's label: "Add a task to Welcome email". */
+  owner: string
+  disabled?: boolean
+  className?: string
+}
+
+/**
+ * A checklist: tick, assign, date and delete each task, and add one by typing its title. Rows keep
+ * their height when ticked, so the list never jumps.
+ */
+export function TaskList({ tasks, people, onToggle, onUpdate, onDelete, onAdd, owner, disabled, className }: TaskListProps) {
+  const [title, setTitle] = useState('')
+  const addId = useId()
+  const peopleOptions = people.map((p) => ({ value: String(p.id), label: p.name }))
+  const add = () => {
+    const t = title.trim()
+    if (!t) return
+    onAdd(t.slice(0, 200))
+    setTitle('')
+  }
+
+  return (
+    <div className={className}>
+      {tasks.length > 0 && (
+        <ul aria-label={`Tasks of ${owner}`} className="divide-y border-y">
+          {tasks.map((task) => {
+            const late = !task.done && isPast(task.due_on)
+            return (
+              <li key={task.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-1.5">
+                <TaskCheck task={task} disabled={disabled} onToggle={onToggle} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="w-14 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+                    {task.stage ? WORK_STAGE_LABELS[task.stage] : ''}
+                  </span>
+                  <NativeSelect
+                    size="sm"
+                    className="w-40"
+                    aria-label={`Assignee of ${task.title}`}
+                    placeholder="Unassigned"
+                    options={peopleOptions}
+                    value={task.assignee ? String(task.assignee.id) : ''}
+                    disabled={disabled}
+                    onChange={(e) => onUpdate(task, { assignee_id: e.target.value ? Number(e.target.value) : null })}
+                  />
+                  <DayInput
+                    size="sm"
+                    aria-label={`Due date of ${task.title}`}
+                    value={task.due_on}
+                    disabled={disabled}
+                    onCommit={(due_on) => onUpdate(task, { due_on })}
+                    className={cn(late && 'border-destructive text-destructive')}
+                    title={late ? 'Past its due date' : undefined}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Delete task ${task.title}`}
+                    disabled={disabled}
+                    onClick={() => onDelete(task)}
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      <form
+        className="mt-2 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          add()
+        }}
+      >
+        <label htmlFor={addId} className="sr-only">{`Add a task to ${owner}`}</label>
+        <Input
+          id={addId}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Add a task…"
+          maxLength={200}
+          disabled={disabled}
+          className="h-8 md:text-sm"
+        />
+        <Button type="submit" variant="outline" size="sm" disabled={disabled || !title.trim()}>
+          <Plus />
+          Add task
+        </Button>
+      </form>
+    </div>
+  )
+}
+
+/**
+ * The tick box and title. It shows the click at once, whatever the cache does in between, and
+ * goes back to the task's own value whenever a new copy of the task arrives (saved, or rolled back).
+ */
+function TaskCheck({ task, disabled, onToggle }: { task: Task; disabled?: boolean; onToggle: (task: Task, done: boolean) => void }) {
+  const [pending, setPending] = useState<boolean | null>(null)
+  const [seen, setSeen] = useState(task)
+  if (task !== seen) {
+    setSeen(task)
+    setPending(null)
+  }
+  const done = pending ?? task.done
+  return (
+    <label className="flex min-w-48 flex-1 cursor-pointer items-center gap-2.5 text-sm">
+      <input
+        type="checkbox"
+        checked={done}
+        disabled={disabled}
+        onChange={(e) => {
+          setPending(e.target.checked)
+          onToggle(task, e.target.checked)
+        }}
+        className="size-4 shrink-0 cursor-pointer accent-foreground disabled:cursor-not-allowed"
+      />
+      <span className={cn('min-w-0', done && 'text-muted-foreground line-through')}>{task.title}</span>
+    </label>
+  )
+}

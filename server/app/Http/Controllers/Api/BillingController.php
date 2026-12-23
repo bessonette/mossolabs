@@ -54,7 +54,7 @@ class BillingController extends Controller
             throw ValidationException::withMessages(['plan' => sprintf(
                 '%s allows %s and %s. This agency has more: remove some first, or choose a larger plan.',
                 config("billing.plans.$plan.name"),
-                $limits['workspaces'] === null ? 'any number of workspaces' : "{$limits['workspaces']} workspaces",
+                $limits['workspaces'] === null ? 'any number of clients' : "{$limits['workspaces']} clients",
                 $limits['members'] === null ? 'any number of people' : ($limits['members'] === 1 ? '1 person' : "{$limits['members']} people"),
             )]);
         }

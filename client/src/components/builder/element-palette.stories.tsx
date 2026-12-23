@@ -13,9 +13,9 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Standard elements, the workspace's blocks and its images. Click to add, or drag onto the outline. */
+/** Standard elements, the client's blocks and its images. Click to add, or drag onto the outline. */
 export const Default: Story = {}
-/** A new workspace: no blocks or images yet. */
+/** A new client: no blocks or images yet. */
 export const Empty: Story = { args: { blocks: [], assets: [] } }
-/** A template without an mj-body: nothing can be added. */
+/** An email without an mj-body: nothing can be added. */
 export const Disabled: Story = { args: { disabled: true } }

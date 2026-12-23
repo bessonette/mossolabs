@@ -23,7 +23,7 @@ async function add(page: Page, name: string) {
   await page.getByRole('region', { name: 'Add elements' }).getByRole('button', { name: new RegExp(`^${name}\\b`) }).click()
 }
 
-test('build an email from an empty template without writing MJML', async ({ page }) => {
+test('build an email from an empty one without writing MJML', async ({ page }) => {
   const owner = await createUser()
   const { base, url } = await workspaceOf(owner)
   await api(owner.token, 'POST', `${base}/blocks`, {
@@ -69,7 +69,8 @@ test('build an email from an empty template without writing MJML', async ({ page
   await expect(preview(page).getByText('Hello from Build')).toBeVisible()
   await expect(preview(page).getByRole('link', { name: 'Go now' })).toHaveAttribute('href', 'https://example.com/go')
   await expect(preview(page).getByText('Promo from the block')).toBeVisible()
-  await expect(page.locator('iframe[title="Email preview"]')).toHaveAttribute('sandbox', '')
+  // Build's preview runs one script, ours (click to select), and never has the app's origin.
+  await expect(page.locator('iframe[title="Email preview"]')).toHaveAttribute('sandbox', 'allow-scripts')
 
   // The same document in code.
   await views(page).getByRole('button', { name: 'Code' }).click()
@@ -202,4 +203,35 @@ test('the preview outlines the selection, and Show in code finds it', async ({ p
   await page.keyboard.press('ArrowUp')
   await views(page).getByRole('button', { name: 'Build' }).click()
   await expect(outline(page).getByRole('treeitem', { selected: true })).toContainText('Column')
+})
+
+test('a row of the outline duplicates its element', async ({ page }) => {
+  const owner = await createUser()
+  const { base, url } = await workspaceOf(owner)
+  const mjml = '<mjml>\n  <mj-body>\n    <mj-section>\n      <mj-column>\n        <!-- keep me -->\n        <mj-text>One</mj-text>\n        <mj-button href="https://example.com">Two</mj-button>\n      </mj-column>\n    </mj-section>\n  </mj-body>\n</mjml>\n'
+  const template = await api(owner.token, 'POST', `${base}/templates`, { name: 'Copies', mjml })
+  await injectToken(page, owner.token)
+  await page.goto(`${url}/t/${template.id}`)
+  await views(page).getByRole('button', { name: 'Build' }).click()
+
+  // The button on the row, without selecting it first: the copy lands after it and is selected.
+  const one = rows(page).filter({ hasText: 'One' })
+  await one.hover()
+  await one.getByRole('button', { name: 'Duplicate Text' }).click()
+  await expect(rows(page).filter({ hasText: 'One' })).toHaveCount(2)
+  await expect(rows(page).filter({ hasText: 'One' }).nth(1)).toHaveAttribute('aria-selected', 'true')
+
+  // A whole section, with everything in it.
+  await rows(page).filter({ hasText: 'Section' }).first().hover()
+  await rows(page).filter({ hasText: 'Section' }).first().getByRole('button', { name: 'Duplicate Section' }).click()
+  await expect(rows(page).filter({ hasText: 'Two' })).toHaveCount(2)
+
+  // Only copies were added: the source is the original with the new lines spliced in.
+  await page.keyboard.press('ControlOrMeta+s')
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  const saved: string = (await api(owner.token, 'GET', `${base}/templates/${template.id}`)).mjml
+  const text = '        <mj-text>One</mj-text>\n'
+  const section = mjml.slice(mjml.indexOf('    <mj-section>'), mjml.indexOf('  </mj-body>')).replace(text, text + text)
+  // (The API trims the trailing newline.)
+  expect(saved).toBe(mjml.replace(text, text + text).replace('  </mj-body>', section + '  </mj-body>').trimEnd())
 })

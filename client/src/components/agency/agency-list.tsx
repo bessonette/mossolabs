@@ -24,7 +24,7 @@ export function AgencyList({ agencies, className }: AgencyListProps) {
             <div className="min-w-0 flex-1">
               <p className="font-medium group-hover:underline group-hover:underline-offset-4">{a.name}</p>
               <p className="text-sm text-muted-foreground">
-                {plural(a.members_count, 'member')} · {plural(a.workspaces_count, 'workspace')}
+                {plural(a.members_count, 'member')} · {plural(a.workspaces_count, 'client')}
               </p>
             </div>
             <RoleBadge value={a.role} />

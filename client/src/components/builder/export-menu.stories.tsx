@@ -26,7 +26,10 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Copy the assembled MJML, or download it or the compiled HTML (all in the browser). No images: nothing to say. */
+/**
+ * Copy the assembled MJML, or download it or the compiled HTML; the HTML without its html, head and
+ * body tags; the text version (all in the browser). No images: nothing to say.
+ */
 export const Default: Story = {}
 /** The email shows an image and no image host is set: the export uses the banded copies, and says so. */
 export const BandedImages: Story = { args: { source: { ...source, mjml: withHero } } }

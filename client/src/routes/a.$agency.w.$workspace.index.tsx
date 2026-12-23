@@ -40,15 +40,15 @@ function TemplatesPage() {
   const newButton = (
     <Button variant="brand" onClick={() => setCreating(true)} disabled={!canWrite}>
       <Plus />
-      New template
+      New email
     </Button>
   )
 
   return (
     <>
       <SectionHeader
-        title="Templates"
-        description={templates.data ? plural(templates.data.length, 'email') : 'The emails of this workspace.'}
+        title="Emails"
+        description={templates.data ? plural(templates.data.length, 'email') : 'The emails of this client.'}
         actions={newButton}
       />
       {templates.isPending || styles.isPending ? (
@@ -58,8 +58,8 @@ function TemplatesPage() {
       ) : templates.data.length === 0 ? (
         <EmptyState
           icon={LayoutTemplate}
-          title="No templates yet"
-          description="A template is one email: MJML on the left, the rendered email on the right."
+          title="No emails yet"
+          description="Write an email in MJML on the left and see it rendered on the right."
         />
       ) : (
         <TemplateTable
@@ -84,10 +84,10 @@ function TemplatesPage() {
           setCreating(open)
           if (!open) create.reset()
         }}
-        title="New template"
+        title="New email"
         description="It starts from a short example that uses the brand style."
-        label="Template name"
-        submitLabel="Create template"
+        label="Email name"
+        submitLabel="Create email"
         error={create.error}
         isPending={create.isPending}
         onSubmit={({ name }) =>
@@ -108,9 +108,9 @@ function TemplatesPage() {
             remove.reset()
           }
         }}
-        title="Delete this template?"
-        description={deleting ? `“${deleting.name}” will be removed for everyone in the workspace. This can't be undone.` : undefined}
-        confirmLabel="Delete template"
+        title="Delete this email?"
+        description={deleting ? `“${deleting.name}” will be removed for everyone who works on this client. This can't be undone.` : undefined}
+        confirmLabel="Delete email"
         variant="destructive"
         isPending={remove.isPending}
         error={remove.error}

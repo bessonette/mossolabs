@@ -77,7 +77,7 @@ class AssetController extends Controller
         Gate::authorize('build', $workspace);
 
         $assets = $workspace->assets()->orderBy('name')->get();
-        abort_if($assets->isEmpty(), 404, 'This workspace has no images.');
+        abort_if($assets->isEmpty(), 404, 'This client has no images.');
 
         $path = tempnam(sys_get_temp_dir(), 'assets');
         $zip = new ZipArchive;

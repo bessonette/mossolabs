@@ -152,7 +152,7 @@ export const ELEMENTS: readonly ElementSpec[] = [
   {
     tag: 'mj-include', label: 'Block', group: 'layout', palette: false,
     parents: ['mj-body', 'mj-wrapper', 'mj-section', 'mj-group', 'mj-column', 'mj-hero'],
-    description: 'A reusable block of this workspace.',
+    description: 'A reusable block of this client.',
     snippet: '<mj-include path="" />',
     fields: [{ name: 'path', label: 'Block', type: 'block' }],
   },

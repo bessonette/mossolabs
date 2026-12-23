@@ -35,7 +35,7 @@ class SyncWorkspaceMembersRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'user_ids.*.exists' => 'Only members of this agency can be assigned to a workspace.',
+            'user_ids.*.exists' => 'Only members of this agency can be assigned to a client.',
         ];
     }
 }

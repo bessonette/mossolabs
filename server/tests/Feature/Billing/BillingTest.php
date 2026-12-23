@@ -129,7 +129,7 @@ class BillingTest extends TestCase
         $this->adminOf($this->agency);
 
         $this->postJson($this->url('/checkout'), ['plan' => 'solo', 'interval' => 'month'])
-            ->assertJsonValidationErrors(['plan' => 'Solo allows 3 workspaces and 1 person']);
+            ->assertJsonValidationErrors(['plan' => 'Solo allows 3 clients and 1 person']);
         $this->getJson($this->url())->assertJsonPath('plans.0.fits', false)->assertJsonPath('plans.1.fits', true);
     }
 

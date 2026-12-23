@@ -100,7 +100,7 @@ export function ElementPalette({ blocks, assets, onAdd, onDragStart, onDragEnd, 
           ))}
         </Group>
       ))}
-      <Group title="Blocks" empty={blocks.length === 0 && <p className="px-3 py-1 text-sm text-muted-foreground">No blocks in this workspace yet.</p>}>
+      <Group title="Blocks" empty={blocks.length === 0 && <p className="px-3 py-1 text-sm text-muted-foreground">No blocks for this client yet.</p>}>
         {blocks.map((b) => (
           <Item
             key={b.id}
@@ -117,7 +117,7 @@ export function ElementPalette({ blocks, assets, onAdd, onDragStart, onDragEnd, 
         empty={
           assets.length === 0 && (
             <p className="px-3 py-1 text-sm text-muted-foreground">
-              No images in this workspace yet.{' '}
+              No images for this client yet.{' '}
               {agency && workspace && (
                 <Link to="/a/$agency/w/$workspace/images" params={{ agency, workspace }} className="underline underline-offset-4 hover:text-foreground">
                   Upload images

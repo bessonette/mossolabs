@@ -15,8 +15,8 @@ test('logging in through the form lands in the agency, and logging out returns t
 
   // One agency: /agencies goes straight into it.
   await expect(page).toHaveURL(new RegExp(`/a/${SEEDED_AGENCY.slug}$`))
-  await expect(page.getByRole('heading', { level: 1, name: 'Workspaces' })).toBeVisible()
-  await expect(page.getByRole('link', { name: SEEDED_AGENCY.name })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Clients' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Where you are' }).getByRole('button', { name: `Agency: ${SEEDED_AGENCY.name}. Switch agency` })).toBeVisible()
   for (const ws of SEEDED_AGENCY.workspaces) await expect(page.getByRole('link', { name: ws })).toBeVisible()
 
   await page.getByRole('button', { name: /account menu for owner user/i }).click()

@@ -7,7 +7,7 @@ const meta = {
   title: 'Layout/SectionHeader',
   component: SectionHeader,
   tags: ['autodocs'],
-  args: { title: 'Templates', description: '2 emails' },
+  args: { title: 'Emails', description: '2 emails' },
 } satisfies Meta<typeof SectionHeader>
 export default meta
 type Story = StoryObj<typeof meta>
@@ -18,7 +18,7 @@ export const WithAction: Story = {
     actions: (
       <Button variant="brand">
         <Plus />
-        New template
+        New email
       </Button>
     ),
   },

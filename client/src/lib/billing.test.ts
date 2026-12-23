@@ -34,12 +34,12 @@ describe('daysLeft', () => {
 
 describe('limits and usage', () => {
   it('names the limit', () => {
-    expect(fmtLimit(10, 'workspaces')).toBe('10 workspaces')
+    expect(fmtLimit(10, 'workspaces')).toBe('10 clients')
     expect(fmtLimit(1, 'members')).toBe('1 person')
     expect(fmtLimit(null, 'members')).toBe('Unlimited people')
   })
   it('names the usage', () => {
-    expect(fmtUsage(3, 10, 'workspaces')).toBe('3 of 10 workspaces')
+    expect(fmtUsage(3, 10, 'workspaces')).toBe('3 of 10 clients')
     expect(fmtUsage(1, 1, 'members')).toBe('1 of 1 person')
     expect(fmtUsage(4, null, 'members')).toBe('4 people')
   })

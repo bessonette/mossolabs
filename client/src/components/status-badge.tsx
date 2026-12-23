@@ -2,8 +2,12 @@ import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import {
   AGENCY_ROLE_LABELS, AGENCY_ROLE_STYLES,
   BILLING_STATUS_LABELS, BILLING_STATUS_STYLES,
+  DELIVERABLE_FLAG_LABELS, DELIVERABLE_FLAG_STYLES,
+  DELIVERABLE_KIND_LABELS, DELIVERABLE_KIND_STYLES,
+  DELIVERABLE_STATUS_LABELS, DELIVERABLE_STATUS_STYLES,
   GRANT_STATE_LABELS, GRANT_STATE_STYLES,
   INVITE_STATUS_LABELS, INVITE_STATUS_STYLES,
+  PROJECT_STATUS_LABELS, PROJECT_STATUS_STYLES,
   humanize,
 } from '@/lib/constants'
 
@@ -16,6 +20,14 @@ const MAPS = {
   billing: { labels: BILLING_STATUS_LABELS, styles: BILLING_STATUS_STYLES },
   /** GrantState: a staff grant, active, ended or revoked. */
   grant: { labels: GRANT_STATE_LABELS, styles: GRANT_STATE_STYLES },
+  /** ProjectStatus: active, on hold, completed. */
+  project: { labels: PROJECT_STATUS_LABELS, styles: PROJECT_STATUS_STYLES },
+  /** DeliverableStatus: planned … delivered. */
+  deliverable: { labels: DELIVERABLE_STATUS_LABELS, styles: DELIVERABLE_STATUS_STYLES },
+  /** DeliverableKind: email, landing page, form, graphic, other. */
+  kind: { labels: DELIVERABLE_KIND_LABELS, styles: DELIVERABLE_KIND_STYLES },
+  /** DeliverableFlag: where a deliverable's tasks and status disagree. */
+  flag: { labels: DELIVERABLE_FLAG_LABELS, styles: DELIVERABLE_FLAG_STYLES },
 } satisfies Record<string, { labels: Record<string, string>; styles: Record<string, BadgeVariant> }>
 
 export type BadgeKind = keyof typeof MAPS

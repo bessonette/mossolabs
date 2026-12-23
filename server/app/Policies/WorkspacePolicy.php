@@ -37,6 +37,21 @@ class WorkspacePolicy
         return $this->view($user, $workspace);
     }
 
+    /**
+     * Sign a deliverable off (approved, delivered), or take a sign-off back: owners and
+     * admins. Everyone else who works in the workspace moves it as far as "in review".
+     */
+    public function signOff(User $user, Workspace $workspace): Response
+    {
+        $role = $workspace->agency->roleOf($user);
+
+        return match (true) {
+            $role === null || $this->view($user, $workspace)->denied() => Response::denyAsNotFound(),
+            $role->canManage() => Response::allow(),
+            default => Response::deny('Only owners and admins of this agency sign a deliverable off. Put it in review for them.'),
+        };
+    }
+
     public function create(User $user, Agency $agency): Response
     {
         return $this->managers($user, $agency);

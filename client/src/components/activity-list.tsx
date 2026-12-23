@@ -70,16 +70,16 @@ function custom(a: Activity): string | undefined {
     case 'invite_revoked':
       return text(p.email) ? `revoked the invite for ${text(p.email)}` : 'revoked an invite'
     case 'workspace_members_changed':
-      return 'changed who is assigned to a workspace'
+      return 'changed who is assigned to a client'
     default:
       return undefined
   }
 }
 
-/** What a workspace owns, by `subject.type`: their entries name the kind ("the template “Welcome”"). */
-const WORKSPACE_RECORDS: Record<string, string> = { template: 'template', block: 'block', style: 'style' }
+/** What a workspace owns, by `subject.type`: their entries name the kind ("the email “Welcome”"). */
+const WORKSPACE_RECORDS: Record<string, string> = { template: 'email', block: 'block', style: 'style' }
 
-/** "created the template “Welcome” in Aurora Coffee" (the workspace when it is known). */
+/** "created the email “Welcome” in Aurora Coffee" (the workspace when it is known). */
 function workspaceRecord(a: Activity, verb: string, workspaces?: readonly Pick<Workspace, 'id' | 'name'>[]): string | undefined {
   const kind = a.subject ? WORKSPACE_RECORDS[a.subject.type] : undefined
   if (!kind) return undefined
@@ -88,7 +88,7 @@ function workspaceRecord(a: Activity, verb: string, workspaces?: readonly Pick<W
   return `${verb} the ${kind}${name ? ` ${name}` : ''}${workspace ? ` in ${workspace}` : ''}`
 }
 
-/** "updated this workspace" / "created “Aurora Coffee”" / "removed Ana Lima" / the entry's own text. */
+/** "updated this client" / "created “Aurora Coffee”" / "removed Ana Lima" / the entry's own text. */
 function sentence(a: Activity, subject?: string, workspaces?: readonly Pick<Workspace, 'id' | 'name'>[]): React.ReactNode {
   const verb = a.event ? VERBS[a.event] : undefined
   if (verb && !subject) {

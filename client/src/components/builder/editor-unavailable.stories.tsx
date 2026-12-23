@@ -8,7 +8,7 @@ const meta = {
   component: EditorUnavailable,
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen' },
-  args: { what: 'Template', back: <a href="#templates">← Templates</a> },
+  args: { what: 'Email', back: <a href="#templates">← Emails</a> },
 } satisfies Meta<typeof EditorUnavailable>
 export default meta
 type Story = StoryObj<typeof meta>

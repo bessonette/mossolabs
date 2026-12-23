@@ -11,7 +11,7 @@ import { blocksFixture, brandStyleFixture, templateFixture } from '@/lib/fixture
 const back = (
   <a href="#templates" className="inline-flex items-center gap-1 hover:text-foreground">
     <ArrowLeft className="size-4" aria-hidden />
-    Templates
+    Emails
   </a>
 )
 
@@ -22,7 +22,7 @@ const meta = {
   args: {
     back,
     name: 'Welcome',
-    nameLabel: 'Template name',
+    nameLabel: 'Email name',
     onNameChange: fn(),
     onSave: fn(),
     status: 'saved',
@@ -35,8 +35,8 @@ export const Saved: Story = {}
 export const Dirty: Story = { args: { status: 'dirty' } }
 export const Saving: Story = { args: { status: 'saving' } }
 export const NameError: Story = { args: { name: '', status: 'dirty', nameError: 'The name field is required.' } }
-/** As the template editor fills it. */
-export const Template: Story = {
+/** As the email editor fills it. */
+export const Email: Story = {
   args: {
     status: 'dirty',
     controls: (

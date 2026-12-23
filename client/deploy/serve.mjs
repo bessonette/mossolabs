@@ -66,28 +66,40 @@ const apiOrigin = (() => {
 // storage, signed URLs). Tighten img-src and switch to enforcing once production
 // has run clean.
 //
-// The email preview is an <iframe sandbox="" srcdoc=…>, and a srcdoc document inherits
-// this policy. Emails load their images from anywhere (img-src https:) and their web
-// fonts as a stylesheet <link> (mj-font: Google Fonts and the like) that pulls font
-// files from another host: hence style-src https: and font-src https:. The frame runs
-// no script (empty sandbox), so script-src stays 'self'.
+// The email preview is an <iframe srcdoc=…>, and a srcdoc document inherits this policy.
+// Emails load their images from anywhere (img-src https:) and their web fonts as a
+// stylesheet <link> (mj-font: Google Fonts and the like) that pulls font files from another
+// host: hence style-src https: and font-src https:. The frame runs no script of the email's;
+// in the Build view it runs one of ours, the click-to-select bridge, allowed by its hash
+// (PICK_SCRIPT_HASH in src/lib/builder/preview-frame.ts; its test keeps the two in step).
+const PICK_SCRIPT_HASH = 'sha256-wt8f/68O4zcU+N+gjMNxeHLUIE6AJ4GGQ/V40fM1lG4='
 const CSP = [
   "default-src 'self'",
   `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}`,
   "img-src 'self' data: blob: https:",
   "style-src 'self' 'unsafe-inline' https:",
   "font-src 'self' data: https:",
-  "script-src 'self'",
+  `script-src 'self' '${PICK_SCRIPT_HASH}'`,
+  "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
 ].join('; ')
 
+// Enforced now, whatever the report-only policy above is doing: the rules that nothing in
+// the app needs relaxed. No site may frame the app (clickjacking), and no frame of the app
+// may load a page: the preview is a srcdoc document, and a link or a meta refresh in an
+// email must not replace it with someone else's (index.html says the same in a <meta>, so
+// it holds on any host; frame-ancestors only works as a header).
+const ENFORCED_CSP = ["frame-ancestors 'none'", "frame-src 'none'", "object-src 'none'", "base-uri 'self'"].join('; ')
+
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': ENFORCED_CSP,
   'Content-Security-Policy-Report-Only': CSP,
 }
 

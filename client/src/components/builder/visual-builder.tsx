@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, SlidersHorizontal } from 'lucide-react'
 import { BuilderOutline, type DragItem } from '@/components/builder/builder-outline'
 import { ElementPalette } from '@/components/builder/element-palette'
@@ -24,9 +24,16 @@ export interface VisualBuilderProps {
   onEdit: (edit: Edit, key?: string) => void
   selected: number[] | null
   onSelect: (path: number[] | null) => void
+  /**
+   * Changes each time the selection is made from outside (a click in the preview): the
+   * properties come forward, with the cursor in the element's text when it has one.
+   */
+  picked?: number
   blocks: readonly Pick<Block, 'id' | 'name' | 'slug' | 'description' | 'mjml'>[]
   assets: readonly Pick<Asset, 'id' | 'name' | 'url' | 'width' | 'height'>[]
   variables: Variables
+  /** The styles' variables alone (see PropertiesPanel). */
+  styleVariables?: Variables
   onShowInCode: (offset: number) => void
   onOpenBlock?: (block: Pick<Block, 'id' | 'slug'>) => void
   agency?: string
@@ -45,9 +52,11 @@ export function VisualBuilder({
   onEdit,
   selected,
   onSelect,
+  picked = 0,
   blocks,
   assets,
   variables,
+  styleVariables,
   onShowInCode,
   onOpenBlock,
   agency,
@@ -57,6 +66,16 @@ export function VisualBuilder({
 }: VisualBuilderProps) {
   const [panel, setPanel] = useState<BuilderPanel>(defaultPanel)
   const [drag, setDrag] = useState<DragItem | null>(null)
+  const [seenPick, setSeenPick] = useState(picked)
+  if (picked !== seenPick) {
+    setSeenPick(picked)
+    setPanel('properties')
+  }
+  const side = useRef<HTMLDivElement>(null)
+  const firstPick = useRef(picked)
+  useEffect(() => {
+    if (picked !== firstPick.current) side.current?.querySelector<HTMLElement>('[data-content-field]')?.focus()
+  }, [picked])
   const tree = treeOf(src)
   const scope = useMemo(() => scopeOf(tree, kind), [tree, kind])
 
@@ -83,7 +102,7 @@ export function VisualBuilder({
         <div className="flex h-9 shrink-0 items-center border-b px-2">
           <Segmented label="Side panel" value={panel} onChange={setPanel} options={PANELS} />
         </div>
-        <div className="min-h-0 flex-1 overflow-auto">
+        <div ref={side} className="min-h-0 flex-1 overflow-auto">
           {panel === 'add' ? (
             <div role="region" aria-label="Add elements">
               <ElementPalette
@@ -106,6 +125,7 @@ export function VisualBuilder({
                 selected={selected}
                 onEdit={onEdit}
                 variables={variables}
+                styleVariables={styleVariables}
                 blocks={blocks}
                 assets={assets}
                 onShowInCode={onShowInCode}

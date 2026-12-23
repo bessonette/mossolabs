@@ -1,0 +1,26 @@
+meta {
+  name: List the people of a workspace
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/people
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Everyone who can open it: who a project, deliverable or task can be given to.
+}

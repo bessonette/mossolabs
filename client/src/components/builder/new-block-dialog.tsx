@@ -35,7 +35,7 @@ export function NewBlockDialog({ open, onOpenChange, ...props }: NewBlockDialogP
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>New block</DialogTitle>
-          <DialogDescription>A piece of MJML that templates and other blocks include by its slug.</DialogDescription>
+          <DialogDescription>A piece of MJML that emails and other blocks include by its slug.</DialogDescription>
         </DialogHeader>
         {open && <NewBlockForm onCancel={() => onOpenChange(false)} {...props} />}
       </DialogContent>

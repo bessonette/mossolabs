@@ -1,0 +1,34 @@
+meta {
+  name: Set the preview data
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/preview-data
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "preview_data": ""
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Everyone who builds in the workspace. Sample values for the ESP's tags, replacing the
+  whole list: `[{tag: "{{ first_name }}", value: "Ada"}]`. Previews show the value in
+  place of the tag; the saved MJML and every export keep the tag.
+}

@@ -30,25 +30,25 @@ return [
     'plans' => [
         'solo' => [
             'name' => 'Solo',
-            'summary' => 'One person, up to 3 client workspaces.',
+            'summary' => 'One person, up to 3 clients.',
             'limits' => ['workspaces' => 3, 'members' => 1],
             'prices' => ['month' => $price('solo', 'month', 1900), 'year' => $price('solo', 'year', 19000)],
         ],
         'studio' => [
             'name' => 'Studio',
-            'summary' => 'Your whole team, up to 10 client workspaces.',
+            'summary' => 'Your whole team, up to 10 clients.',
             'limits' => ['workspaces' => 10, 'members' => null],
             'prices' => ['month' => $price('studio', 'month', 5900), 'year' => $price('studio', 'year', 59000)],
         ],
         'agency' => [
             'name' => 'Agency',
-            'summary' => 'Your whole team, up to 25 client workspaces.',
+            'summary' => 'Your whole team, up to 25 clients.',
             'limits' => ['workspaces' => 25, 'members' => null],
             'prices' => ['month' => $price('agency', 'month', 14900), 'year' => $price('agency', 'year', 149000)],
         ],
         'scale' => [
             'name' => 'Scale',
-            'summary' => 'Unlimited workspaces, on terms agreed with us.',
+            'summary' => 'Unlimited clients, on terms agreed with us.',
             'limits' => ['workspaces' => null, 'members' => null],
             'prices' => [],
         ],

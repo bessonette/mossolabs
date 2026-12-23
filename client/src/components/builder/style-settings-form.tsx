@@ -73,7 +73,7 @@ export function StyleSettingsForm({ value, onChange, inherited, overlay, error, 
       <p className="text-sm text-muted-foreground">
         {overlay
           ? 'Set only what this overlay changes. Empty fields inherit from the brand style; the placeholders show its values.'
-          : 'Every email in the workspace uses these. Empty fields use the defaults shown as placeholders.'}
+          : 'Every email of this client uses these. Empty fields use the defaults shown as placeholders.'}
       </p>
       {otherError && <ErrorAlert compact error={error} />}
 

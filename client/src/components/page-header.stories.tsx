@@ -9,7 +9,7 @@ const meta = {
   component: PageHeader,
   tags: ['autodocs'],
   args: {
-    title: 'Workspaces',
+    title: 'Clients',
     description: 'Everything you own, newest first.',
   },
 } satisfies Meta<typeof PageHeader>
@@ -21,7 +21,7 @@ export const WithActions: Story = {
   args: {
     actions: (
       <Button>
-        <Plus /> New workspace
+        <Plus /> New client
       </Button>
     ),
   },
@@ -30,8 +30,8 @@ export const WithEyebrowAndMeta: Story = {
   name: 'Eyebrow and meta (detail page)',
   args: {
     title: 'Aurora Coffee',
-    description: 'Client workspace · created 3 days ago',
-    eyebrow: <a href="#" className="hover:text-foreground">← Workspaces</a>,
+    description: 'Client · created 3 days ago',
+    eyebrow: <a href="#" className="hover:text-foreground">← Clients</a>,
     meta: <StatusBadge kind="role" value="admin" />,
     actions: <Button variant="outline">Rename</Button>,
   },

@@ -1,0 +1,45 @@
+meta {
+  name: Update a deliverable
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/projects/:project/deliverables/:deliverable
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The project ID')
+  project: 
+  @description('The deliverable ID')
+  deliverable: 
+}
+
+body:json {
+  {
+    "name": "",
+    "kind": "email",
+    "description": "",
+    "due_on": "",
+    "owner_id": "",
+    "template_id": "",
+    "status": "planned"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Send only what changes. Anyone working in the workspace moves `status` between
+  `planned`, `in_progress` and `in_review`. `approved` and `delivered` are a sign-off:
+  owners and admins only (403 otherwise), and so is moving back from one. `template_id`
+  links the email that is the deliverable.
+}

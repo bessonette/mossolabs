@@ -11,16 +11,16 @@ const meta = {
     open: true,
     onOpenChange: fn(),
     onSubmit: fn(),
-    title: 'New template',
+    title: 'New email',
     description: 'It starts from a short example that uses the brand style.',
-    label: 'Template name',
-    submitLabel: 'Create template',
+    label: 'Email name',
+    submitLabel: 'Create email',
   },
 } satisfies Meta<typeof NameDialog>
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const NewTemplate: Story = {}
+export const NewEmail: Story = {}
 export const NewOverlay: Story = {
   args: { title: 'New overlay', description: 'It starts empty, so it looks like the brand style until you change something.', label: 'Overlay name', submitLabel: 'Create overlay' },
 }

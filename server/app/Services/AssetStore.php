@@ -46,7 +46,7 @@ class AssetStore
             $quota = config('builder.asset_quota_mb') * 1024 * 1024;
             if ($used + strlen($bytes) > $quota) {
                 $left = max(0, round(($quota - $used) / 1048576, 1));
-                throw ValidationException::withMessages(['file' => 'This workspace holds '.config('builder.asset_quota_mb')." MB of images and has $left MB left. Delete some first."]);
+                throw ValidationException::withMessages(['file' => 'This client holds '.config('builder.asset_quota_mb')." MB of images and has $left MB left. Delete some first."]);
             }
 
             $existing?->delete(); // also removes its files

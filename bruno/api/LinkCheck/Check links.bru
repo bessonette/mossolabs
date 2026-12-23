@@ -1,0 +1,35 @@
+meta {
+  name: Check links
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/link-checks
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "urls": []
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Everyone who builds in the workspace. Up to 40 http(s) addresses; each comes back with
+  its status and where its redirects end, in the order sent. An address that is not on
+  the public web (a private or local host, another port) is not requested: it comes back
+  with an `error`.
+}

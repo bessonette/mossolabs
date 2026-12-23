@@ -16,7 +16,7 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 export const WithSubject: Story = {
   name: 'One record (subject)',
-  args: { subject: 'this workspace', activities: activitiesFixture.filter((a) => a.event === 'updated') },
+  args: { subject: 'this client', activities: activitiesFixture.filter((a) => a.event === 'updated') },
 }
 export const CustomEvent: Story = {
   name: 'Hand-written entry',
@@ -26,7 +26,7 @@ export const CustomEvent: Story = {
     ],
   },
 }
-/** Templates, blocks and styles: the kind of record and, given the workspaces, where. */
+/** Emails, blocks and styles: the kind of record and, given the clients, where. */
 export const BuilderEntries: Story = {
   args: { activities: [...builderActivitiesFixture, ...activitiesFixture], workspaces: workspacesFixture },
 }

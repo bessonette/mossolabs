@@ -1,7 +1,7 @@
 import { test, expect, api, createAgencyUser, createUser, injectToken, uid, SEEDED_AGENCY } from './fixtures'
 import type { Browser } from '@playwright/test'
 
-// Agencies are the tenant; workspaces live inside them. Tests that change an agency use a fresh
+// Agencies are the tenant; clients (workspaces) live inside them. Tests that change an agency use a fresh
 // one (createUser() = the owner of a new agency); the seeded Northwind Studio is only read.
 
 const asToken = async (browser: Browser, token: string) => {
@@ -11,7 +11,7 @@ const asToken = async (browser: Browser, token: string) => {
   return page
 }
 
-test('an owner creates, renames and deletes a workspace', async ({ page }) => {
+test('an owner creates, renames and deletes a client', async ({ page }) => {
   const owner = await createUser()
   await injectToken(page, owner.token)
   const name = `Client ${uid()}`
@@ -20,57 +20,59 @@ test('an owner creates, renames and deletes a workspace', async ({ page }) => {
   // One agency: /agencies goes straight into it.
   await page.goto('/agencies')
   await expect(page).toHaveURL(new RegExp(`/a/${owner.agency.slug}$`))
-  await expect(page.getByRole('heading', { level: 1, name: 'Workspaces' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Clients' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Agency' })).toBeVisible()
-  await expect(page.getByText('No workspaces yet')).toBeVisible()
+  await expect(page.getByText('No clients yet')).toBeVisible()
 
   // Create
-  await page.getByRole('link', { name: 'New workspace' }).click()
-  await page.getByLabel('Workspace name').fill(name)
-  await page.getByRole('button', { name: 'Create workspace' }).click()
+  await page.getByRole('link', { name: 'New client' }).click()
+  await page.getByLabel('Client name').fill(name)
+  await page.getByRole('button', { name: 'Create client' }).click()
   await expect(page).toHaveURL(new RegExp(`/a/${owner.agency.slug}/w/client-`))
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
-  await expect(page.getByText('No templates yet')).toBeVisible()
+  await expect(page.getByText('No emails yet')).toBeVisible()
   const detailUrl = page.url()
 
-  // Rename (Settings tab): the address stays the same.
-  await page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Settings' }).click()
-  await page.getByLabel('Workspace name').fill(renamed)
+  // Rename (the client's Settings): the address stays the same.
+  await page.getByRole('navigation', { name: 'Client' }).getByRole('link', { name: 'Settings' }).click()
+  await page.getByLabel('Client name').fill(renamed)
   await page.getByRole('button', { name: 'Rename' }).click()
   await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible()
   expect(page.url()).toBe(`${detailUrl}/settings`)
 
-  // The agency's activity names it.
+  // The agency's activity names it (back to the agency first: inside a client the sidebar is the client's).
+  await page.getByRole('navigation', { name: 'Client' }).getByRole('link', { name: 'All clients' }).click()
   await page.getByRole('navigation', { name: 'Agency' }).getByRole('link', { name: 'Activity' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Activity' })).toBeVisible()
   await expect(page.getByRole('main').getByText(`updated “${renamed}”`)).toBeVisible()
 
   // The list shows it.
-  await page.getByRole('navigation', { name: 'Agency' }).getByRole('link', { name: 'Workspaces' }).click()
-  await page.getByRole('link', { name: renamed }).click()
+  await page.getByRole('navigation', { name: 'Agency' }).getByRole('link', { name: 'Clients' }).click()
+  await page.getByRole('main').getByRole('link', { name: renamed }).click()
 
-  // Delete (Settings tab)
-  await page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: 'Settings' }).click()
+  // Delete (the client's Settings)
+  await page.getByRole('navigation', { name: 'Client' }).getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('button', { name: 'Delete' }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('Delete this workspace?')
-  await dialog.getByRole('button', { name: 'Delete workspace' }).click()
+  await expect(dialog).toContainText('Delete this client?')
+  await dialog.getByRole('button', { name: 'Delete client' }).click()
   await expect(page).toHaveURL(new RegExp(`/a/${owner.agency.slug}$`))
   await expect(page.getByText(`Deleted “${renamed}”`)).toBeVisible()
-  await expect(page.getByRole('link', { name: renamed })).toHaveCount(0)
+  await expect(page.getByRole('main').getByRole('link', { name: renamed })).toHaveCount(0)
 })
 
-test('a member sees only their assigned workspace and no manager controls', async ({ loginAs }) => {
+test('a member sees only their assigned client and no manager controls', async ({ loginAs }) => {
   const page = await loginAs('member')
   const base = `/a/${SEEDED_AGENCY.slug}`
   await page.goto('/agencies')
   await expect(page).toHaveURL(new RegExp(`${base}$`))
 
-  await expect(page.getByRole('link', { name: SEEDED_AGENCY.memberWorkspace })).toBeVisible()
+  const main = page.getByRole('main')
+  await expect(main.getByRole('link', { name: SEEDED_AGENCY.memberWorkspace })).toBeVisible()
   for (const other of SEEDED_AGENCY.workspaces.filter((w) => w !== SEEDED_AGENCY.memberWorkspace)) {
-    await expect(page.getByRole('link', { name: other })).toHaveCount(0)
+    await expect(main.getByRole('link', { name: other })).toHaveCount(0)
   }
-  await expect(page.getByRole('link', { name: 'New workspace' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'New client' })).toHaveCount(0)
 
   const nav = page.getByRole('navigation', { name: 'Agency' })
   await expect(nav.getByRole('link', { name: 'Members' })).toBeVisible()
@@ -78,22 +80,22 @@ test('a member sees only their assigned workspace and no manager controls', asyn
     await expect(nav.getByRole('link', { name: section })).toHaveCount(0)
   }
 
-  // Their workspace: its templates, but no Settings tab (rename, members, delete).
-  await page.getByRole('link', { name: SEEDED_AGENCY.memberWorkspace }).click()
+  // Their client: its emails, but no Settings section (rename, members, delete).
+  await main.getByRole('link', { name: SEEDED_AGENCY.memberWorkspace }).click()
   await expect(page.getByRole('heading', { level: 1, name: SEEDED_AGENCY.memberWorkspace })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Welcome' })).toBeVisible()
-  const wsNav = page.getByRole('navigation', { name: 'Workspace' })
+  const wsNav = page.getByRole('navigation', { name: 'Client' })
   await expect(wsNav.getByRole('link', { name: 'Blocks' })).toBeVisible()
   await expect(wsNav.getByRole('link', { name: 'Settings' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Rename' })).toHaveCount(0)
   await page.goto(`${base}/w/aurora-coffee/settings`)
   await expect(page).toHaveURL(new RegExp(`${base}$`))
 
-  // Another workspace's URL: the API answers 404.
+  // Another client's URL: the API answers 404.
   await page.goto(`${base}/w/fjord-outdoor`)
-  await expect(page.getByRole('heading', { level: 1, name: 'Workspace not found' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Client not found' })).toBeVisible()
 
-  // Manager pages send them back to the workspaces.
+  // Manager pages send them back to the clients.
   await page.goto(`${base}/settings`)
   await expect(page).toHaveURL(new RegExp(`${base}$`))
 
@@ -132,7 +134,7 @@ test('a manager invites someone; they sign up with the link and land in the agen
   await guest.getByRole('button', { name: 'Create account' }).click()
 
   await expect(guest).toHaveURL(new RegExp(`/a/${owner.agency.slug}$`))
-  await expect(guest.getByRole('heading', { level: 1, name: 'Workspaces' })).toBeVisible()
+  await expect(guest.getByRole('heading', { level: 1, name: 'Clients' })).toBeVisible()
   // An admin: the manager sections are there.
   await expect(guest.getByRole('navigation', { name: 'Agency' }).getByRole('link', { name: 'Settings' })).toBeVisible()
   await ctx.close()
@@ -163,14 +165,14 @@ test('a signed-in user accepts an invite and joins a second agency', async ({ pa
   await expect(page.getByRole('link', { name: new RegExp(other.agency.name) })).toBeVisible()
 })
 
-test('a manager assigns a member to a workspace, and the member then sees it', async ({ page, browser }) => {
+test('a manager assigns a member to a client, and the member then sees it', async ({ page, browser }) => {
   const owner = await createUser()
   const member = await createAgencyUser(owner.agency.slug, owner.token, 'member')
   const ws = await api(owner.token, 'POST', `/agencies/${owner.agency.slug}/workspaces`, { name: `Assigned ${uid()}` })
 
   const asMember = await asToken(browser, member.token)
   await asMember.goto(`/a/${owner.agency.slug}`)
-  await expect(asMember.getByText('No workspaces assigned to you')).toBeVisible()
+  await expect(asMember.getByText('No clients assigned to you')).toBeVisible()
 
   await injectToken(page, owner.token)
   await page.goto(`/a/${owner.agency.slug}/w/${ws.slug}/settings`)
@@ -180,7 +182,7 @@ test('a manager assigns a member to a workspace, and the member then sees it', a
   await expect(page.getByText('Members saved')).toBeVisible()
 
   await asMember.reload()
-  await expect(asMember.getByRole('link', { name: ws.name })).toBeVisible()
+  await expect(asMember.getByRole('main').getByRole('link', { name: ws.name })).toBeVisible()
   await asMember.context().close()
 })
 

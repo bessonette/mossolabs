@@ -8,7 +8,7 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Read one email template: its MJML source as written (blocks not expanded), subject, preheader and overlay.')]
+#[Description('Read one email template: its MJML source as written (blocks not expanded), subject, preheader, overlay and its own variables (`var(--name)` values that its blocks see too) and campaign tracking (`utm`).')]
 #[IsReadOnly]
 class GetTemplate extends BuilderTool
 {
@@ -27,7 +27,8 @@ class GetTemplate extends BuilderTool
             ?? throw ValidationException::withMessages(['id' => 'No template with that id. Call list-templates.']);
 
         return [
-            ...$template->only(['id', 'name', 'subject', 'preheader', 'mjml']),
+            ...$template->only(['id', 'name', 'subject', 'preheader', 'mjml', 'variables']),
+            'utm' => (object) $template->utm,
             'overlay' => $template->style?->name,
             'url' => $this->context->editorUrl($workspace, "/t/{$template->id}"),
         ];

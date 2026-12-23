@@ -1,0 +1,38 @@
+meta {
+  name: Clone a project
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/projects/:project/clone
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The project ID')
+  project: 
+}
+
+body:json {
+  {
+    "name": "",
+    "code": "",
+    "shift_days": 0
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  A new project in the same workspace with the same deliverables and tasks, and who they
+  belong to. Nothing is done or signed off, the brief and the template links stay behind,
+  and every date moves by `shift_days`.
+}

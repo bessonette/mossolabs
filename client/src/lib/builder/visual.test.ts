@@ -27,7 +27,7 @@ import {
   itemOf,
   undo,
   visibleRows,
-  withSelection,
+  withBuildMarks,
   wrappersFor,
 } from '.'
 import { specOf } from '@/lib/mjml/catalog'
@@ -258,8 +258,8 @@ describe('preview highlight', () => {
     const out = markSelected(DOC, nodeAt(tree, [0, 0, 3, 0, 0]))
     expect(out.split('\n').length).toBe(DOC.split('\n').length)
     expect(out).toContain(`<mj-text mj-class="h1" css-class="${SELECTED_CLASS}">Hello</mj-text>`)
-    // An include and a raw node get no outline.
-    expect(markSelected(DOC, nodeAt(tree, [0, 0, 1]))).toBe(DOC)
+    // An include passes it to its block's outermost elements (assemble); a raw node gets no outline.
+    expect(markSelected(DOC, nodeAt(tree, [0, 0, 1]))).toContain(`<mj-include path="header" css-class="${SELECTED_CLASS}" />`)
     expect(markSelected(DOC, nodeAt(tree, [0, 0, 2]))).toBe(DOC)
   })
 
@@ -278,7 +278,7 @@ describe('preview highlight', () => {
       const find = (nodes: TreeNode[]): TreeNode | undefined =>
         nodes.flatMap((n) => (n.kind === 'element' ? [n, ...(find(n.children) ? [find(n.children)!] : [])] : [])).find((n) => n.kind === 'element' && n.tag === spec.tag)
       const input = { mjml, brand: null }
-      const preview = withSelection(input, find(tree))
+      const preview = withBuildMarks(input, 'template', find(tree)!.path)
       expect(input.mjml).toBe(mjml)
       const { html, issues } = await compile(assemble(preview).mjml)
       expect(issues.map((i) => `${spec.tag}: ${i.message}`)).toEqual([])
@@ -287,10 +287,55 @@ describe('preview highlight', () => {
   })
 
   it('puts the rule on the overlay when there is one', () => {
-    const node = parseTree('<mj-text>a</mj-text>')[0]
-    const out = withSelection({ mjml: '<mj-text>a</mj-text>', brand: { settings: {}, css: '.a{}' }, overlay: { settings: {}, css: '.b{}' } }, node)
+    const out = withBuildMarks({ mjml: '<mj-text>a</mj-text>', brand: { settings: {}, css: '.a{}' }, overlay: { settings: {}, css: '.b{}' } }, 'block', [0])
     expect(out.brand?.css).toBe('.a{}')
     expect(out.overlay?.css).toContain(SELECTED_CLASS)
+  })
+})
+
+describe('build marks', () => {
+  it('gives every element of the outline its path as a class, on its own line', () => {
+    const out = withBuildMarks({ mjml: DOC }, 'template', [0, 0, 3, 0, 0]).mjml
+    expect(out.split('\n').length).toBe(DOC.split('\n').length)
+    expect(out).toContain('<mj-include path="header" css-class="mosso-n-0-0-1" />')
+    expect(out).toContain('<mj-section padding="16px 0" css-class="mosso-n-0-0-3">')
+    expect(out).toContain(`<mj-text mj-class="h1" css-class="mosso-n-0-0-3-0-0 ${SELECTED_CLASS}">Hello</mj-text>`)
+    expect(out).toContain('<mj-image src="asset:a.png" css-class="mosso-n-0-0-3-1-0" />')
+    expect(out).toContain('<mj-text css-class="mosso-n-0-0-5-0-0">Second</mj-text>')
+    // Every class names the node it sits on, and nothing outside the opening tags moved.
+    expect(out.replace(/ css-class="[^"]*"/g, '')).toBe(DOC)
+    expect(out).not.toMatch(/<mj-body[^>]*css-class/)
+  })
+
+  it('adds the outline rule only with a selection, and leaves the input alone', () => {
+    const input = { mjml: DOC, brand: { settings: {}, css: '.a{}' } }
+    expect(withBuildMarks(input, 'template', null).brand?.css).toBe('.a{}')
+    expect(withBuildMarks(input, 'template', [0, 0, 5]).brand?.css).toContain(SELECTED_CLASS)
+    expect(input.mjml).toBe(DOC)
+  })
+
+  it('marks a block from its top level', () => {
+    expect(withBuildMarks({ mjml: '<mj-text>a</mj-text>\n<mj-button>b</mj-button>' }, 'block', null).mjml).toBe(
+      '<mj-text css-class="mosso-n-0">a</mj-text>\n<mj-button css-class="mosso-n-1">b</mj-button>',
+    )
+  })
+
+  it('finds an included block in the compiled email by the include’s class', async () => {
+    const mjml = '<mjml><mj-body><mj-include path="footer" /><mj-section><mj-column><mj-text>Own</mj-text></mj-column></mj-section></mj-body></mjml>'
+    const blocks = [
+      { slug: 'footer', mjml: '<mj-section css-class="legal"><mj-column><mj-include path="address" /></mj-column></mj-section><mj-raw><!-- raw --></mj-raw>' },
+      { slug: 'address', mjml: '<mj-text>12 Harbour Street</mj-text>' },
+    ]
+    const assembled = assemble({ ...withBuildMarks({ mjml, blocks }, 'template', [0, 0, 0]), keepLines: true })
+    expect(assembled.warnings).toEqual([])
+    // The block's outermost element only: what is inside it is found through that ancestor.
+    expect(assembled.mjml).toContain(`<mj-section css-class="legal mosso-n-0-0-0 ${SELECTED_CLASS}">`)
+    expect(assembled.mjml).toContain('<mj-text>12 Harbour Street</mj-text>')
+    const { html, issues } = await compile(assembled.mjml)
+    expect(issues).toEqual([])
+    expect(html).toMatch(/class="legal mosso-n-0-0-0[^"]*"[^>]*outline:\s*2px solid #C92A18/i)
+    // An export never carries any of it.
+    expect(assemble({ mjml, blocks }).mjml).not.toMatch(/mosso-/)
   })
 })
 

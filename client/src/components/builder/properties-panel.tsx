@@ -17,6 +17,7 @@ import {
   type Scope,
 } from '@/lib/builder'
 import {
+  blockParameters,
   describeNode,
   getAttr,
   includeSlug,
@@ -40,7 +41,9 @@ export interface PropertiesPanelProps {
   onEdit: (edit: Edit, key?: string) => void
   /** The brand's (and overlay's) variables: colour swatches, sizes. */
   variables: Variables
-  blocks: readonly Pick<Block, 'id' | 'name' | 'slug' | 'description'>[]
+  blocks: readonly Pick<Block, 'id' | 'name' | 'slug' | 'description' | 'mjml'>[]
+  /** The styles' variables alone: what a block uses beyond these is a parameter an include can set. Default: `variables`. */
+  styleVariables?: Variables
   assets: readonly Pick<Asset, 'id' | 'name' | 'url'>[]
   /** Switch to the code view with the cursor at this offset of the source. */
   onShowInCode: (offset: number) => void
@@ -58,7 +61,7 @@ const WIDE = new Set<Field['type']>(['color', 'image', 'spacing', 'block'])
  * field, and every other attribute it has as plain text (the panel never hides what is in the
  * source). Each change is one splice of the source; emptying a field removes the attribute.
  */
-export function PropertiesPanel({ src, tree, scope, selected, onEdit, variables, blocks, assets, onShowInCode, onOpenBlock, className }: PropertiesPanelProps) {
+export function PropertiesPanel({ src, tree, scope, selected, onEdit, variables, styleVariables = variables, blocks, assets, onShowInCode, onOpenBlock, className }: PropertiesPanelProps) {
   const node = scope && selected ? nodeAt(tree, selected) : undefined
   if (!node || !selected || !scope) {
     return <p className={cn('p-4 text-sm text-muted-foreground', className)}>Select an element in the outline to edit it.</p>
@@ -109,6 +112,7 @@ export function PropertiesPanel({ src, tree, scope, selected, onEdit, variables,
           selected={selected}
           onEdit={onEdit}
           variables={variables}
+          styleVariables={styleVariables}
           blocks={blocks}
           assets={assets}
           onOpenBlock={onOpenBlock}
@@ -119,16 +123,23 @@ export function PropertiesPanel({ src, tree, scope, selected, onEdit, variables,
 }
 
 type FieldsProps = Pick<PropertiesPanelProps, 'src' | 'onEdit' | 'variables' | 'blocks' | 'assets' | 'onOpenBlock'> & {
+  styleVariables: Variables
   node: ElementNode
   selected: number[]
 }
 
-function ElementFields({ src, node, selected, onEdit, variables, blocks, assets, onOpenBlock }: FieldsProps) {
+function ElementFields({ src, node, selected, onEdit, variables, styleVariables, blocks, assets, onOpenBlock }: FieldsProps) {
   const spec = specOf(node.tag)
   const key = pathKey(selected)
   // Attributes without a control stay listed once seen, even when emptied (so the field being typed in stays).
   const [seen, setSeen] = useState<string[]>([])
-  const others = useMemo(() => [...new Set([...otherAttributes(node, spec), ...seen])], [node, spec, seen])
+  const included = node.tag === 'mj-include' ? blocks.find((b) => b.slug === includeSlug(getAttr(node, 'path') ?? '')) : undefined
+  // What the included block takes: each is an attribute of this include.
+  const parameters = useMemo(() => (included ? blockParameters(included.mjml, blocks, styleVariables) : []), [included, blocks, styleVariables])
+  const others = useMemo(
+    () => [...new Set([...otherAttributes(node, spec), ...seen])].filter((name) => !parameters.some((p) => p.name === name)),
+    [node, spec, seen, parameters],
+  )
   const colors = useMemo(() => colorVariables(variables), [variables])
 
   const value = (name: string) => readAttr(getAttr(node, name))
@@ -160,8 +171,6 @@ function ElementFields({ src, node, selected, onEdit, variables, blocks, assets,
     }
   }
 
-  const included = node.tag === 'mj-include' ? blocks.find((b) => b.slug === includeSlug(getAttr(node, 'path') ?? '')) : undefined
-
   return (
     <div className="grid gap-4 p-3">
       {node.tag === 'mj-include' && (
@@ -169,7 +178,7 @@ function ElementFields({ src, node, selected, onEdit, variables, blocks, assets,
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">{included?.name ?? 'No such block'}</p>
             <p className="text-xs text-muted-foreground">
-              {included ? (included.description ?? 'A block of this workspace. Edit it in its own editor.') : `"${getAttr(node, 'path') ?? ''}" is not a block of this workspace.`}
+              {included ? (included.description ?? 'A block of this client. Edit it in its own editor.') : `"${getAttr(node, 'path') ?? ''}" is not a block of this client.`}
             </p>
           </div>
           {included && onOpenBlock && (
@@ -196,6 +205,28 @@ function ElementFields({ src, node, selected, onEdit, variables, blocks, assets,
             </div>
           ))}
         </div>
+      )}
+      {parameters.length > 0 && (
+        <section aria-labelledby={`parameters-${key}`} className="grid gap-3">
+          <div>
+            <h4 id={`parameters-${key}`} className="font-mono text-xs tracking-wide text-muted-foreground uppercase">
+              Parameters
+            </h4>
+            <p className="text-xs text-muted-foreground">Values for this use of the block. Left empty, one comes from the email’s variables.</p>
+          </div>
+          <div className="grid gap-3">
+            {parameters.map((p) => (
+              <TextField
+                key={p.name}
+                label={p.name}
+                mono
+                value={value(p.name)}
+                placeholder={Object.hasOwn(variables, p.name) ? variables[p.name] : p.fallback ? 'The block’s default' : 'Not set'}
+                onChange={(v) => setAttr(p.name, v)}
+              />
+            ))}
+          </div>
+        </section>
       )}
       {others.length > 0 && (
         <section aria-labelledby={`others-${key}`} className="grid gap-3">

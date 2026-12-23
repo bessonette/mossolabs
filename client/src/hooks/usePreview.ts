@@ -3,7 +3,7 @@ import { assemble, compile, type AssembleInput } from '@/lib/mjml'
 import { useDebouncedValue } from './useDebouncedValue'
 
 /** One line of the issues panel: an assembly warning (includes, variables) or an MJML validation error. */
-export type PreviewIssue = { message: string; line?: number; source: 'assemble' | 'mjml'; tagName?: string }
+export type PreviewIssue = { message: string; line?: number; source: 'assemble' | 'mjml'; tagName?: string; /** An unset `var(--name)`. */ variable?: string }
 
 export type PreviewState = {
   /** The last HTML that compiled (kept while the next one compiles, or when it fails). '' before the first. */

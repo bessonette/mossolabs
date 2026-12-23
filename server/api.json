@@ -1584,6 +1584,220 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/projects/{project}/deliverables": {
+            "post": {
+                "operationId": "deliverable.store",
+                "description": "It starts `planned`, with its kind's checklist of tasks unless `checklist` is false.",
+                "summary": "Add a deliverable",
+                "tags": [
+                    "Deliverable"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreDeliverableRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`DeliverableResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeliverableResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/projects/{project}/deliverables/{deliverable}": {
+            "patch": {
+                "operationId": "deliverable.update",
+                "description": "Send only what changes. Anyone working in the workspace moves `status` between\n`planned`, `in_progress` and `in_review`. `approved` and `delivered` are a sign-off:\nowners and admins only (403 otherwise), and so is moving back from one. `template_id`\nlinks the email that is the deliverable.",
+                "summary": "Update a deliverable",
+                "tags": [
+                    "Deliverable"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "deliverable",
+                        "in": "path",
+                        "required": true,
+                        "description": "The deliverable ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateDeliverableRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`DeliverableResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/DeliverableResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "deliverable.destroy",
+                "description": "With its tasks. 204.",
+                "summary": "Delete a deliverable",
+                "tags": [
+                    "Deliverable"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "deliverable",
+                        "in": "path",
+                        "required": true,
+                        "description": "The deliverable ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/invites/{invite}": {
             "get": {
                 "operationId": "invite.show",
@@ -1696,6 +1910,560 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/link-checks": {
+            "post": {
+                "operationId": "linkCheck.store",
+                "description": "Everyone who builds in the workspace. Up to 40 http(s) addresses; each comes back with\nits status and where its redirects end, in the order sent. An address that is not on\nthe public web (a private or local host, another port) is not requested: it comes back\nwith an `error`.",
+                "summary": "Check links",
+                "tags": [
+                    "LinkCheck"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CheckLinksRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Array of `LinkCheckResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/LinkCheckResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/projects": {
+            "get": {
+                "operationId": "project.all",
+                "description": "Across every workspace you can open, soonest due first. `?status=active|on_hold|completed`.",
+                "summary": "List the agency's projects",
+                "tags": [
+                    "Project"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ProjectSummaryResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ProjectSummaryResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/people": {
+            "get": {
+                "operationId": "project.people",
+                "description": "Everyone who can open it: who a project, deliverable or task can be given to.",
+                "summary": "List the people of a workspace",
+                "tags": [
+                    "Project"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `PersonResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PersonResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/projects": {
+            "get": {
+                "operationId": "project.index",
+                "description": "Soonest due first. `?status=active|on_hold|completed`.",
+                "summary": "List projects",
+                "tags": [
+                    "Project"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ProjectSummaryResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ProjectSummaryResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "project.store",
+                "description": "With its `deliverables` in the same request: the concrete things the brief asks for.\nEach gets its kind's checklist of tasks unless `checklist` is false or it brings its\nown `tasks`. `stage_dates` (\"copy due\", \"design due\") become the due dates of the tasks\nof that stage. `brief` is the brief as text.",
+                "summary": "Create a project",
+                "tags": [
+                    "Project"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreProjectRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`ProjectResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/projects/{project}": {
+            "get": {
+                "operationId": "project.show",
+                "summary": "Show a project",
+                "tags": [
+                    "Project"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ProjectResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "project.update",
+                "description": "Send only what changes. `stage_dates` replaces the whole set and does not move tasks\nthat already exist.",
+                "summary": "Update a project",
+                "tags": [
+                    "Project"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateProjectRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`ProjectResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "project.destroy",
+                "description": "With its deliverables and tasks. 204.",
+                "summary": "Delete a project",
+                "tags": [
+                    "Project"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/projects/{project}/clone": {
+            "post": {
+                "operationId": "project.clone",
+                "description": "A new project in the same workspace with the same deliverables and tasks, and who they\nbelong to. Nothing is done or signed off, the brief and the template links stay behind,\nand every date moves by `shift_days`.",
+                "summary": "Clone a project",
+                "tags": [
+                    "Project"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CloneProjectRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`ProjectResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProjectResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -2437,6 +3205,220 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/projects/{project}/tasks": {
+            "post": {
+                "operationId": "task.store",
+                "description": "To a deliverable of this project (`deliverable_id`), or to the project alone.",
+                "summary": "Add a task",
+                "tags": [
+                    "Task"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreTaskRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`TaskResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TaskResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/projects/{project}/tasks/{task}": {
+            "patch": {
+                "operationId": "task.update",
+                "description": "Send only what changes. `done: true` ticks it (and records who); `false` reopens it.\nFinishing a deliverable's last task does not approve the deliverable.",
+                "summary": "Update a task",
+                "tags": [
+                    "Task"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "task",
+                        "in": "path",
+                        "required": true,
+                        "description": "The task ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateTaskRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`TaskResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TaskResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "task.destroy",
+                "description": "204.",
+                "summary": "Delete a task",
+                "tags": [
+                    "Task"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "task",
+                        "in": "path",
+                        "required": true,
+                        "description": "The task ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/agencies/{agency}/workspaces/{workspace}/templates": {
             "get": {
                 "operationId": "template.index",
@@ -2492,7 +3474,7 @@
             },
             "post": {
                 "operationId": "template.store",
-                "description": "`mjml` is stored as written. `style_id` is an overlay of this workspace, or null.",
+                "description": "`mjml` is stored as written. `style_id` is an overlay of this workspace, or null.\n`variables` are the email's own `var(--name)` values: `[{name: \"cta-url\", value: \"https://\u2026\"}]`.\n`utm` is campaign tracking added to every link: `{source, medium, campaign, term, content}`.",
                 "summary": "Create a template",
                 "tags": [
                     "Template"
@@ -2613,7 +3595,7 @@
             },
             "patch": {
                 "operationId": "template.update",
-                "description": "Send only what changes. `style_id: null` takes the overlay off.",
+                "description": "Send only what changes. `style_id: null` takes the overlay off. `variables` replaces\nthe whole list and `utm` the whole set.",
                 "summary": "Save a template",
                 "tags": [
                     "Template"
@@ -3116,6 +4098,70 @@
                         "application/json": {
                             "schema": {
                                 "$ref": "#/components/schemas/SyncWorkspaceMembersRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`WorkspaceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkspaceResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/preview-data": {
+            "put": {
+                "operationId": "workspace.previewData",
+                "description": "Everyone who builds in the workspace. Sample values for the ESP's tags, replacing the\nwhole list: `[{tag: \"{{ first_name }}\", value: \"Ada\"}]`. Previews show the value in\nplace of the tag; the saved MJML and every export keep the tag.",
+                "summary": "Set the preview data",
+                "tags": [
+                    "Workspace"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdatePreviewDataRequest"
                             }
                         }
                     }
@@ -3689,6 +4735,28 @@
                 ],
                 "title": "BlockResource"
             },
+            "CheckLinksRequest": {
+                "type": "object",
+                "description": "POST \u2026/workspaces/{workspace}/link-checks.",
+                "properties": {
+                    "urls": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "description": "http(s) only; LinkChecker decides whether the host is one the server may call.",
+                            "pattern": "^https?:\\/\\/\\S+$",
+                            "maxLength": 2000
+                        },
+                        "minItems": 1,
+                        "maxItems": 40,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "urls"
+                ],
+                "title": "CheckLinksRequest"
+            },
             "CheckoutRequest": {
                 "type": "object",
                 "description": "POST /agencies/{agency}/billing/checkout.",
@@ -3714,6 +4782,184 @@
                     "interval"
                 ],
                 "title": "CheckoutRequest"
+            },
+            "CloneProjectRequest": {
+                "type": "object",
+                "description": "POST \u2026/projects/{project}/clone.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 40
+                    },
+                    "shift_days": {
+                        "type": "integer",
+                        "description": "Every date of the copy is the original's moved by this many days.",
+                        "minimum": -3660,
+                        "maximum": 3660
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "CloneProjectRequest"
+            },
+            "DeliverableFlag": {
+                "type": "string",
+                "description": "Where a deliverable's tasks and its status disagree, or a date has passed. Worked out in Deliverable::flags(), never stored.\n| |\n|---|\n| `ready_for_review` <br/> Every task is done and nobody has put it up for review. |\n| `open_tasks` <br/> Signed off with tasks still open. |\n| `no_tasks` <br/> Not signed off and no task says how it gets made. |\n| `overdue` <br/> Due date passed, not signed off. |",
+                "enum": [
+                    "ready_for_review",
+                    "open_tasks",
+                    "no_tasks",
+                    "overdue"
+                ],
+                "title": "DeliverableFlag"
+            },
+            "DeliverableKind": {
+                "type": "string",
+                "description": "What a deliverable is. The kind picks its default checklist (config/projects.php); only an `email` links to a template of the workspace.\n",
+                "enum": [
+                    "email",
+                    "landing_page",
+                    "form",
+                    "graphic",
+                    "other"
+                ],
+                "title": "DeliverableKind"
+            },
+            "DeliverableResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/DeliverableKind"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/DeliverableStatus"
+                    },
+                    "due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "owner": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "template": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "approved_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "approved_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "flags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DeliverableFlag"
+                        }
+                    },
+                    "tasks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TaskResource"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "description",
+                    "status",
+                    "due_on",
+                    "owner",
+                    "template",
+                    "approved_by",
+                    "approved_at",
+                    "flags",
+                    "tasks"
+                ],
+                "title": "DeliverableResource"
+            },
+            "DeliverableStatus": {
+                "type": "string",
+                "description": "A deliverable's own state, apart from its tasks: finishing every task never approves it. Anyone who works in the workspace moves it as far as `in_review`; `approved` and `delivered` are a sign-off (WorkspacePolicy::signOff), and so is taking one back.\n",
+                "enum": [
+                    "planned",
+                    "in_progress",
+                    "in_review",
+                    "approved",
+                    "delivered"
+                ],
+                "title": "DeliverableStatus"
             },
             "ForgotPasswordRequest": {
                 "type": "object",
@@ -3949,6 +5195,47 @@
                 ],
                 "title": "InviteStatus"
             },
+            "LinkCheckResource": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string"
+                    },
+                    "ok": {
+                        "type": "boolean"
+                    },
+                    "status": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "final_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "redirects": {
+                        "type": "integer"
+                    },
+                    "error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "url",
+                    "ok",
+                    "status",
+                    "final_url",
+                    "redirects",
+                    "error"
+                ],
+                "title": "LinkCheckResource"
+            },
             "LoginRequest": {
                 "type": "object",
                 "description": "POST /login.",
@@ -4006,6 +5293,328 @@
                     "message"
                 ],
                 "title": "MessageResource"
+            },
+            "PersonResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name"
+                ],
+                "title": "PersonResource"
+            },
+            "ProjectResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "brief": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ProjectStatus"
+                    },
+                    "due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "stage_dates": {
+                        "type": "object",
+                        "properties": {
+                            "copy": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "design": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "build": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "review": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "copy",
+                            "design",
+                            "build",
+                            "review"
+                        ]
+                    },
+                    "owner": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "workspace": {
+                        "type": "object",
+                        "properties": {
+                            "slug": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "slug",
+                            "name"
+                        ]
+                    },
+                    "progress": {
+                        "type": "object",
+                        "properties": {
+                            "deliverables": {
+                                "type": "integer"
+                            },
+                            "deliverables_done": {
+                                "type": "integer"
+                            },
+                            "tasks": {
+                                "type": "integer"
+                            },
+                            "tasks_done": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "deliverables",
+                            "deliverables_done",
+                            "tasks",
+                            "tasks_done"
+                        ]
+                    },
+                    "deliverables": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/DeliverableResource"
+                        }
+                    },
+                    "tasks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TaskResource"
+                        }
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "code",
+                    "brief",
+                    "status",
+                    "due_on",
+                    "stage_dates",
+                    "owner",
+                    "workspace",
+                    "progress",
+                    "deliverables",
+                    "tasks",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "ProjectResource"
+            },
+            "ProjectStatus": {
+                "type": "string",
+                "description": "Where a project stands. Set by people; nothing moves it automatically.\n",
+                "enum": [
+                    "active",
+                    "on_hold",
+                    "completed"
+                ],
+                "title": "ProjectStatus"
+            },
+            "ProjectSummaryResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ProjectStatus"
+                    },
+                    "due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "owner": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "workspace": {
+                        "type": "object",
+                        "properties": {
+                            "slug": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "slug",
+                            "name"
+                        ]
+                    },
+                    "progress": {
+                        "type": "object",
+                        "properties": {
+                            "deliverables": {
+                                "type": "integer"
+                            },
+                            "deliverables_done": {
+                                "type": "integer"
+                            },
+                            "tasks": {
+                                "type": "integer"
+                            },
+                            "tasks_done": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "deliverables",
+                            "deliverables_done",
+                            "tasks",
+                            "tasks_done"
+                        ]
+                    },
+                    "deliverables": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "kind": {
+                                    "$ref": "#/components/schemas/DeliverableKind"
+                                },
+                                "status": {
+                                    "$ref": "#/components/schemas/DeliverableStatus"
+                                },
+                                "due_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "flags": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/DeliverableFlag"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "kind",
+                                "status",
+                                "due_on",
+                                "flags"
+                            ]
+                        }
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "code",
+                    "status",
+                    "due_on",
+                    "owner",
+                    "workspace",
+                    "progress",
+                    "deliverables",
+                    "updated_at"
+                ],
+                "title": "ProjectSummaryResource"
             },
             "RedirectResource": {
                 "type": "object",
@@ -4401,6 +6010,56 @@
                 ],
                 "title": "StoreBlockRequest"
             },
+            "StoreDeliverableRequest": {
+                "type": "object",
+                "description": "POST \u2026/projects/{project}/deliverables.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "checklist": {
+                        "type": "boolean",
+                        "description": "The kind's default tasks; on unless false."
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/DeliverableKind"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "owner_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "template_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/DeliverableStatus"
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "StoreDeliverableRequest"
+            },
             "StoreGrantRequest": {
                 "type": "object",
                 "description": "POST /staff/agencies/{agency}/grants.",
@@ -4491,6 +6150,162 @@
                     }
                 },
                 "title": "StoreInviteRequest"
+            },
+            "StoreProjectRequest": {
+                "type": "object",
+                "description": "POST \u2026/workspaces/{workspace}/projects. The project with its deliverables and their tasks, in one go.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 40
+                    },
+                    "brief": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100000
+                    },
+                    "due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "owner_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "stage_dates": {
+                        "type": "object",
+                        "properties": {
+                            "copy": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date"
+                            },
+                            "design": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date"
+                            },
+                            "build": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date"
+                            },
+                            "review": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date"
+                            }
+                        }
+                    },
+                    "deliverables": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "name": {
+                                    "type": "string",
+                                    "maxLength": 160
+                                },
+                                "kind": {
+                                    "$ref": "#/components/schemas/DeliverableKind"
+                                },
+                                "description": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 5000
+                                },
+                                "due_on": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date"
+                                },
+                                "owner_id": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "checklist": {
+                                    "type": "boolean",
+                                    "description": "The kind's default tasks. Left out: added when no `tasks` are given."
+                                },
+                                "tasks": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "title": {
+                                                "type": "string",
+                                                "maxLength": 200
+                                            },
+                                            "stage": {
+                                                "anyOf": [
+                                                    {
+                                                        "$ref": "#/components/schemas/WorkStage"
+                                                    },
+                                                    {
+                                                        "type": "null"
+                                                    }
+                                                ]
+                                            },
+                                            "due_on": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "format": "date"
+                                            },
+                                            "assignee_id": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "title"
+                                        ]
+                                    },
+                                    "maxItems": 50
+                                }
+                            },
+                            "required": [
+                                "name"
+                            ]
+                        },
+                        "maxItems": 50
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "StoreProjectRequest"
             },
             "StoreStyleRequest": {
                 "type": "object",
@@ -4721,6 +6536,52 @@
                 ],
                 "title": "StoreStyleRequest"
             },
+            "StoreTaskRequest": {
+                "type": "object",
+                "description": "POST \u2026/projects/{project}/tasks.",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "deliverable_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "stage": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/WorkStage"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "assignee_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "done": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "title"
+                ],
+                "title": "StoreTaskRequest"
+            },
             "StoreTemplateRequest": {
                 "type": "object",
                 "description": "POST \u2026/workspaces/{workspace}/templates.",
@@ -4728,6 +6589,81 @@
                     "name": {
                         "type": "string",
                         "maxLength": 120
+                    },
+                    "variables": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "name": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "maxLength": 40
+                                },
+                                "value": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "pattern": "^[^<>\"]*$",
+                                    "maxLength": 2000
+                                }
+                            },
+                            "required": [
+                                "name",
+                                "value"
+                            ]
+                        },
+                        "maxItems": 50,
+                        "uniqueItems": true
+                    },
+                    "utm": {
+                        "type": "object",
+                        "properties": {
+                            "source": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^[^<>\"]*$",
+                                "maxLength": 120
+                            },
+                            "medium": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^[^<>\"]*$",
+                                "maxLength": 120
+                            },
+                            "campaign": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^[^<>\"]*$",
+                                "maxLength": 120
+                            },
+                            "term": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^[^<>\"]*$",
+                                "maxLength": 120
+                            },
+                            "content": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^[^<>\"]*$",
+                                "maxLength": 120
+                            }
+                        }
                     },
                     "subject": {
                         "type": [
@@ -4946,6 +6882,96 @@
                 ],
                 "title": "SyncWorkspaceMembersRequest"
             },
+            "TaskResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "deliverable_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "stage": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/WorkStage"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "assignee": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "done": {
+                        "type": "boolean"
+                    },
+                    "done_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "done_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "deliverable_id",
+                    "title",
+                    "stage",
+                    "due_on",
+                    "assignee",
+                    "done",
+                    "done_at",
+                    "done_by"
+                ],
+                "title": "TaskResource"
+            },
             "TemplateResource": {
                 "type": "object",
                 "properties": {
@@ -4976,6 +7002,44 @@
                     "mjml": {
                         "type": "string"
                     },
+                    "variables": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "name": {
+                                    "type": "string"
+                                },
+                                "value": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "name",
+                                "value"
+                            ]
+                        }
+                    },
+                    "utm": {
+                        "type": "object",
+                        "properties": {
+                            "source": {
+                                "type": "string"
+                            },
+                            "medium": {
+                                "type": "string"
+                            },
+                            "campaign": {
+                                "type": "string"
+                            },
+                            "term": {
+                                "type": "string"
+                            },
+                            "content": {
+                                "type": "string"
+                            }
+                        }
+                    },
                     "created_at": {
                         "type": "string"
                     },
@@ -4990,6 +7054,8 @@
                     "preheader",
                     "style_id",
                     "mjml",
+                    "variables",
+                    "utm",
                     "created_at",
                     "updated_at"
                 ],
@@ -5082,6 +7148,49 @@
                 },
                 "title": "UpdateBlockRequest"
             },
+            "UpdateDeliverableRequest": {
+                "type": "object",
+                "description": "PATCH \u2026/deliverables/{deliverable}. Send only what changes.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/DeliverableKind"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "owner_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "template_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/DeliverableStatus"
+                    }
+                },
+                "title": "UpdateDeliverableRequest"
+            },
             "UpdateMemberRequest": {
                 "type": "object",
                 "description": "PATCH /agencies/{agency}/members/{user}.",
@@ -5119,6 +7228,45 @@
                 ],
                 "title": "UpdatePasswordRequest"
             },
+            "UpdatePreviewDataRequest": {
+                "type": "object",
+                "description": "PUT /agencies/{agency}/workspaces/{workspace}/preview-data. Replaces the whole list.",
+                "properties": {
+                    "preview_data": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "tag": {
+                                    "type": "string",
+                                    "description": "The tag as the ESP writes it. Plain text: the client escapes the value it shows.",
+                                    "maxLength": 120
+                                },
+                                "value": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 500
+                                }
+                            },
+                            "required": [
+                                "tag",
+                                "value"
+                            ]
+                        },
+                        "maxItems": 50,
+                        "uniqueItems": true
+                    }
+                },
+                "required": [
+                    "preview_data"
+                ],
+                "title": "UpdatePreviewDataRequest"
+            },
             "UpdateProfileRequest": {
                 "type": "object",
                 "description": "PUT /user: the caller's name and email.",
@@ -5138,6 +7286,80 @@
                     "email"
                 ],
                 "title": "UpdateProfileRequest"
+            },
+            "UpdateProjectRequest": {
+                "type": "object",
+                "description": "PATCH \u2026/projects/{project}. Send only what changes.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 160
+                    },
+                    "code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 40
+                    },
+                    "brief": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100000
+                    },
+                    "due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "owner_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "stage_dates": {
+                        "type": "object",
+                        "properties": {
+                            "copy": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date"
+                            },
+                            "design": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date"
+                            },
+                            "build": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date"
+                            },
+                            "review": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date"
+                            }
+                        }
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ProjectStatus"
+                    }
+                },
+                "title": "UpdateProjectRequest"
             },
             "UpdateStaffUserRequest": {
                 "type": "object",
@@ -5380,6 +7602,49 @@
                 ],
                 "title": "UpdateStyleRequest"
             },
+            "UpdateTaskRequest": {
+                "type": "object",
+                "description": "PATCH \u2026/tasks/{task}. Send only what changes.",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "deliverable_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "stage": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/WorkStage"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "assignee_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "done": {
+                        "type": "boolean"
+                    }
+                },
+                "title": "UpdateTaskRequest"
+            },
             "UpdateTemplateRequest": {
                 "type": "object",
                 "description": "PATCH \u2026/templates/{template}. Send only what changes.",
@@ -5387,6 +7652,81 @@
                     "name": {
                         "type": "string",
                         "maxLength": 120
+                    },
+                    "variables": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "name": {
+                                    "type": "string",
+                                    "pattern": "^[a-z][a-z0-9-]*$",
+                                    "maxLength": 40
+                                },
+                                "value": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "pattern": "^[^<>\"]*$",
+                                    "maxLength": 2000
+                                }
+                            },
+                            "required": [
+                                "name",
+                                "value"
+                            ]
+                        },
+                        "maxItems": 50,
+                        "uniqueItems": true
+                    },
+                    "utm": {
+                        "type": "object",
+                        "properties": {
+                            "source": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^[^<>\"]*$",
+                                "maxLength": 120
+                            },
+                            "medium": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^[^<>\"]*$",
+                                "maxLength": 120
+                            },
+                            "campaign": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^[^<>\"]*$",
+                                "maxLength": 120
+                            },
+                            "term": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^[^<>\"]*$",
+                                "maxLength": 120
+                            },
+                            "content": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^[^<>\"]*$",
+                                "maxLength": 120
+                            }
+                        }
                     },
                     "subject": {
                         "type": [
@@ -5468,6 +7808,17 @@
                 ],
                 "title": "UserResource"
             },
+            "WorkStage": {
+                "type": "string",
+                "description": "The stage a task belongs to. A project sets one date per stage (\"copy due\", \"design due\") and every deliverable's task of that stage takes it.\n",
+                "enum": [
+                    "copy",
+                    "design",
+                    "build",
+                    "review"
+                ],
+                "title": "WorkStage"
+            },
             "WorkspaceResource": {
                 "type": "object",
                 "properties": {
@@ -5492,6 +7843,24 @@
                             "null"
                         ]
                     },
+                    "preview_data": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "tag": {
+                                    "type": "string"
+                                },
+                                "value": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "tag",
+                                "value"
+                            ]
+                        }
+                    },
                     "created_at": {
                         "type": "string"
                     },
@@ -5505,6 +7874,7 @@
                     "slug",
                     "member_ids",
                     "image_base_url",
+                    "preview_data",
                     "created_at",
                     "updated_at"
                 ],

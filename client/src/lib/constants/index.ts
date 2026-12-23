@@ -78,6 +78,77 @@ export const GRANT_STATE_STYLES: Record<GrantState, BadgeVariant> = { active: 'd
 /** The trial banner shows from this many days before the trial ends. */
 export const TRIAL_WARNING_DAYS = 5
 
+// ---- Projects -----------------------------------------------------------------------
+export const PROJECT_STATUSES = ['active', 'on_hold', 'completed'] as const satisfies readonly Api.ProjectStatus[]
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number]
+export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = { active: 'Active', on_hold: 'On hold', completed: 'Completed' }
+export const PROJECT_STATUS_STYLES: Record<ProjectStatus, BadgeVariant> = { active: 'default', on_hold: 'secondary', completed: 'outline' }
+
+/** In the order the work goes. `approved` and `delivered` are a sign-off (owners and admins). */
+export const DELIVERABLE_STATUSES = ['planned', 'in_progress', 'in_review', 'approved', 'delivered'] as const satisfies readonly Api.DeliverableStatus[]
+export type DeliverableStatus = (typeof DELIVERABLE_STATUSES)[number]
+export const DELIVERABLE_STATUS_LABELS: Record<DeliverableStatus, string> = {
+  planned: 'Planned',
+  in_progress: 'In progress',
+  in_review: 'In review',
+  approved: 'Approved',
+  delivered: 'Delivered',
+}
+export const DELIVERABLE_STATUS_STYLES: Record<DeliverableStatus, BadgeVariant> = {
+  planned: 'outline',
+  in_progress: 'secondary',
+  in_review: 'secondary',
+  approved: 'default',
+  delivered: 'default',
+}
+/** Signed off: counts as done in the project's headline number. */
+export const SIGNED_OFF_STATUSES: readonly DeliverableStatus[] = ['approved', 'delivered']
+export const isSignedOff = (status: DeliverableStatus): boolean => SIGNED_OFF_STATUSES.includes(status)
+
+export const DELIVERABLE_KINDS = ['email', 'landing_page', 'form', 'graphic', 'other'] as const satisfies readonly Api.DeliverableKind[]
+export type DeliverableKind = (typeof DELIVERABLE_KINDS)[number]
+export const DELIVERABLE_KIND_LABELS: Record<DeliverableKind, string> = {
+  email: 'Email',
+  landing_page: 'Landing page',
+  form: 'Form',
+  graphic: 'Graphic',
+  other: 'Other',
+}
+export const DELIVERABLE_KIND_STYLES: Record<DeliverableKind, BadgeVariant> = {
+  email: 'outline',
+  landing_page: 'outline',
+  form: 'outline',
+  graphic: 'outline',
+  other: 'outline',
+}
+
+/** Where a deliverable's tasks and its status disagree (Deliverable::flags on the server). */
+export const DELIVERABLE_FLAGS = ['ready_for_review', 'open_tasks', 'overdue', 'no_tasks'] as const satisfies readonly Api.DeliverableFlag[]
+export type DeliverableFlag = (typeof DELIVERABLE_FLAGS)[number]
+export const DELIVERABLE_FLAG_LABELS: Record<DeliverableFlag, string> = {
+  ready_for_review: 'Ready for review',
+  open_tasks: 'Open tasks',
+  no_tasks: 'No tasks',
+  overdue: 'Overdue',
+}
+export const DELIVERABLE_FLAG_STYLES: Record<DeliverableFlag, BadgeVariant> = {
+  ready_for_review: 'default',
+  open_tasks: 'destructive',
+  no_tasks: 'outline',
+  overdue: 'destructive',
+}
+/** What each flag asks someone to do. */
+export const DELIVERABLE_FLAG_HINTS: Record<DeliverableFlag, string> = {
+  ready_for_review: 'Every task is done. Put it in review.',
+  open_tasks: 'Signed off with tasks still open.',
+  no_tasks: 'No task says how it gets made.',
+  overdue: 'The due date has passed.',
+}
+
+export const WORK_STAGES = ['copy', 'design', 'build', 'review'] as const satisfies readonly Api.WorkStage[]
+export type WorkStage = (typeof WORK_STAGES)[number]
+export const WORK_STAGE_LABELS: Record<WorkStage, string> = { copy: 'Copy', design: 'Design', build: 'Build', review: 'Review' }
+
 // ---- API tokens ---------------------------------------------------------------------
 /** How long a new API token lasts, in days (StoreApiTokenRequest::LIFETIMES). */
 export const TOKEN_LIFETIMES = ['30', '90', '365'] as const

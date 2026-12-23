@@ -68,7 +68,7 @@ export function StyleList({ agency, workspace, styles, usage = {}, onDelete, cla
                 </TableCell>
                 <TableCell className="hidden max-w-60 truncate text-muted-foreground md:table-cell">{resolved.fonts.body}</TableCell>
                 <TableCell className="hidden text-muted-foreground sm:table-cell">
-                  {s.is_base ? 'Every email' : plural(usage[s.id] ?? 0, 'template')}
+                  {s.is_base ? 'Every email' : plural(usage[s.id] ?? 0, 'email')}
                 </TableCell>
                 <TableCell className="pr-4">
                   <div className="flex justify-end">

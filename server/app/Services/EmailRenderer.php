@@ -19,7 +19,11 @@ use Illuminate\Support\Facades\Process;
  */
 class EmailRenderer
 {
-    public function render(Workspace $workspace, string $mjml, ?Style $overlay = null, ?string $subject = null, ?string $preheader = null): RenderResult
+    /**
+     * @param  list<array{name: string, value: string}>  $variables  the email's own var(--name) values
+     * @param  array<string, string>  $utm  campaign tracking added to every link
+     */
+    public function render(Workspace $workspace, string $mjml, ?Style $overlay = null, ?string $subject = null, ?string $preheader = null, array $variables = [], array $utm = []): RenderResult
     {
         $out = $this->run([
             'op' => 'render',
@@ -27,13 +31,15 @@ class EmailRenderer
             'blocks' => $workspace->blocks()->get(['slug', 'mjml'])->map->only(['slug', 'mjml'])->all(),
             'subject' => $subject,
             'preheader' => $preheader,
+            'variables' => $variables,
+            'utm' => (object) $utm,
             // A server render never gets the clean images: its output leaves the app (a test
             // send, an agent), so it points at the public, banded copies.
             'assets' => $workspace->assets()->get()->map(fn (Asset $a) => ['name' => $a->name, 'url' => $a->publicUrl()])->all(),
             ...$this->styles($workspace, $overlay),
         ]);
 
-        return new RenderResult($out['html'] ?? '', $out['warnings'] ?? [], $out['issues'] ?? []);
+        return new RenderResult($out['html'] ?? '', $out['warnings'] ?? [], $out['issues'] ?? [], $out['text'] ?? '');
     }
 
     /**

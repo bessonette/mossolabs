@@ -1,0 +1,63 @@
+meta {
+  name: Create a project
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/projects
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "name": "",
+    "code": "",
+    "brief": "",
+    "due_on": "",
+    "owner_id": "",
+    "stage_dates": {
+      "copy": "",
+      "design": "",
+      "build": "",
+      "review": ""
+    },
+    "deliverables": [
+      {
+        "name": "",
+        "kind": "email",
+        "description": "",
+        "due_on": "",
+        "owner_id": "",
+        "checklist": false,
+        "tasks": [
+          {
+            "title": "",
+            "stage": "",
+            "due_on": "",
+            "assignee_id": ""
+          }
+        ]
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  With its `deliverables` in the same request: the concrete things the brief asks for.
+  Each gets its kind's checklist of tasks unless `checklist` is false or it brings its
+  own `tasks`. `stage_dates` ("copy due", "design due") become the due dates of the tasks
+  of that stage. `brief` is the brief as text.
+}

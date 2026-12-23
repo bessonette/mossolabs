@@ -12,11 +12,13 @@ export interface BlockDetailsProps {
   descriptionError?: string
   /** The other blocks that include this one. */
   usedBy: readonly { id: number; name: string }[]
+  /** Variables this block uses that only an email can set (no style defines them, no fallback). */
+  expects?: readonly string[]
   className?: string
 }
 
-/** Under a block editor's toolbar: its include tag (fixed), description, and which blocks include it. */
-export function BlockDetails({ slug, description, onDescriptionChange, descriptionError, usedBy, className }: BlockDetailsProps) {
+/** Under a block editor's toolbar: its include tag (fixed), description, which blocks include it, and the variables it expects from an email. */
+export function BlockDetails({ slug, description, onDescriptionChange, descriptionError, usedBy, expects = [], className }: BlockDetailsProps) {
   const id = useId()
   return (
     <div className={cn('grid items-end gap-3 md:grid-cols-[minmax(0,1fr)_auto]', className)}>
@@ -42,6 +44,19 @@ export function BlockDetails({ slug, description, onDescriptionChange, descripti
           {usedBy.length ? `Included by ${usedBy.map((b) => b.name).join(', ')}` : 'No other block includes it.'}
         </p>
       </div>
+      {expects.length > 0 && (
+        <p className="text-sm text-muted-foreground md:col-span-2">
+          Expects{' '}
+          {expects.map((name, i) => (
+            <span key={name}>
+              {i > 0 && ', '}
+              <code className="font-mono text-xs text-foreground">var(--{name})</code>
+            </span>
+          ))}{' '}
+          from the email that includes it: set there under Details, empty in this preview. Give one a default with{' '}
+          <code className="font-mono text-xs">var(--name, fallback)</code>.
+        </p>
+      )}
     </div>
   )
 }

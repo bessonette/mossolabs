@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\AgencyRole;
 use Database\Factories\WorkspaceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,8 +30,9 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $name
  * @property string $slug
  * @property string|null $image_base_url
+ * @property list<array{tag: string, value: string}> $preview_data
  */
-#[Fillable(['name', 'image_base_url'])]
+#[Fillable(['name', 'image_base_url', 'preview_data'])]
 class Workspace extends Model
 {
     /** @use HasFactory<WorkspaceFactory> */
@@ -43,6 +46,23 @@ class Workspace extends Model
         static::creating(function (Workspace $workspace) {
             $workspace->slug ??= self::uniqueSlug($workspace->agency_id, $workspace->name);
         });
+    }
+
+    /**
+     * Sample values for ESP tags, for previews only: [{tag: "{{ first_name }}", value: "Ada"}].
+     * Always a list; an emptied value (which arrives as null) is the empty string.
+     *
+     * @return Attribute<list<array{tag: string, value: string}>, array<array-key, mixed>|null>
+     */
+    protected function previewData(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $json) => $json === null ? [] : json_decode($json, true),
+            set: fn (?array $list) => $list ? json_encode(array_values(array_map(
+                fn (array $d) => ['tag' => (string) $d['tag'], 'value' => (string) ($d['value'] ?? '')],
+                $list,
+            )), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
+        );
     }
 
     public function getRouteKeyName(): string
@@ -83,6 +103,27 @@ class Workspace extends Model
     public function blocks(): HasMany
     {
         return $this->hasMany(Block::class);
+    }
+
+    /** @return HasMany<Project, $this> */
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
+    }
+
+    /**
+     * Everyone who can open this workspace: the agency's owners and admins, and the members
+     * assigned to it. Who a project, deliverable or task can be given to.
+     *
+     * @return Builder<User>
+     */
+    public function people(): Builder
+    {
+        return User::query()
+            ->where(fn ($q) => $q
+                ->whereIn('id', Membership::query()->where('agency_id', $this->agency_id)->whereIn('role', [AgencyRole::Owner, AgencyRole::Admin])->select('user_id'))
+                ->orWhereIn('id', $this->users()->select('users.id')))
+            ->orderBy('name')->orderBy('id');
     }
 
     /** Images hosted while emails are built. @return HasMany<Asset, $this> */

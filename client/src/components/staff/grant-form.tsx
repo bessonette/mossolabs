@@ -101,7 +101,7 @@ export function GrantForm({ onSubmit, error, isPending, className }: GrantFormPr
         <form.AppField name="workspaces">
           {(f) => (
             <f.TextField
-              label="Workspaces (optional)"
+              label="Clients (optional)"
               type="number"
               inputMode="numeric"
               min={1}

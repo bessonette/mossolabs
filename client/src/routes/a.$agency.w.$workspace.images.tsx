@@ -70,7 +70,7 @@ function ImagesPage() {
           }
         />
         <p className="mb-6 max-w-3xl text-sm text-muted-foreground">
-          Images are kept here while this workspace’s emails are built, not for sending. MJML refers to one by name, as{' '}
+          Images are kept here while this client’s emails are built, not for sending. MJML refers to one by name, as{' '}
           <code className="font-mono text-foreground">{assetRef('hero.jpg')}</code>: the editor shows it clean, while its public
           link and test sends carry a “preview image” band. Exports point it at the client’s own image host instead, where you
           upload the originals.
@@ -109,7 +109,7 @@ function ImagesPage() {
         <Card id="image-host" className="max-w-3xl scroll-mt-6">
           <CardHeader>
             <CardTitle>Image host</CardTitle>
-            <CardDescription>Where the client hosts this workspace’s images for sending.</CardDescription>
+            <CardDescription>Where the client hosts these images for sending.</CardDescription>
           </CardHeader>
           <CardContent>
             <ImageHostForm

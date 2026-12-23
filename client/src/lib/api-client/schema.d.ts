@@ -546,6 +546,53 @@ export interface paths {
         patch: operations["block.update"];
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/projects/{project}/deliverables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a deliverable
+         * @description It starts `planned`, with its kind's checklist of tasks unless `checklist` is false.
+         */
+        post: operations["deliverable.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/projects/{project}/deliverables/{deliverable}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a deliverable
+         * @description With its tasks. 204.
+         */
+        delete: operations["deliverable.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a deliverable
+         * @description Send only what changes. Anyone working in the workspace moves `status` between
+         *     `planned`, `in_progress` and `in_review`. `approved` and `delivered` are a sign-off:
+         *     owners and admins only (403 otherwise), and so is moving back from one. `template_id`
+         *     links the email that is the deliverable.
+         */
+        patch: operations["deliverable.update"];
+        trace?: never;
+    };
     "/invites/{invite}": {
         parameters: {
             query?: never;
@@ -585,6 +632,144 @@ export interface paths {
          *     422 on `invite_token`. An invite for a different email address: 422 on `email`.
          */
         post: operations["invite.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/link-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check links
+         * @description Everyone who builds in the workspace. Up to 40 http(s) addresses; each comes back with
+         *     its status and where its redirects end, in the order sent. An address that is not on
+         *     the public web (a private or local host, another port) is not requested: it comes back
+         *     with an `error`.
+         */
+        post: operations["linkCheck.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the agency's projects
+         * @description Across every workspace you can open, soonest due first. `?status=active|on_hold|completed`.
+         */
+        get: operations["project.all"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the people of a workspace
+         * @description Everyone who can open it: who a project, deliverable or task can be given to.
+         */
+        get: operations["project.people"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List projects
+         * @description Soonest due first. `?status=active|on_hold|completed`.
+         */
+        get: operations["project.index"];
+        put?: never;
+        /**
+         * Create a project
+         * @description With its `deliverables` in the same request: the concrete things the brief asks for.
+         *     Each gets its kind's checklist of tasks unless `checklist` is false or it brings its
+         *     own `tasks`. `stage_dates` ("copy due", "design due") become the due dates of the tasks
+         *     of that stage. `brief` is the brief as text.
+         */
+        post: operations["project.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/projects/{project}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show a project */
+        get: operations["project.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a project
+         * @description With its deliverables and tasks. 204.
+         */
+        delete: operations["project.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a project
+         * @description Send only what changes. `stage_dates` replaces the whole set and does not move tasks
+         *     that already exist.
+         */
+        patch: operations["project.update"];
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/projects/{project}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clone a project
+         * @description A new project in the same workspace with the same deliverables and tasks, and who they
+         *     belong to. Nothing is done or signed off, the brief and the template links stay behind,
+         *     and every date moves by `shift_days`.
+         */
+        post: operations["project.clone"];
         delete?: never;
         options?: never;
         head?: never;
@@ -819,6 +1004,51 @@ export interface paths {
         patch: operations["style.update"];
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/projects/{project}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a task
+         * @description To a deliverable of this project (`deliverable_id`), or to the project alone.
+         */
+        post: operations["task.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/projects/{project}/tasks/{task}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a task
+         * @description 204.
+         */
+        delete: operations["task.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a task
+         * @description Send only what changes. `done: true` ticks it (and records who); `false` reopens it.
+         *     Finishing a deliverable's last task does not approve the deliverable.
+         */
+        patch: operations["task.update"];
+        trace?: never;
+    };
     "/agencies/{agency}/workspaces/{workspace}/templates": {
         parameters: {
             query?: never;
@@ -835,6 +1065,8 @@ export interface paths {
         /**
          * Create a template
          * @description `mjml` is stored as written. `style_id` is an overlay of this workspace, or null.
+         *     `variables` are the email's own `var(--name)` values: `[{name: "cta-url", value: "https://…"}]`.
+         *     `utm` is campaign tracking added to every link: `{source, medium, campaign, term, content}`.
          */
         post: operations["template.store"];
         delete?: never;
@@ -863,7 +1095,8 @@ export interface paths {
         head?: never;
         /**
          * Save a template
-         * @description Send only what changes. `style_id: null` takes the overlay off.
+         * @description Send only what changes. `style_id: null` takes the overlay off. `variables` replaces
+         *     the whole list and `utm` the whole set.
          */
         patch: operations["template.update"];
         trace?: never;
@@ -979,6 +1212,28 @@ export interface paths {
          *     admins already see every workspace.
          */
         put: operations["workspace.syncMembers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/preview-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the preview data
+         * @description Everyone who builds in the workspace. Sample values for the ESP's tags, replacing the
+         *     whole list: `[{tag: "{{ first_name }}", value: "Ada"}]`. Previews show the value in
+         *     place of the tag; the saved MJML and every export keep the tag.
+         */
+        put: operations["workspace.previewData"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1141,6 +1396,13 @@ export interface components {
             updated_at: string;
         };
         /**
+         * CheckLinksRequest
+         * @description POST …/workspaces/{workspace}/link-checks.
+         */
+        CheckLinksRequest: {
+            urls: string[];
+        };
+        /**
          * CheckoutRequest
          * @description POST /agencies/{agency}/billing/checkout.
          */
@@ -1150,6 +1412,64 @@ export interface components {
             /** @enum {string} */
             interval: "month" | "year";
         };
+        /**
+         * CloneProjectRequest
+         * @description POST …/projects/{project}/clone.
+         */
+        CloneProjectRequest: {
+            name: string;
+            code?: string | null;
+            /** @description Every date of the copy is the original's moved by this many days. */
+            shift_days?: number;
+        };
+        /**
+         * DeliverableFlag
+         * @description Where a deliverable's tasks and its status disagree, or a date has passed. Worked out in Deliverable::flags(), never stored.
+         *     | |
+         *     |---|
+         *     | `ready_for_review` <br/> Every task is done and nobody has put it up for review. |
+         *     | `open_tasks` <br/> Signed off with tasks still open. |
+         *     | `no_tasks` <br/> Not signed off and no task says how it gets made. |
+         *     | `overdue` <br/> Due date passed, not signed off. |
+         * @enum {string}
+         */
+        DeliverableFlag: "ready_for_review" | "open_tasks" | "no_tasks" | "overdue";
+        /**
+         * DeliverableKind
+         * @description What a deliverable is. The kind picks its default checklist (config/projects.php); only an `email` links to a template of the workspace.
+         * @enum {string}
+         */
+        DeliverableKind: "email" | "landing_page" | "form" | "graphic" | "other";
+        /** DeliverableResource */
+        DeliverableResource: {
+            id: number;
+            name: string;
+            kind: components["schemas"]["DeliverableKind"];
+            description: string | null;
+            status: components["schemas"]["DeliverableStatus"];
+            due_on: string | null;
+            owner: {
+                id: number;
+                name: string;
+            } | null;
+            template: {
+                id: number;
+                name: string;
+            } | null;
+            approved_by: {
+                id: number;
+                name: string;
+            } | null;
+            approved_at: string | null;
+            flags: components["schemas"]["DeliverableFlag"][];
+            tasks: components["schemas"]["TaskResource"][];
+        };
+        /**
+         * DeliverableStatus
+         * @description A deliverable's own state, apart from its tasks: finishing every task never approves it. Anyone who works in the workspace moves it as far as `in_review`; `approved` and `delivered` are a sign-off (WorkspacePolicy::signOff), and so is taking one back.
+         * @enum {string}
+         */
+        DeliverableStatus: "planned" | "in_progress" | "in_review" | "approved" | "delivered";
         /**
          * ForgotPasswordRequest
          * @description POST /forgot-password. Only a malformed email is an error (see AuthController).
@@ -1209,6 +1529,15 @@ export interface components {
          * @enum {string}
          */
         InviteStatus: "pending" | "used" | "expired" | "revoked";
+        /** LinkCheckResource */
+        LinkCheckResource: {
+            url: string;
+            ok: boolean;
+            status: number | null;
+            final_url: string | null;
+            redirects: number;
+            error: string | null;
+        };
         /**
          * LoginRequest
          * @description POST /login.
@@ -1229,6 +1558,81 @@ export interface components {
         /** MessageResource */
         MessageResource: {
             message: string;
+        };
+        /** PersonResource */
+        PersonResource: {
+            id: number;
+            name: string;
+        };
+        /** ProjectResource */
+        ProjectResource: {
+            id: number;
+            name: string;
+            code: string | null;
+            brief: string | null;
+            status: components["schemas"]["ProjectStatus"];
+            due_on: string | null;
+            stage_dates: {
+                copy: string | null;
+                design: string | null;
+                build: string | null;
+                review: string | null;
+            };
+            owner: {
+                id: number;
+                name: string;
+            } | null;
+            workspace: {
+                slug: string;
+                name: string;
+            };
+            progress: {
+                deliverables: number;
+                deliverables_done: number;
+                tasks: number;
+                tasks_done: number;
+            };
+            deliverables: components["schemas"]["DeliverableResource"][];
+            tasks: components["schemas"]["TaskResource"][];
+            created_at: string;
+            updated_at: string;
+        };
+        /**
+         * ProjectStatus
+         * @description Where a project stands. Set by people; nothing moves it automatically.
+         * @enum {string}
+         */
+        ProjectStatus: "active" | "on_hold" | "completed";
+        /** ProjectSummaryResource */
+        ProjectSummaryResource: {
+            id: number;
+            name: string;
+            code: string | null;
+            status: components["schemas"]["ProjectStatus"];
+            due_on: string | null;
+            owner: {
+                id: number;
+                name: string;
+            } | null;
+            workspace: {
+                slug: string;
+                name: string;
+            };
+            progress: {
+                deliverables: number;
+                deliverables_done: number;
+                tasks: number;
+                tasks_done: number;
+            };
+            deliverables: {
+                id: number;
+                name: string;
+                kind: components["schemas"]["DeliverableKind"];
+                status: components["schemas"]["DeliverableStatus"];
+                due_on: string | null;
+                flags: components["schemas"]["DeliverableFlag"][];
+            }[];
+            updated_at: string;
         };
         /** RedirectResource */
         RedirectResource: {
@@ -1363,6 +1767,22 @@ export interface components {
             mjml?: string | null;
         };
         /**
+         * StoreDeliverableRequest
+         * @description POST …/projects/{project}/deliverables.
+         */
+        StoreDeliverableRequest: {
+            name: string;
+            /** @description The kind's default tasks; on unless false. */
+            checklist?: boolean;
+            kind?: components["schemas"]["DeliverableKind"];
+            description?: string | null;
+            /** Format: date */
+            due_on?: string | null;
+            owner_id?: number | null;
+            template_id?: number | null;
+            status?: components["schemas"]["DeliverableStatus"];
+        };
+        /**
          * StoreGrantRequest
          * @description POST /staff/agencies/{agency}/grants.
          */
@@ -1397,6 +1817,45 @@ export interface components {
             email?: string | null;
             max_uses?: number | null;
             expires_in_days?: number | null;
+        };
+        /**
+         * StoreProjectRequest
+         * @description POST …/workspaces/{workspace}/projects. The project with its deliverables and their tasks, in one go.
+         */
+        StoreProjectRequest: {
+            name: string;
+            code?: string | null;
+            brief?: string | null;
+            /** Format: date */
+            due_on?: string | null;
+            owner_id?: number | null;
+            stage_dates?: {
+                /** Format: date */
+                copy?: string | null;
+                /** Format: date */
+                design?: string | null;
+                /** Format: date */
+                build?: string | null;
+                /** Format: date */
+                review?: string | null;
+            };
+            deliverables?: {
+                name: string;
+                kind?: components["schemas"]["DeliverableKind"];
+                description?: string | null;
+                /** Format: date */
+                due_on?: string | null;
+                owner_id?: number | null;
+                /** @description The kind's default tasks. Left out: added when no `tasks` are given. */
+                checklist?: boolean;
+                tasks?: {
+                    title: string;
+                    stage?: components["schemas"]["WorkStage"] | null;
+                    /** Format: date */
+                    due_on?: string | null;
+                    assignee_id?: number | null;
+                }[];
+            }[];
         };
         /**
          * StoreStyleRequest
@@ -1445,11 +1904,35 @@ export interface components {
             };
         };
         /**
+         * StoreTaskRequest
+         * @description POST …/projects/{project}/tasks.
+         */
+        StoreTaskRequest: {
+            title: string;
+            deliverable_id?: number | null;
+            stage?: components["schemas"]["WorkStage"] | null;
+            /** Format: date */
+            due_on?: string | null;
+            assignee_id?: number | null;
+            done?: boolean;
+        };
+        /**
          * StoreTemplateRequest
          * @description POST …/workspaces/{workspace}/templates.
          */
         StoreTemplateRequest: {
             name: string;
+            variables?: {
+                name: string;
+                value: string | null;
+            }[] | null;
+            utm?: {
+                source?: string | null;
+                medium?: string | null;
+                campaign?: string | null;
+                term?: string | null;
+                content?: string | null;
+            };
             subject?: string | null;
             preheader?: string | null;
             mjml?: string | null;
@@ -1516,6 +1999,24 @@ export interface components {
         SyncWorkspaceMembersRequest: {
             user_ids: number[];
         };
+        /** TaskResource */
+        TaskResource: {
+            id: number;
+            deliverable_id: number | null;
+            title: string;
+            stage: components["schemas"]["WorkStage"] | null;
+            due_on: string | null;
+            assignee: {
+                id: number;
+                name: string;
+            } | null;
+            done: boolean;
+            done_at: string | null;
+            done_by: {
+                id: number;
+                name: string;
+            } | null;
+        };
         /** TemplateResource */
         TemplateResource: {
             id: number;
@@ -1524,6 +2025,17 @@ export interface components {
             preheader: string | null;
             style_id: number | null;
             mjml: string;
+            variables: {
+                name: string;
+                value: string;
+            }[];
+            utm: {
+                source?: string;
+                medium?: string;
+                campaign?: string;
+                term?: string;
+                content?: string;
+            };
             created_at: string;
             updated_at: string;
         };
@@ -1555,6 +2067,20 @@ export interface components {
             mjml?: string | null;
         };
         /**
+         * UpdateDeliverableRequest
+         * @description PATCH …/deliverables/{deliverable}. Send only what changes.
+         */
+        UpdateDeliverableRequest: {
+            name?: string;
+            kind?: components["schemas"]["DeliverableKind"];
+            description?: string | null;
+            /** Format: date */
+            due_on?: string | null;
+            owner_id?: number | null;
+            template_id?: number | null;
+            status?: components["schemas"]["DeliverableStatus"];
+        };
+        /**
          * UpdateMemberRequest
          * @description PATCH /agencies/{agency}/members/{user}.
          */
@@ -1572,6 +2098,17 @@ export interface components {
             password_confirmation: string;
         };
         /**
+         * UpdatePreviewDataRequest
+         * @description PUT /agencies/{agency}/workspaces/{workspace}/preview-data. Replaces the whole list.
+         */
+        UpdatePreviewDataRequest: {
+            preview_data: {
+                /** @description The tag as the ESP writes it. Plain text: the client escapes the value it shows. */
+                tag: string;
+                value: string | null;
+            }[] | null;
+        };
+        /**
          * UpdateProfileRequest
          * @description PUT /user: the caller's name and email.
          */
@@ -1579,6 +2116,29 @@ export interface components {
             name: string;
             /** Format: email */
             email: string;
+        };
+        /**
+         * UpdateProjectRequest
+         * @description PATCH …/projects/{project}. Send only what changes.
+         */
+        UpdateProjectRequest: {
+            name?: string;
+            code?: string | null;
+            brief?: string | null;
+            /** Format: date */
+            due_on?: string | null;
+            owner_id?: number | null;
+            stage_dates?: {
+                /** Format: date */
+                copy?: string | null;
+                /** Format: date */
+                design?: string | null;
+                /** Format: date */
+                build?: string | null;
+                /** Format: date */
+                review?: string | null;
+            };
+            status?: components["schemas"]["ProjectStatus"];
         };
         /**
          * UpdateStaffUserRequest
@@ -1634,11 +2194,35 @@ export interface components {
             };
         };
         /**
+         * UpdateTaskRequest
+         * @description PATCH …/tasks/{task}. Send only what changes.
+         */
+        UpdateTaskRequest: {
+            title?: string;
+            deliverable_id?: number | null;
+            stage?: components["schemas"]["WorkStage"] | null;
+            /** Format: date */
+            due_on?: string | null;
+            assignee_id?: number | null;
+            done?: boolean;
+        };
+        /**
          * UpdateTemplateRequest
          * @description PATCH …/templates/{template}. Send only what changes.
          */
         UpdateTemplateRequest: {
             name?: string;
+            variables?: {
+                name: string;
+                value: string | null;
+            }[] | null;
+            utm?: {
+                source?: string | null;
+                medium?: string | null;
+                campaign?: string | null;
+                term?: string | null;
+                content?: string | null;
+            };
             subject?: string | null;
             preheader?: string | null;
             mjml?: string | null;
@@ -1666,6 +2250,12 @@ export interface components {
             is_staff: boolean;
             created_at: string;
         };
+        /**
+         * WorkStage
+         * @description The stage a task belongs to. A project sets one date per stage ("copy due", "design due") and every deliverable's task of that stage takes it.
+         * @enum {string}
+         */
+        WorkStage: "copy" | "design" | "build" | "review";
         /** WorkspaceResource */
         WorkspaceResource: {
             id: number;
@@ -1673,6 +2263,10 @@ export interface components {
             slug: string;
             member_ids: number[];
             image_base_url: string | null;
+            preview_data: {
+                tag: string;
+                value: string;
+            }[];
             created_at: string;
             updated_at: string;
         };
@@ -2653,6 +3247,108 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "deliverable.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The project ID */
+                project: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDeliverableRequest"];
+            };
+        };
+        responses: {
+            /** @description `DeliverableResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverableResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "deliverable.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The project ID */
+                project: number;
+                /** @description The deliverable ID */
+                deliverable: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "deliverable.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The project ID */
+                project: number;
+                /** @description The deliverable ID */
+                deliverable: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateDeliverableRequest"];
+            };
+        };
+        responses: {
+            /** @description `DeliverableResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliverableResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "invite.show": {
         parameters: {
             query?: never;
@@ -2729,6 +3425,294 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "linkCheck.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckLinksRequest"];
+            };
+        };
+        responses: {
+            /** @description Array of `LinkCheckResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkCheckResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "project.all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ProjectSummaryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSummaryResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "project.people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `PersonResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "project.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ProjectSummaryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSummaryResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "project.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreProjectRequest"];
+            };
+        };
+        responses: {
+            /** @description `ProjectResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "project.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The project ID */
+                project: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ProjectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "project.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The project ID */
+                project: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "project.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The project ID */
+                project: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateProjectRequest"];
+            };
+        };
+        responses: {
+            /** @description `ProjectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "project.clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The project ID */
+                project: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloneProjectRequest"];
+            };
+        };
+        responses: {
+            /** @description `ProjectResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "staff.overview": {
@@ -3155,6 +4139,108 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "task.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The project ID */
+                project: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description `TaskResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "task.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The project ID */
+                project: number;
+                /** @description The task ID */
+                task: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "task.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The project ID */
+                project: number;
+                /** @description The task ID */
+                task: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description `TaskResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "template.index": {
         parameters: {
             query?: never;
@@ -3541,6 +4627,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SyncWorkspaceMembersRequest"];
+            };
+        };
+        responses: {
+            /** @description `WorkspaceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "workspace.previewData": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePreviewDataRequest"];
             };
         };
         responses: {

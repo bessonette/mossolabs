@@ -1,0 +1,30 @@
+meta {
+  name: Delete a task
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/projects/:project/tasks/:task
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The project ID')
+  project: 
+  @description('The task ID')
+  task: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  204.
+}

@@ -36,15 +36,15 @@ export function daysLeft(endsAt: string | null | undefined, now: Date = new Date
 export const inDays = (days: number): string => (days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`)
 
 type Noun = 'workspaces' | 'members'
-const NOUNS: Record<Noun, [string, string]> = { workspaces: ['workspace', 'workspaces'], members: ['person', 'people'] }
+const NOUNS: Record<Noun, [string, string]> = { workspaces: ['client', 'clients'], members: ['person', 'people'] }
 
-/** "10 workspaces" / "1 person" / "Unlimited people": a plan's limit for one thing. */
+/** "10 clients" / "1 person" / "Unlimited people": a plan's limit for one thing. */
 export function fmtLimit(limit: number | null | undefined, noun: Noun): string {
   const [one, many] = NOUNS[noun]
   return limit === null || limit === undefined ? `Unlimited ${many}` : plural(limit, one, many)
 }
 
-/** "3 of 10 workspaces" / "4 people" (no limit): what is used against a limit. */
+/** "3 of 10 clients" / "4 people" (no limit): what is used against a limit. */
 export function fmtUsage(used: number, limit: number | null, noun: Noun): string {
   const [one, many] = NOUNS[noun]
   return limit === null ? plural(used, one, many) : `${fmtNum(used)} of ${plural(limit, one, many)}`

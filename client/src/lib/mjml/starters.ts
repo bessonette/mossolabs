@@ -4,7 +4,7 @@ export const STARTER_TEMPLATE = `<mjml>
     <mj-section mj-class="surface" padding="32px 0">
       <mj-column>
         <mj-text mj-class="h1">A headline</mj-text>
-        <mj-text>Write the email here. Colours, fonts and sizes come from the workspace's brand style: change them there, or with <code>var(--color-primary)</code> in an attribute.</mj-text>
+        <mj-text>Write the email here. Colours, fonts and sizes come from the client's brand style: change them there, or with <code>var(--color-primary)</code> in an attribute.</mj-text>
         <mj-button href="https://example.com">Call to action</mj-button>
       </mj-column>
     </mj-section>

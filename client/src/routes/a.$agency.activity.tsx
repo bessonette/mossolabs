@@ -20,7 +20,7 @@ function AgencyActivityPage() {
   const { data: workspaces } = useWorkspaces(agency)
   return (
     <PageContainer width="wide">
-      <PageHeader title="Activity" description="The last 100 changes to the agency, its members, invites and workspaces, and their templates, blocks and styles." />
+      <PageHeader title="Activity" description="The last 100 changes to the agency, its members, invites and clients, and their emails, blocks and styles." />
       {isPending ? (
         <PageLoader />
       ) : error ? (

@@ -33,7 +33,7 @@ function tooSmall(plan: BillingPlan, usage: Billing['usage']): string {
   })
   if (!over) return 'Holds less than the agency has now.'
   const used = usage[over].used
-  const has = over === 'members' ? plural(used, 'person', 'people') : plural(used, 'workspace')
+  const has = over === 'members' ? plural(used, 'person', 'people') : plural(used, 'client')
   return `Allows ${fmtLimit(plan.limits[over], over).toLowerCase()}; the agency has ${has}.`
 }
 

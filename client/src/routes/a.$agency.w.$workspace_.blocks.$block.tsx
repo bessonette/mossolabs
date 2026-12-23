@@ -8,6 +8,7 @@ import { EditorFrame } from '@/components/builder/editor-frame'
 import { EditorToolbar } from '@/components/builder/editor-toolbar'
 import { EditorUnavailable } from '@/components/builder/editor-unavailable'
 import { EmailPreview } from '@/components/builder/email-preview'
+import { SampleData } from '@/components/builder/sample-data'
 import { ExportMenu } from '@/components/builder/export-menu'
 import { InsertBlockMenu } from '@/components/builder/insert-block-menu'
 import { InsertImageMenu } from '@/components/builder/insert-image-menu'
@@ -22,11 +23,11 @@ import { useSaveShortcut, useUnsavedChangesGuard } from '@/hooks/useEditorGuards
 import { usePreview } from '@/hooks/usePreview'
 import { useStyles, type Style } from '@/hooks/useStyles'
 import { useVisualBuilder } from '@/hooks/useVisualBuilder'
-import { useWorkspace, type Workspace } from '@/hooks/useWorkspaces'
+import { useUpdatePreviewData, useWorkspace, type Workspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
-import { previewAssetUrls, withSelection } from '@/lib/builder'
+import { previewAssetUrls, withBuildMarks } from '@/lib/builder'
 import { errorMessage } from '@/lib/errors'
-import { includedSlugs, resolveSettings, toVariables } from '@/lib/mjml'
+import { applyPreviewData, detectTags, includedSlugs, resolveSettings, toVariables, unsetVariables, variableUses } from '@/lib/mjml'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace_/blocks/$block')({
   staticData: { fullHeight: true },
@@ -60,6 +61,7 @@ function BlockEditorPage() {
       styles={styles.data}
       assets={assets.data}
       imageBaseUrl={ws.data.image_base_url}
+      previewData={ws.data.preview_data}
       back={back}
     />
   )
@@ -84,6 +86,7 @@ function BlockEditor({
   styles,
   assets,
   imageBaseUrl,
+  previewData,
   back,
 }: {
   agency: string
@@ -93,6 +96,7 @@ function BlockEditor({
   styles: Style[]
   assets: Asset[]
   imageBaseUrl: Workspace['image_base_url']
+  previewData: Workspace['preview_data']
   back: React.ReactNode
 }) {
   const [draft, setDraft] = useState<Draft>(() => ({ name: block.name, description: block.description ?? '' }))
@@ -128,8 +132,17 @@ function BlockEditor({
   const otherBlocks = useMemo(() => blocks.filter((b) => b.id !== block.id), [blocks, block.id])
   const setImageHost = () =>
     void navigate({ to: '/a/$agency/w/$workspace/images', params: { agency, workspace }, hash: 'image-host' })
-  // The preview outlines the Build selection; the export uses `source` as it is.
-  const preview = usePreview(useMemo(() => withSelection(source, builder.highlighted), [source, builder.highlighted]))
+  // In Build the preview knows its elements (click to select) and outlines the selection; the export uses `source` as it is.
+  const building = builder.view === 'build'
+  const preview = usePreview(useMemo(() => (building ? withBuildMarks(source, 'block', builder.selected) : source), [source, building, builder.selected]))
+  // What only an email can give it. Not an issue here: the block is not the one to set them.
+  const expects = useMemo(() => unsetVariables(variableUses(builder.mjml, withDraft), [], variables).map((u) => u.name), [builder.mjml, withDraft, variables])
+  const issues = useMemo(() => preview.issues.filter((i) => !i.variable || !expects.includes(i.variable)), [preview.issues, expects])
+  const [sample, setSample] = useState(true)
+  const savePreviewData = useUpdatePreviewData(agency, workspace)
+  // Sample values stand in for the ESP's tags in the preview only.
+  const shownHtml = useMemo(() => (sample ? applyPreviewData(preview.html, previewData) : preview.html), [sample, preview.html, previewData])
+  const detected = useMemo(() => detectTags(preview.html), [preview.html])
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
   const fieldError = (f: string) => (isApiError(update.error) ? update.error.fieldError(f) : undefined)
 
@@ -162,6 +175,7 @@ function BlockEditor({
             onDescriptionChange={(v) => set('description', v)}
             descriptionError={fieldError('description')}
             usedBy={usedBy}
+            expects={expects}
           />
         }
         code={
@@ -180,6 +194,7 @@ function BlockEditor({
                 onEdit={builder.edit}
                 selected={builder.selected}
                 onSelect={builder.setSelected}
+                picked={builder.picked}
                 blocks={otherBlocks}
                 assets={assets}
                 variables={variables}
@@ -191,13 +206,24 @@ function BlockEditor({
             }
           />
         }
-        below={<IssuesPanel issues={preview.issues} onSelect={(line) => builder.showInCode({ line })} />}
+        below={<IssuesPanel issues={issues} onSelect={(line) => builder.showInCode({ line })} />}
         preview={
           <EmailPreview
-            html={preview.html}
+            onPick={building ? builder.pick : undefined}
+            html={shownHtml}
             compiling={preview.compiling}
             actions={
-              overlays.length > 0 && (
+              <>
+                <SampleData
+                  data={previewData}
+                  on={sample}
+                  onToggle={setSample}
+                  detected={detected}
+                  onSave={(data) => savePreviewData.mutateAsync(data)}
+                  isPending={savePreviewData.isPending}
+                  error={savePreviewData.error}
+                />
+                {overlays.length > 0 && (
                 <NativeSelect
                   size="sm"
                   aria-label="Preview with"
@@ -206,7 +232,8 @@ function BlockEditor({
                   onChange={(e) => setOverlayId(e.target.value)}
                   options={[{ value: '', label: 'Brand only' }, ...overlays.map((s) => ({ value: String(s.id), label: s.name }))]}
                 />
-              )
+                )}
+              </>
             }
           />
         }

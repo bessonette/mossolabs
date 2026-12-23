@@ -37,7 +37,7 @@ function StylesPage() {
     <>
       <SectionHeader
         title="Styles"
-        description="The brand style applies to every email. An overlay changes some of it for the templates that wear it."
+        description="The brand style applies to every email. An overlay changes some of it for the emails that wear it."
         actions={
           <Button variant="brand" onClick={() => setCreating(true)} disabled={!canWrite}>
             <Plus />
@@ -86,7 +86,7 @@ function StylesPage() {
         title="Delete this overlay?"
         description={
           deleting
-            ? `Templates wearing “${deleting.name}” go back to the brand style alone. This can't be undone.`
+            ? `Emails wearing “${deleting.name}” go back to the brand style alone. This can't be undone.`
             : undefined
         }
         confirmLabel="Delete overlay"

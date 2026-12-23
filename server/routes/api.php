@@ -8,9 +8,13 @@ use App\Http\Controllers\Api\AssetController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\BlockController;
+use App\Http\Controllers\Api\DeliverableController;
 use App\Http\Controllers\Api\InviteController;
+use App\Http\Controllers\Api\LinkCheckController;
+use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StyleController;
+use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TemplateController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WorkspaceController;
@@ -76,12 +80,16 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
         Route::post('invites', [AgencyInviteController::class, 'store']);
         Route::delete('invites/{invite}', [AgencyInviteController::class, 'destroy']);
 
+        // Projects across every workspace the user can open.
+        Route::get('projects', [ProjectController::class, 'all']);
+
         Route::get('workspaces', [WorkspaceController::class, 'index']);
         Route::post('workspaces', [WorkspaceController::class, 'store']);
         Route::get('workspaces/{workspace}', [WorkspaceController::class, 'show']);
         Route::patch('workspaces/{workspace}', [WorkspaceController::class, 'update']);
         Route::delete('workspaces/{workspace}', [WorkspaceController::class, 'destroy']);
         Route::put('workspaces/{workspace}/members', [WorkspaceController::class, 'syncMembers']);
+        Route::put('workspaces/{workspace}/preview-data', [WorkspaceController::class, 'previewData']);
 
         // The email builder: everything a workspace owns, bound through it (by id).
         Route::prefix('workspaces/{workspace}')->group(function () {
@@ -89,6 +97,23 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
             Route::post('assets', [AssetController::class, 'store']);
             Route::get('assets/zip', [AssetController::class, 'zip']);
             Route::delete('assets/{asset}', [AssetController::class, 'destroy']);
+            // The server fetches addresses a user names: see LinkChecker for what it refuses.
+            Route::post('link-checks', [LinkCheckController::class, 'store'])->middleware('throttle:30,1');
+
+            // Project management: deliverables and tasks are bound through their project.
+            Route::get('people', [ProjectController::class, 'people']);
+            Route::get('projects', [ProjectController::class, 'index']);
+            Route::post('projects', [ProjectController::class, 'store']);
+            Route::get('projects/{project}', [ProjectController::class, 'show']);
+            Route::patch('projects/{project}', [ProjectController::class, 'update']);
+            Route::delete('projects/{project}', [ProjectController::class, 'destroy']);
+            Route::post('projects/{project}/clone', [ProjectController::class, 'clone']);
+            Route::post('projects/{project}/deliverables', [DeliverableController::class, 'store']);
+            Route::patch('projects/{project}/deliverables/{deliverable}', [DeliverableController::class, 'update']);
+            Route::delete('projects/{project}/deliverables/{deliverable}', [DeliverableController::class, 'destroy']);
+            Route::post('projects/{project}/tasks', [TaskController::class, 'store']);
+            Route::patch('projects/{project}/tasks/{task}', [TaskController::class, 'update']);
+            Route::delete('projects/{project}/tasks/{task}', [TaskController::class, 'destroy']);
 
             foreach (['templates' => TemplateController::class, 'blocks' => BlockController::class, 'styles' => StyleController::class] as $name => $controller) {
                 $key = '{'.rtrim($name, 's').'}';

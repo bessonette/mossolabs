@@ -69,8 +69,8 @@ function MembersPage() {
         title={leaving ? `Leave ${agency?.name}?` : `Remove ${removing?.name}?`}
         description={
           leaving
-            ? 'You lose access to the agency and its workspaces. To come back you need a new invite.'
-            : 'They keep their account but lose access to the agency and its workspaces.'
+            ? 'You lose access to the agency and its clients. To come back you need a new invite.'
+            : 'They keep their account but lose access to the agency and its clients.'
         }
         confirmLabel={leaving ? 'Leave agency' : 'Remove member'}
         variant="destructive"

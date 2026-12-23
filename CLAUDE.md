@@ -146,14 +146,15 @@ navigates away).
     `#[IsReadOnly]`. Writes save even when the render reports problems, and return them (`ok`, `issues`,
     `warnings`) so the agent can fix and save again.
   - The agent can read brand, blocks, images and templates, write blocks and templates, and upload images
-    (multipart `POST /mcp/workspaces/{slug}/images`, same token; `list-images` explains it). It cannot change styles,
-    members or the agency; widen that deliberately, with a boundary test in `tests/Feature/Mcp`.
+    (multipart `POST /mcp/workspaces/{slug}/images`, same token; `list-images` explains it). It runs projects
+    (`save-project` from a brief, `clone-project`, `save-deliverable` as far as `in_review`, `save-task`) but
+    never signs a deliverable off. It cannot change styles, members or the agency; widen that deliberately, with a boundary test in `tests/Feature/Mcp`.
   - Test with `MossoServer::actingAs($user->withAccessToken($token))->tool(...)` (see `McpServerTest`).
 - **Server render:** `App\Services\EmailRenderer` pipes JSON to `node resources/render/render.cjs`, a committed
   bundle of `client/src/lib/mjml` + `mjml-browser`, built by `npm run build:render` in `client/` (CI fails when it
   is stale). So the server renders exactly what the editor previews. One process per render (~300 ms), no file or
   network access from MJML. PHP still never parses or evaluates MJML itself. Needs `node` at runtime
-  (`NODE_BINARY`).
+  (`NODE_BINARY`). A render also returns `text`, the plain-text version (`RenderResult::$text`).
 - **CORS** is locked to `CORS_ALLOWED_ORIGINS` (defaults: `FRONTEND_URL`, the local Vite origins, the Zevo hostname).
   Never `*`.
 - **Tenancy:** an `Agency` is the tenant (and, later, the billable account). Users belong to it through a
@@ -173,6 +174,22 @@ navigates away).
   - **PHP stores MJML and never parses, evaluates or interpolates it.** No Blade, no `eval`, no template engine
     over user content, ever. Assembly and compiling are `client/src/lib/mjml` (see Client conventions); the server
     renders only by running that same code in Node (`EmailRenderer`, below).
+  - A `Template` has its own `variables` (`[{name, value}]`, JSON, `TemplateRules::variables()`): `var(--cta-url)`
+    set once for the email and every block it includes. Same syntax and resolver as the styles' variables, one
+    step later in the cascade (brand, overlay, email). Values are kept to characters that cannot close an attribute
+    or open a tag; ESP tags pass. A block has none of its own: it gives a default with `var(--name, fallback)`.
+    A **block parameter** is the same variable set for one use: an attribute on the include
+    (`<mj-include path="cta" cta-url="…" />`) wins over the email's value inside that block, and an inner
+    include's over an outer one's. `css-class` on an include is not a parameter: it goes onto the block's
+    outermost elements.
+  - A template's `utm` (`{source, medium, campaign, term, content}`, set keys only, `TemplateRules::utm()`) is
+    appended to every http(s) link by `assemble()` (`lib/mjml/utm.ts`); a parameter the link already has is kept.
+  - `workspaces.preview_data` (`[{tag, value}]`, `PUT …/workspaces/{workspace}/preview-data`, `build`) is sample
+    text for the ESP's merge tags. It is for previews only and never reaches an export or a server render.
+  - **Link check** (`POST …/workspaces/{workspace}/link-checks`, `LinkChecker`, `throttle:30,1`) is the one place
+    the server fetches an address a user typed. Keep every guard: http(s) on 80/443 only, no credentials, every
+    resolved IP public (`HostResolver`), the connection pinned to that IP, redirects followed by hand (5 at most)
+    with each hop guarded again, no body returned. Tests fake `Http` and `HostResolver`; never the network.
   - A `Block` is included by its `slug` (`<mj-include path="footer" />`); the slug is unique per workspace and
     fixed (`prohibited` on update).
   - A `Style` is `settings` (JSON, set keys only: `Style::compact`) + `css`. Each workspace has exactly one base
@@ -187,6 +204,25 @@ navigates away).
     **Anything that leaves the app gets the banded URL** (`EmailRenderer`, agents); never hand out a clean URL
     that lasts. Exports resolve `asset:` to `workspaces.image_base_url`, the client's own host. Uploads go through
     `AssetStore` (naming, replace, 2 MB a file, 50 MB a workspace); raster types only, never SVG.
+- **Projects** (a workspace owns `Project`s; routes `…/workspaces/{workspace}/projects/{project}` with
+  `deliverables/{id}` and `tasks/{id}` bound through the project, all `Gate::authorize('build', $workspace)`;
+  `GET agencies/{agency}/projects` lists across the workspaces the user can open):
+  - **Deliverables and tasks are counted apart, always.** A `Deliverable` is a concrete thing owed (an email, a
+    form) with its own `DeliverableStatus`; a `Task` is work, for a deliverable or for the project alone. Nothing
+    moves a deliverable's status but a person: ticking its last task does not. `progress` returns both counts;
+    `flags` (`Deliverable::flags`, never stored) say where they disagree (`ready_for_review`, `open_tasks`,
+    `no_tasks`, `overdue`).
+  - **Sign-off is a manager's:** `approved`, `delivered` and moving back out of either need
+    `WorkspacePolicy::signOff` (owners and admins; 403 for a member). It stamps `approved_by` / `approved_at`
+    and is the only project event logged by hand. An agent never signs off, whoever's token it holds.
+  - Make projects through `App\Services\ProjectBuilder` (the API and the MCP tools share it): `create()` takes the
+    deliverables with the project (a brief, read by a person or an agent), `addDeliverable()` adds the kind's
+    checklist from `config/projects.php` and gives each task its stage's date (`projects.stage_dates`, one per
+    `WorkStage`), `clone()` copies the shape with dates moved and nothing done. The brief is stored as text and
+    shown as text.
+  - `owner_id` / `assignee_id` must be in `$workspace->people()` (managers and assigned members);
+    `template_id` a template of the same workspace. Rules live in `ProjectRules`, written key by key so Scramble
+    reads them.
 - **Billing** (`app/Billing`, `config/billing.php`, Laravel Cashier; the `Agency` is the Stripe customer, one
   subscription with one item per product):
   - **Ask `$agency->entitlements()`, never Cashier or a grant directly.** It resolves, in order: a staff grant with
@@ -241,7 +277,7 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 
 ### Testing
 
-- PHPUnit Feature tests grouped by area: `server/tests/Feature/{Auth,Agencies,Workspaces,Builder,Billing,Staff,Invites}/`; shared
+- PHPUnit Feature tests grouped by area: `server/tests/Feature/{Auth,Agencies,Workspaces,Builder,Projects,Mcp,Billing,Staff,Invites}/`; shared
   helpers in `tests/Concerns/` (`CreatesUsers`: `agency()`, `ownerOf()`, `adminOf()`, `memberOf()`, `workspaceIn()`;
   `AssertsJsonKeys`). Every endpoint gets tests for its happy path, its
   validation, and its authorization boundary.
@@ -263,19 +299,48 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   header, JSON or FormData, throws `ApiError` (`status`, `message`, `errors`, `fieldError(name)`). A 401 clears the
   token and goes to `/login?next=…`. `queryString(params)` builds filters; `subscribeAuthToken` lets the shell
   re-render on login/logout. Auth state: `useUser`, `useIsLoggedIn`, `useIsStaff` (`hooks/useAuth.ts`).
-- **Agency pages** live under `/a/$agency` (layout `routes/a.$agency.tsx`: loads the agency, shows `AgencyHeader`
-  with the sub-nav) and workspaces under `/a/$agency/w/$workspace`. `/agencies` is the signed-in home: it goes
+- **Agency pages** live under `/a/$agency` (layout `routes/a.$agency.tsx`: loads the agency, shows the sidebar)
+  and workspaces under `/a/$agency/w/$workspace`.
+- **Navigation is one level at a time.** The top bar says where you are (`ContextCrumbs`: agency / client, each a
+  switcher); `AgencySidebar` lists the pages of that level only: the agency's (Clients, Projects, then Members,
+  Invites, Activity, Settings, Billing), or, inside a client, that client's sections (Emails, Projects, Blocks,
+  Images, Styles, Settings) with "All clients" to go back. A new section is one entry in `agency-sidebar.tsx`;
+  never add a second row of tabs under it. Full-height pages (the editors) have no sidebar.
+- **Words people read:** a workspace is a "client" and a template an "email" in every label, heading and message
+  in the client. Code, URLs, the API and the MCP server keep `workspace` and `template`. `/agencies` is the signed-in home: it goes
   straight into the agency when you have one. Manager-only pages use `requireManager`; the API is still what
   enforces it, so show its 403/422 messages instead of re-implementing the role rules in the client.
 - **MJML assembly (`lib/mjml`)** is the single implementation of what turns source into an email, pure TypeScript
   with no DOM or React (so a Node render can reuse it; it has unit tests: `npm test` in `client/`):
   `assemble()` wraps a fragment, expands `mj-include` (nested, cycle-safe), puts the brand style then the overlay
   at the start of `<mj-head>` (the email's own head wins), adds subject/preheader, resolves `var(--name)`
-  (email clients have no custom properties) and replaces `asset:name` with the URLs the caller passes (clean in
+  (email clients have no custom properties; the email's own `variables` win over the styles' and reach its blocks;
+  an unset one is a warning that names the block that needs it, `variableUses()` lists what an email asks for) and replaces `asset:name` with the URLs the caller passes (clean in
   the editor, the client's host or the banded public URL in an export). `keepLines: true` keeps inserted content on one line so MJML's error
   lines are the editor's lines; exports use `false`. `compile()` lazy-loads `mjml-browser`.
-  **Compiled HTML is untrusted:** show it only in `<iframe sandbox="">` (no `allow-scripts`, no
-  `allow-same-origin`), never with `dangerouslySetInnerHTML`.
+  `html.ts` reads compiled HTML without a DOM: `htmlFragment()` (no `<html>`, `<head>`, `<body>`; the head's
+  styles come along), `htmlToText()` (the text version, laid out like Mailchimp's converter), `extractLinks()`,
+  `extractImages()`. The editor's QA view (`lib/builder/qa.ts` → `QaPanel`, beside the preview widths) is built on
+  them and reads the email as exported, not the preview's copy; a new check is one `add()` in `qaReport()`.
+  QA also checks links through the server (`useCheckLinks`), flags placeholder text and doubled words
+  (`copyFindings`) and checks spelling on request (`lib/builder/spelling.ts`: `nspell` with the English
+  dictionaries, loaded only then; ignored words are kept in localStorage per workspace).
+  **Preview-only transforms** never touch what is exported: sample data (`applyPreviewData`), images off (a CSP
+  `img-src 'none'` in the srcdoc) and dark mode (`withDarkPreview`: the email's own `prefers-color-scheme` styles
+  when it has them, else an inversion labelled as an approximation).
+  **Compiled HTML is untrusted:** show it only through `EmailPreview`, never with `dangerouslySetInnerHTML`.
+  `lib/builder/preview-frame.ts` is the guard, and `e2e/preview-security.spec.ts` holds it (an email with a
+  script, a handler, a refresh, a frame and a form must do nothing):
+  - The iframe never gets `allow-same-origin`. It is `sandbox=""`, except in the Build view, where it is
+    `sandbox="allow-scripts"` for ONE script of ours (click to select), allowed by its hash. Do not add a second
+    script or widen the policy for an email's sake; after an edit to `PICK_SCRIPT`, its test prints the new hash
+    (also listed in `deploy/serve.mjs`).
+  - `previewDocument()` puts our policy at position 0 of the document (`default-src 'none'`, no frames, forms,
+    objects or `<base>`). Never insert a guard at a `<head>` found by a pattern: an email can fake one.
+  - The app's own `frame-src 'none'` (`index.html`, and enforced in `serve.mjs` with `frame-ancestors 'none'`)
+    is what stops a link or a meta refresh from loading another site in the frame. Keep it.
+  - From the frame the app takes one message: a tree path (`pickedPath`), checked against the tree. If inline
+    editing is added, text from the frame is text, never markup or a command.
 - **Visual builder** (the Build view beside Code in the template and block editors): the MJML source text is the
   one document, and Build is another way to edit that text. Every visual action is a targeted splice made by
   `lib/mjml/tree.ts` (`setAttribute`, `setContent`, `insertNode`, `moveNode`, …). **Never regenerate MJML from the
@@ -283,8 +348,9 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   (`e2e/visual-builder.spec.ts` checks it). What the parser does not know is an opaque row that can be moved and
   deleted. `lib/mjml/catalog.ts` is the list of elements offered, where each may go and which attributes get a
   control (its test compiles every snippet and field against MJML); placement, moves, history and the preview
-  highlight are pure functions in `lib/builder/`. The selection shows in the preview through a preview-only
-  `css-class` plus one outline rule, because the iframe stays `sandbox=""`.
+  highlight are pure functions in `lib/builder/`. In Build the preview compiles a marked copy of the source
+  (`withBuildMarks`): every element carries its tree path as a `css-class`, so a click in the preview selects it,
+  and the selected one an outline rule. The marks never reach the saved source, an export or the HTML tab.
 - **Guards:** `beforeLoad: requireAuth | requireGuest | requireStaff` (`lib/route-guards.ts`). After login, follow
   `?next=` with `consumeNextParam()`. The router context carries `queryClient` for `ensureQueryData` in loaders.
 - **Shared pieces — reuse, don't re-style:**
@@ -292,7 +358,8 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
     `PageHeader` is the page's one h1 (description, actions).
   - `PageLoader`, `ErrorAlert` (lists a 422's field errors), `EmptyState` from `@/components/query-state`.
   - `AuthShell` / `AuthCard` for centred single-task pages (login, sign-up, reset).
-  - `AppShell` (top bar, `NAV` in `__root.tsx`, account menu slot, theme toggle) and `SiteFooter`.
+  - `AppShell` (top bar: `ContextCrumbs` inside an agency, `NAV` from `__root.tsx` outside one; account menu slot,
+    theme toggle) and `SiteFooter`.
   - `StatusBadge` (`kind="role|invite"`; `role` is an agency role) — labels and badge variants live in `lib/constants/index.ts`; never
     redeclare a status/label map in a route.
   - `fmtNum`, `fmtDate`, `fmtRelative`, `plural` from `@/lib/format`.
@@ -350,7 +417,7 @@ Seeded users (password `passwordpassword`): `staff@mossolabs.example` (staff, in
 Northwind Studio (`northwind-studio`), `owner@`, `admin@` and `member@mossolabs.example`. Its workspaces are Aurora
 Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee only. Aurora Coffee has a brand
 style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, an image `hero.jpg`, and two templates
-("December offer" wears Holiday).
+("December offer" wears Holiday), and a project "Winter roast launch" with four deliverables in different states.
 
 ## Running the app
 
@@ -407,7 +474,8 @@ makes a good email quicker to build. MJML stays the source of truth.
   workspace. Billing actions (granting a plan or limits) live there.
 - **Styling model:** one brand style per workspace (settings that generate the defaults, plus CSS) and optional
   overlays for a series (a holiday design). An overlay holds only what it changes.
-- **Planned, not built:** block parameters; merge-tag preview data; editing text in the preview itself; template version history; test
+- **Planned, not built:** client-side approval of a deliverable (clients have no accounts); task dependencies;
+  agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
   (Passport), so an agent connects without a pasted token; MCP tools for styles;
   metered usage and overage billing (with the first run-time tool: countdown clocks, ESP sending). `legacy-platform/` (gitignored) is the previous prototype: take

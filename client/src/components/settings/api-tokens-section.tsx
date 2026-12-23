@@ -45,8 +45,8 @@ export function ApiTokensSection({
       <CardHeader>
         <CardTitle>API tokens</CardTitle>
         <CardDescription>
-          A token lets an AI agent (Claude Code, Cursor and others) read a workspace&apos;s brand, blocks and templates and
-          create emails. Each token works in one agency and acts as you there, with your role. It works only with the MCP
+          A token lets an AI agent (Claude Code, Cursor and others) read a client&apos;s brand, blocks and emails,
+          and write emails and blocks. Each token works in one agency and acts as you there, with your role. It works only with the MCP
           server at <code className="font-mono text-xs break-all text-foreground">{mcpUrl}</code>, not with this app.
         </CardDescription>
       </CardHeader>

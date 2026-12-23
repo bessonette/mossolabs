@@ -47,7 +47,7 @@ function BlocksPage() {
         <EmptyState
           icon={Blocks}
           title="No blocks yet"
-          description="A block is a header, a footer or any piece you repeat. Templates include it by its slug."
+          description="A block is a header, a footer or any piece you repeat. Emails include it by its slug."
         />
       ) : (
         <BlockTable agency={agency} workspace={workspace} blocks={blocks.data} onDelete={setDeleting} />
@@ -82,7 +82,7 @@ function BlocksPage() {
         title="Delete this block?"
         description={
           deleting
-            ? `Templates and blocks that include “${deleting.slug}” will show a warning instead of it. This can't be undone.`
+            ? `Emails and blocks that include “${deleting.slug}” will show a warning instead of it. This can't be undone.`
             : undefined
         }
         confirmLabel="Delete block"

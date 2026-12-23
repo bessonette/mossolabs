@@ -85,7 +85,7 @@ class ReadOnlyAndLimitsTest extends TestCase
         $this->postJson("/api/agencies/{$agency->slug}/workspaces", ['name' => 'Fourth'])
             ->assertStatus(402)
             ->assertJsonPath('code', 'limit_reached')
-            ->assertJsonPath('message', 'The Solo plan allows 3 workspaces. An owner can change the plan under Billing.');
+            ->assertJsonPath('message', 'The Solo plan allows 3 clients. An owner can change the plan under Billing.');
         $this->assertSame(3, $agency->workspaces()->count());
     }
 

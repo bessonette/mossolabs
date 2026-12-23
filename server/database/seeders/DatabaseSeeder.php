@@ -8,6 +8,7 @@ use App\Models\Asset;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\AssetStore;
+use App\Services\ProjectBuilder;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 
@@ -49,6 +50,48 @@ class DatabaseSeeder extends Seeder
         $aurora->users()->attach($member);
 
         $this->builder($aurora);
+        $this->project($aurora, $admin, $member);
+    }
+
+    /**
+     * One project in each state worth seeing: a deliverable signed off, one whose tasks are
+     * all done and nobody has reviewed (flagged), one under way and linked to its template,
+     * and a form that is not an email.
+     */
+    private function project(Workspace $workspace, User $admin, User $member): void
+    {
+        $day = fn (int $n) => today()->addDays($n)->toDateString();
+
+        $project = app(ProjectBuilder::class)->create($workspace, [
+            'name' => 'Winter roast launch',
+            'code' => '2612-01',
+            'owner_id' => $admin->id,
+            'due_on' => $day(21),
+            'stage_dates' => ['copy' => $day(-7), 'design' => $day(3), 'build' => $day(10), 'review' => $day(14)],
+            'brief' => "Purpose\nIntroduce the winter roast to subscribers and sell the first three weeks of it.\n\nDeliverables\nEmail 1, announcement: the roast is back, with tasting notes. CTA: Order the winter roast.\nEmail 2, last call: three days before the roast ends. CTA: Order before the 23rd.\nGift form: a short order form for sending a bag as a gift.\n\nAudience\nActive subscribers.\n\nWord count\nEmails: 150 to 200 words.",
+            'deliverables' => [
+                ['name' => 'Email 1: announcement', 'kind' => 'email', 'due_on' => $day(7), 'owner_id' => $member->id, 'description' => 'The roast is back, with tasting notes. CTA: Order the winter roast.'],
+                ['name' => 'Email 2: last call', 'kind' => 'email', 'due_on' => $day(18), 'owner_id' => $member->id, 'description' => 'Three days before the roast ends. CTA: Order before the 23rd.'],
+                ['name' => 'Gift form', 'kind' => 'form', 'due_on' => $day(7), 'description' => 'A short order form for sending a bag as a gift.'],
+                ['name' => 'Tasting notes card', 'kind' => 'graphic', 'due_on' => $day(-2)],
+            ],
+        ]);
+        $project->tasks()->create(['title' => 'Kickoff call with Aurora', 'assignee_id' => $admin->id])
+            ->forceFill(['done_at' => now()->subDays(10), 'done_by' => $admin->id])->save();
+
+        [$first, $second, $form, $card] = $project->deliverables()->get()->all();
+        $tick = fn ($tasks) => $tasks->each(fn ($task) => $task->markDone(true, $member));
+
+        // Under way, and the thing itself is in the builder.
+        $first->update(['status' => 'in_progress', 'template_id' => $workspace->templates()->where('name', 'December offer')->value('id')]);
+        $tick($first->tasks()->limit(2)->get());
+        $tick($second->tasks()->limit(1)->get());
+        // Every task done, still "in progress": ready for review.
+        $form->update(['status' => 'in_progress']);
+        $tick($form->tasks()->get());
+        // Signed off.
+        $tick($card->tasks()->get());
+        app(ProjectBuilder::class)->updateDeliverable($card, ['status' => 'approved'], $admin);
     }
 
     /** A brand style, a holiday overlay, nested blocks and two templates (one wearing the overlay). */
@@ -101,7 +144,7 @@ class DatabaseSeeder extends Seeder
             'mjml' => "<mj-section padding=\"24px 0\">\n  <mj-column>\n    <mj-text mj-class=\"muted\" align=\"center\" font-size=\"13px\">Aurora Coffee, 12 Harbour Street, Bergen<br /><a href=\"https://example.com/unsubscribe\">Unsubscribe</a></mj-text>\n  </mj-column>\n</mj-section>\n",
         ]);
 
-        $email = fn (string $eyebrow, string $headline, string $body, string $cta) => <<<MJML
+        $email = fn (string $eyebrow, string $headline, string $body, string $cta, string $href = 'https://example.com') => <<<MJML
             <mjml>
               <mj-body>
                 <mj-include path="header" />
@@ -111,7 +154,7 @@ class DatabaseSeeder extends Seeder
                     <mj-text css-class="eyebrow" font-size="12px">$eyebrow</mj-text>
                     <mj-text mj-class="h1">$headline</mj-text>
                     <mj-text>$body</mj-text>
-                    <mj-button href="https://example.com">$cta</mj-button>
+                    <mj-button href="$href">$cta</mj-button>
                   </mj-column>
                 </mj-section>
                 <mj-include path="footer" />
@@ -130,7 +173,9 @@ class DatabaseSeeder extends Seeder
             'name' => 'December offer',
             'subject' => 'A winter roast, for three weeks only',
             'style_id' => $holiday->id,
-            'mjml' => $email('Limited roast', 'The winter roast is back.', 'Dark chocolate, orange peel, a long finish. Roasted until 23 December.', 'Order the winter roast'),
+            // One link, set once: the button and the sentence both follow var(--cta-url).
+            'variables' => [['name' => 'cta-url', 'value' => 'https://example.com/winter-roast']],
+            'mjml' => $email('Limited roast', 'The winter roast is back.', 'Dark chocolate, orange peel, a long finish. <a href="var(--cta-url)">Roasted until 23 December.</a>', 'Order the winter roast', 'var(--cta-url)'),
         ]);
     }
 }

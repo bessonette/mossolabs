@@ -23,16 +23,16 @@ function NewWorkspace() {
         eyebrow={
           <Link to="/a/$agency" params={{ agency }} className="inline-flex items-center gap-1 hover:text-foreground">
             <ArrowLeft className="size-4" aria-hidden />
-            Workspaces
+            Clients
           </Link>
         }
-        title="New workspace"
-        description="A workspace holds one client's templates."
+        title="New client"
+        description="A client holds its emails, blocks, styles and images."
       />
       <NameForm
-        label="Workspace name"
-        description="Usually the client's name. You can rename it later; its address stays the same."
-        submitLabel="Create workspace"
+        label="Client name"
+        description="Usually the company’s name. You can rename it later; its address stays the same."
+        submitLabel="Create client"
         submitVariant="brand"
         error={create.error}
         isPending={create.isPending}

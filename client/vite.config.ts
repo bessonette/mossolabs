@@ -17,6 +17,9 @@ export default defineConfig({
     react(),
     tailwindcss()
   ],
+  // Loaded on demand (Check spelling): named here so a cold dep cache does not find it late,
+  // re-optimise and reload the page under the editor.
+  optimizeDeps: { include: ['nspell'] },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),

@@ -42,7 +42,7 @@ function WorkspaceSettings() {
         <CardContent>
           <NameForm
             key={workspace.name}
-            label="Workspace name"
+            label="Client name"
             defaultValue={workspace.name}
             submitLabel="Rename"
             error={rename.error}
@@ -54,7 +54,7 @@ function WorkspaceSettings() {
       <Card>
         <CardHeader>
           <CardTitle>Members</CardTitle>
-          <CardDescription>Members only see the workspaces they are assigned to. Owners and admins see all of them.</CardDescription>
+          <CardDescription>Members only see the clients they are assigned to. Owners and admins see all of them.</CardDescription>
         </CardHeader>
         <CardContent>
           {members.isPending ? (
@@ -75,9 +75,9 @@ function WorkspaceSettings() {
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Delete workspace</CardTitle>
+          <CardTitle>Delete client</CardTitle>
           <CardDescription>
-            Created {fmtDate(workspace.created_at)}. Deleting it removes its templates, blocks and styles for everyone.
+            Created {fmtDate(workspace.created_at)}. Deleting it removes its emails, blocks and styles for everyone.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -93,9 +93,9 @@ function WorkspaceSettings() {
           setConfirmOpen(open)
           if (!open) remove.reset()
         }}
-        title="Delete this workspace?"
+        title="Delete this client?"
         description={`“${workspace.name}” and everything in it will be removed for everyone in the agency. This can't be undone.`}
-        confirmLabel="Delete workspace"
+        confirmLabel="Delete client"
         variant="destructive"
         isPending={remove.isPending}
         error={remove.error}

@@ -29,7 +29,7 @@ export function InsertBlockMenu({ blocks, onInsert }: InsertBlockMenuProps) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-w-80">
         {blocks.length === 0 ? (
-          <DropdownMenuLabel className="font-normal text-muted-foreground">No blocks in this workspace yet.</DropdownMenuLabel>
+          <DropdownMenuLabel className="font-normal text-muted-foreground">No blocks for this client yet.</DropdownMenuLabel>
         ) : (
           blocks.map((b) => (
             <DropdownMenuItem key={b.id} onSelect={() => onInsert(includeTag(b.slug))}>

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { StatusBadge } from './status-badge'
-import { AGENCY_ROLES, BILLING_STATUSES, GRANT_STATES, INVITE_STATUSES } from '@/lib/constants'
+import { AGENCY_ROLES, BILLING_STATUSES, DELIVERABLE_FLAGS, DELIVERABLE_KINDS, DELIVERABLE_STATUSES, GRANT_STATES, INVITE_STATUSES, PROJECT_STATUSES } from '@/lib/constants'
 
 const meta = {
   title: 'Data/StatusBadge',
@@ -40,5 +40,33 @@ export const GrantStates: Story = {
     </div>
   ),
 }
-export const UnknownValue: Story = { name: 'Unknown value (humanised)', args: { value: 'on_hold' } }
+export const ProjectStatuses: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      {PROJECT_STATUSES.map((s) => <StatusBadge key={s} kind="project" value={s} />)}
+    </div>
+  ),
+}
+export const DeliverableStatuses: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      {DELIVERABLE_STATUSES.map((s) => <StatusBadge key={s} kind="deliverable" value={s} />)}
+    </div>
+  ),
+}
+export const DeliverableKinds: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      {DELIVERABLE_KINDS.map((s) => <StatusBadge key={s} kind="kind" value={s} />)}
+    </div>
+  ),
+}
+export const DeliverableFlags: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      {DELIVERABLE_FLAGS.map((s) => <StatusBadge key={s} kind="flag" value={s} />)}
+    </div>
+  ),
+}
+export const UnknownValue: Story = { name: 'Unknown value (humanised)', args: { value: 'on_leave' } }
 export const Empty: Story = { name: 'No value', args: { value: null } }

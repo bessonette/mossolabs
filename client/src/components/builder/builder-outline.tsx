@@ -57,7 +57,7 @@ function zonesAt(e: React.DragEvent<HTMLElement>, row: { container: boolean; exp
 /**
  * The email as a tree: select, reorder and re-parent its elements. Arrow keys move the selection,
  * Alt+arrows move the element, Delete removes it, Ctrl/Cmd+D duplicates it; the same moves are
- * on the toolbar, and rows (and palette items) can be dragged. Comments, ESP tags and other text
+ * on the toolbar, each row has its own Duplicate button, and rows (and palette items) can be dragged. Comments, ESP tags and other text
  * are rows too, in mono: they move and delete, but are edited in code.
  */
 export function BuilderOutline({ src, tree, scope, selected, onSelect, onEdit, drag, onDragChange, className }: BuilderOutlineProps) {
@@ -164,6 +164,7 @@ export function BuilderOutline({ src, tree, scope, selected, onSelect, onEdit, d
     latest.current = {
       select: (key) => onSelect(pathOf(key)),
       toggle,
+      duplicate: (key) => scope && run(duplicateAt(src, tree, scope, pathOf(key))),
       dragStart: (key, label, e) => {
         e.dataTransfer.effectAllowed = 'move'
         e.dataTransfer.setData('text/plain', label)
@@ -191,6 +192,7 @@ export function BuilderOutline({ src, tree, scope, selected, onSelect, onEdit, d
     () => ({
       select: (...a) => latest.current?.select(...a),
       toggle: (...a) => latest.current?.toggle(...a),
+      duplicate: (...a) => latest.current?.duplicate(...a),
       dragStart: (...a) => latest.current?.dragStart(...a),
       dragEnd: () => latest.current?.dragEnd(),
       dragOver: (...a) => latest.current?.dragOver(...a),
@@ -202,7 +204,7 @@ export function BuilderOutline({ src, tree, scope, selected, onSelect, onEdit, d
   if (!scope) {
     return (
       <div className={cn('p-4 text-sm text-muted-foreground', className)}>
-        This template has no <code className="font-mono">&lt;mj-body&gt;</code>. Add one in the code view to build it here.
+        This email has no <code className="font-mono">&lt;mj-body&gt;</code>. Add one in the code view to build it here.
       </div>
     )
   }
@@ -288,6 +290,7 @@ type RowShape = { container: boolean; expanded: boolean | null }
 interface RowHandlers {
   select: (key: string) => void
   toggle: (key: string) => void
+  duplicate: (key: string) => void
   dragStart: (key: string, label: string, e: React.DragEvent<HTMLElement>) => void
   dragEnd: () => void
   dragOver: (key: string, row: RowShape, e: React.DragEvent<HTMLElement>) => void
@@ -329,7 +332,7 @@ const Row = memo(function Row({ pathKey: key, level, posinset, setsize, expanded
       onDragOver={(e) => handlers.dragOver(key, shape, e)}
       onDrop={(e) => handlers.drop(key, shape, e)}
       className={cn(
-        'relative flex h-7 cursor-default items-center gap-1.5 pr-2 text-sm outline-none select-none',
+        'group relative flex h-7 cursor-default items-center gap-1.5 pr-1 text-sm outline-none select-none',
         'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
         selected ? 'bg-secondary text-foreground before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-foreground' : 'hover:bg-accent',
         zone === 'inside' && 'ring-2 ring-primary ring-inset',
@@ -367,6 +370,23 @@ const Row = memo(function Row({ pathKey: key, level, posinset, setsize, expanded
           {detail && <span className="min-w-0 truncate text-muted-foreground">{detail}</span>}
         </>
       )}
+      {/* On the row itself, for the mouse; the keyboard has Ctrl+D and the toolbar. */}
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={`Duplicate ${label}`}
+        title="Duplicate (Ctrl+D)"
+        onClick={(e) => {
+          e.stopPropagation()
+          handlers.duplicate(key)
+        }}
+        className={cn(
+          'ml-auto size-6 shrink-0 items-center justify-center text-muted-foreground hover:bg-background hover:text-foreground',
+          selected ? 'flex' : 'hidden group-hover:flex',
+        )}
+      >
+        <Copy className="size-3.5" aria-hidden />
+      </button>
     </div>
   )
 })

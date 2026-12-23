@@ -54,8 +54,8 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The Welcome template with the headline selected; the source underneath follows every change. */
-export const Template: Story = { render: () => <Stateful src={templateFixture.mjml} selected={[0, 0, 1, 0, 1]} /> }
+/** The Welcome email with the headline selected; the source underneath follows every change. */
+export const Email: Story = { render: () => <Stateful src={templateFixture.mjml} selected={[0, 0, 1, 0, 1]} /> }
 /** An empty body: add a Text and the section and column appear around it. */
-export const EmptyTemplate: Story = { render: () => <Stateful src="<mjml>\n  <mj-body>\n  </mj-body>\n</mjml>\n" panel="add" /> }
+export const EmptyEmail: Story = { render: () => <Stateful src="<mjml>\n  <mj-body>\n  </mj-body>\n</mjml>\n" panel="add" /> }
 export const Block: Story = { render: () => <Stateful kind="block" src={blocksFixture[1].mjml} /> }

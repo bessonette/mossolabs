@@ -9,14 +9,19 @@ import type {
   Billing,
   BillingSummary,
   Block,
+  Deliverable,
   Grant,
   Invite,
   InvitePreview,
   Member,
+  Person,
+  Project,
+  ProjectSummary,
   StaffAgency,
   StaffOverview,
   StaffUser,
   Style,
+  Task,
   Template,
   TemplateSummary,
   User,
@@ -64,10 +69,10 @@ export const lapsedSummaryFixture: BillingSummary = { status: 'lapsed', plan: nu
 
 /** The plans on offer (config/billing.php), for an agency with 3 workspaces and 4 people. */
 export const billingPlansFixture: Billing['plans'] = [
-  { key: 'solo', name: 'Solo', summary: 'One person, up to 3 client workspaces.', limits: { workspaces: 3, members: 1 }, prices: { month: 1900, year: 19000 }, fits: false },
-  { key: 'studio', name: 'Studio', summary: 'Your whole team, up to 10 client workspaces.', limits: { workspaces: 10, members: null }, prices: { month: 5900, year: 59000 }, fits: true },
-  { key: 'agency', name: 'Agency', summary: 'Your whole team, up to 25 client workspaces.', limits: { workspaces: 25, members: null }, prices: { month: 14900, year: 149000 }, fits: true },
-  { key: 'scale', name: 'Scale', summary: 'Unlimited workspaces, on terms agreed with us.', limits: { workspaces: null, members: null }, prices: null, fits: true },
+  { key: 'solo', name: 'Solo', summary: 'One person, up to 3 clients.', limits: { workspaces: 3, members: 1 }, prices: { month: 1900, year: 19000 }, fits: false },
+  { key: 'studio', name: 'Studio', summary: 'Your whole team, up to 10 clients.', limits: { workspaces: 10, members: null }, prices: { month: 5900, year: 59000 }, fits: true },
+  { key: 'agency', name: 'Agency', summary: 'Your whole team, up to 25 clients.', limits: { workspaces: 25, members: null }, prices: { month: 14900, year: 149000 }, fits: true },
+  { key: 'scale', name: 'Scale', summary: 'Unlimited clients, on terms agreed with us.', limits: { workspaces: null, members: null }, prices: null, fits: true },
 ]
 
 /** An owner's billing page during the trial: no subscription, no Stripe customer yet. */
@@ -178,9 +183,9 @@ export const membersFixture: Member[] = [
 ]
 
 export const workspacesFixture: Workspace[] = [
-  { id: 1, name: 'Aurora Coffee', slug: 'aurora-coffee', member_ids: [4], image_base_url: null, created_at: '2026-10-05T09:00:00.000000Z', updated_at: '2026-10-05T09:00:00.000000Z' },
-  { id: 2, name: 'Fjord Outdoor', slug: 'fjord-outdoor', member_ids: [], image_base_url: 'https://cdn.fjord-outdoor.example/email', created_at: '2026-10-06T09:00:00.000000Z', updated_at: '2026-11-20T09:00:00.000000Z' },
-  { id: 3, name: 'Lumen Bank', slug: 'lumen-bank', member_ids: [4, 5], image_base_url: null, created_at: '2026-10-07T09:00:00.000000Z', updated_at: '2026-10-07T09:00:00.000000Z' },
+  { id: 1, name: 'Aurora Coffee', slug: 'aurora-coffee', member_ids: [4], image_base_url: null, preview_data: [], created_at: '2026-10-05T09:00:00.000000Z', updated_at: '2026-10-05T09:00:00.000000Z' },
+  { id: 2, name: 'Fjord Outdoor', slug: 'fjord-outdoor', member_ids: [], image_base_url: 'https://cdn.fjord-outdoor.example/email', preview_data: [{ tag: '{{ first_name }}', value: 'Ada' }], created_at: '2026-10-06T09:00:00.000000Z', updated_at: '2026-11-20T09:00:00.000000Z' },
+  { id: 3, name: 'Lumen Bank', slug: 'lumen-bank', member_ids: [4, 5], image_base_url: null, preview_data: [], created_at: '2026-10-07T09:00:00.000000Z', updated_at: '2026-10-07T09:00:00.000000Z' },
 ]
 
 export const workspaceFixture: Workspace = workspacesFixture[0]
@@ -390,6 +395,8 @@ export const templateFixture: Template = {
   subject: 'Welcome to Aurora Coffee',
   preheader: 'Your first bag ships this week.',
   style_id: null,
+  variables: [],
+  utm: {},
   mjml: `<mjml>
   <mj-body>
     <mj-include path="header" />
@@ -581,3 +588,153 @@ export const validationError = (fields: Record<string, string>): ApiError =>
   )
 
 export const serverError = new ApiError(500, 'Server error', {})
+
+// ---- Projects ---------------------------------------------------------------------------------
+/** Who work in Aurora Coffee can be given to. */
+export const peopleFixture: Person[] = [
+  { id: 1, name: 'Ada Owner' },
+  { id: 2, name: 'Grace Admin' },
+  { id: 3, name: 'Linus Member' },
+]
+const person = (id: number) => peopleFixture.find((p) => p.id === id)!
+
+const task = (id: number, deliverable_id: number | null, title: string, stage: Task['stage'], due_on: string | null, done = false, assignee: number | null = null): Task => ({
+  id,
+  deliverable_id,
+  title,
+  stage,
+  due_on,
+  assignee: assignee ? person(assignee) : null,
+  done,
+  done_at: done ? '2026-11-24T10:00:00.000000Z' : null,
+  done_by: done ? person(3) : null,
+})
+
+/** One of each state worth showing: ready for review, signed off with an open task, no tasks, overdue. */
+export const deliverablesFixture: Deliverable[] = [
+  {
+    id: 1,
+    name: 'Welcome email',
+    kind: 'email',
+    description: 'Sent the moment someone joins the coffee club.',
+    status: 'in_progress',
+    due_on: '2026-12-08',
+    owner: person(3),
+    template: { id: 1, name: 'Welcome' },
+    approved_by: null,
+    approved_at: null,
+    flags: ['ready_for_review'],
+    tasks: [
+      task(1, 1, 'Write the copy', 'copy', '2026-11-27', true, 3),
+      task(2, 1, 'Design the email', 'design', '2026-12-01', true, 2),
+      task(3, 1, 'Build the email', 'build', '2026-12-04', true, 3),
+      task(4, 1, 'QA and internal review', 'review', '2026-12-06', true, 2),
+    ],
+  },
+  {
+    id: 2,
+    name: 'Donation form',
+    kind: 'form',
+    description: null,
+    status: 'approved',
+    due_on: '2026-12-10',
+    owner: person(2),
+    template: null,
+    approved_by: person(1),
+    approved_at: '2026-11-25T09:00:00.000000Z',
+    flags: ['open_tasks'],
+    tasks: [task(5, 2, 'Build the form', 'build', '2026-12-04', true, 3), task(6, 2, 'Test a submission', 'review', '2026-12-06')],
+  },
+  {
+    id: 3,
+    name: 'Supporter survey',
+    kind: 'other',
+    description: null,
+    status: 'planned',
+    due_on: null,
+    owner: null,
+    template: null,
+    approved_by: null,
+    approved_at: null,
+    flags: ['no_tasks'],
+    tasks: [],
+  },
+  {
+    id: 4,
+    name: 'Email 2',
+    kind: 'email',
+    description: null,
+    status: 'in_review',
+    due_on: '2026-11-20',
+    owner: person(3),
+    template: null,
+    approved_by: null,
+    approved_at: null,
+    flags: ['overdue'],
+    tasks: [task(7, 4, 'Write the copy', 'copy', '2026-11-27', true), task(8, 4, 'Build the email', 'build', '2026-12-04', false, 3)],
+  },
+]
+
+export const projectFixture: Project = {
+  id: 1,
+  name: 'Winter appeal',
+  code: 'AUR-0142',
+  brief: 'Aurora Coffee wants a winter appeal for its growers’ fund.\n\nDeliverables:\n- Welcome email\n- Donation form\n- Supporter survey\n\n  Tone: warm, short sentences.',
+  status: 'active',
+  due_on: '2026-12-12',
+  stage_dates: { copy: '2026-11-27', design: '2026-12-01', build: '2026-12-04', review: '2026-12-06' },
+  owner: person(2),
+  workspace: { slug: 'aurora-coffee', name: 'Aurora Coffee' },
+  progress: { deliverables: 4, deliverables_done: 1, tasks: 9, tasks_done: 6 },
+  deliverables: deliverablesFixture,
+  tasks: [task(9, null, 'Book the kick-off call', null, '2026-11-26', false, 2)],
+  created_at: '2026-11-20T09:00:00.000000Z',
+  updated_at: '2026-11-25T11:30:00.000000Z',
+}
+
+const summary = (p: Project): ProjectSummary => ({
+  id: p.id,
+  name: p.name,
+  code: p.code,
+  status: p.status,
+  due_on: p.due_on,
+  owner: p.owner,
+  workspace: p.workspace,
+  progress: p.progress,
+  deliverables: p.deliverables.map(({ id, name, kind, status, due_on, flags }) => ({ id, name, kind, status, due_on, flags })),
+  updated_at: p.updated_at,
+})
+
+/** Across two workspaces (the agency-wide list). */
+export const projectSummariesFixture: ProjectSummary[] = [
+  summary(projectFixture),
+  {
+    ...summary(projectFixture),
+    id: 2,
+    name: 'Spring launch',
+    code: null,
+    status: 'on_hold',
+    due_on: null,
+    owner: null,
+    progress: { deliverables: 2, deliverables_done: 0, tasks: 0, tasks_done: 0 },
+    deliverables: [
+      { id: 11, name: 'Launch email', kind: 'email', status: 'planned', due_on: null, flags: ['no_tasks'] },
+      { id: 12, name: 'Launch page', kind: 'landing_page', status: 'planned', due_on: null, flags: ['no_tasks'] },
+    ],
+  },
+  {
+    ...summary(projectFixture),
+    id: 3,
+    name: 'Trail guide series',
+    code: 'FJO-0007',
+    status: 'completed',
+    due_on: '2026-10-30',
+    workspace: { slug: 'fjord-outdoor', name: 'Fjord Outdoor' },
+    progress: { deliverables: 3, deliverables_done: 3, tasks: 12, tasks_done: 12 },
+    deliverables: [
+      { id: 21, name: 'Email 1', kind: 'email', status: 'delivered', due_on: '2026-10-10', flags: [] },
+      { id: 22, name: 'Email 2', kind: 'email', status: 'delivered', due_on: '2026-10-20', flags: [] },
+      { id: 23, name: 'Email 3', kind: 'email', status: 'delivered', due_on: '2026-10-30', flags: [] },
+    ],
+  },
+]

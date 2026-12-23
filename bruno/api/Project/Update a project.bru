@@ -1,0 +1,46 @@
+meta {
+  name: Update a project
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/projects/:project
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The project ID')
+  project: 
+}
+
+body:json {
+  {
+    "name": "",
+    "code": "",
+    "brief": "",
+    "due_on": "",
+    "owner_id": "",
+    "stage_dates": {
+      "copy": "",
+      "design": "",
+      "build": "",
+      "review": ""
+    },
+    "status": "active"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Send only what changes. `stage_dates` replaces the whole set and does not move tasks
+  that already exist.
+}

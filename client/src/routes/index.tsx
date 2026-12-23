@@ -26,8 +26,8 @@ const SAMPLE = `<mjml>
 
 const POINTS = [
   { title: 'Write MJML', body: 'Edit the source and see the rendered email beside it as you type.' },
-  { title: 'Reuse blocks', body: 'Save a header, a footer or a product row once. Use it in every template.' },
-  { title: 'Style with tools', body: 'Set type, colour and spacing per client, then apply them across a template.' },
+  { title: 'Reuse blocks', body: 'Save a header, a footer or a product row once. Use it in every email.' },
+  { title: 'Style with tools', body: 'Set type, colour and spacing per client, then apply them to every email.' },
 ]
 
 const LABEL = 'font-mono text-xs tracking-[0.12em] uppercase'

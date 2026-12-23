@@ -56,9 +56,9 @@ export function ContentField({ label, value, onChange, multiline, className }: P
   return (
     <FieldShell id={id} label={label} className={className}>
       {multiline ? (
-        <Textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} rows={4} className="max-h-72 min-h-20 font-mono text-[13px] md:text-[13px]" />
+        <Textarea id={id} data-content-field value={value} onChange={(e) => onChange(e.target.value)} rows={4} className="max-h-72 min-h-20 font-mono text-[13px] md:text-[13px]" />
       ) : (
-        <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} className={inputClass} />
+        <Input id={id} data-content-field value={value} onChange={(e) => onChange(e.target.value)} className={inputClass} />
       )}
     </FieldShell>
   )
@@ -162,11 +162,11 @@ export function ImageField({ label, value, onChange, assets, className }: Proper
         </span>
         <NativeSelect
           size="sm"
-          aria-label={`${label}: workspace image`}
+          aria-label={`${label}: client image`}
           className="min-w-0 flex-1"
           value={current ? value : ''}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={assets.length ? 'Workspace images' : 'No images in this workspace'}
+          placeholder={assets.length ? 'Client images' : 'No images for this client'}
           options={assets.map((a) => ({ value: assetRef(a.name), label: a.name }))}
         />
       </div>
@@ -187,7 +187,7 @@ export function BlockField({ label, value, onChange, blocks, className }: Proper
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Choose a block"
-        options={[...blocks.map((b) => ({ value: b.slug, label: b.name })), ...(value && !known ? [{ value, label: `${value} (not in this workspace)` }] : [])]}
+        options={[...blocks.map((b) => ({ value: b.slug, label: b.name })), ...(value && !known ? [{ value, label: `${value} (not a block of this client)` }] : [])]}
       />
     </FieldShell>
   )

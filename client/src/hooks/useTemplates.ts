@@ -57,6 +57,8 @@ export const useDuplicateTemplate = (agency: string, workspace: string) => {
         preheader: t.preheader,
         mjml: t.mjml,
         style_id: t.style_id,
+        variables: t.variables,
+        utm: t.utm,
       }
       return apiFetch<Template>(base(agency, workspace), { method: 'POST', ...jsonBody(body) })
     },

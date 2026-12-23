@@ -25,13 +25,13 @@ function WorkspacesPage() {
     agency?.billing.can_write === false ? (
       <Button variant={variant} disabled>
         <Plus />
-        New workspace
+        New client
       </Button>
     ) : (
       <Button asChild variant={variant}>
         <Link to="/a/$agency/workspaces/new" params={{ agency: slug }}>
           <Plus />
-          New workspace
+          New client
         </Link>
       </Button>
     )
@@ -39,10 +39,10 @@ function WorkspacesPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Workspaces"
+        title="Clients"
         description={
           workspaces
-            ? `${plural(workspaces.length, 'workspace')}${manager ? '' : ' assigned to you'}`
+            ? `${plural(workspaces.length, 'client')}${manager ? '' : ' assigned to you'}`
             : 'One per client.'
         }
         actions={manager ? newLink('brand') : undefined}
@@ -53,12 +53,12 @@ function WorkspacesPage() {
         <ErrorAlert error={error} />
       ) : workspaces.length === 0 ? (
         manager ? (
-          <EmptyState icon={FolderPlus} title="No workspaces yet" description="Create one for each client you work with." />
+          <EmptyState icon={FolderPlus} title="No clients yet" description="Add one for each client you build email for." />
         ) : (
           <EmptyState
             icon={FolderPlus}
-            title="No workspaces assigned to you"
-            description="An owner or admin of the agency can assign you to a workspace."
+            title="No clients assigned to you"
+            description="An owner or admin of the agency can assign you to a client."
           />
         )
       ) : (

@@ -9,9 +9,9 @@ const meta = {
   args: {
     onSelect: fn(),
     issues: [
-      { source: 'assemble', line: 3, message: 'Block "hero" does not exist in this workspace.' },
+      { source: 'assemble', line: 3, message: 'Block "hero" does not exist for this client.' },
       { source: 'mjml', line: 7, tagName: 'mj-text', message: 'Attribute colour is illegal' },
-      { source: 'assemble', message: 'var(--brand-accent) is not defined by the brand style or the overlay.' },
+      { source: 'assemble', message: "var(--brand-accent) is not set by the email's variables, the brand style or the overlay." },
     ],
   },
   decorators: [(Story) => <div className="max-w-xl border-x border-b"><Story /></div>],

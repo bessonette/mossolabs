@@ -1,0 +1,39 @@
+meta {
+  name: Add a task
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/projects/:project/tasks
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The project ID')
+  project: 
+}
+
+body:json {
+  {
+    "title": "",
+    "deliverable_id": "",
+    "stage": "",
+    "due_on": "",
+    "assignee_id": "",
+    "done": false
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  To a deliverable of this project (`deliverable_id`), or to the project alone.
+}

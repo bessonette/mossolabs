@@ -42,7 +42,7 @@ export function InsertImageMenu({ assets, onInsert, agency, workspace }: InsertI
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-96 max-w-80">
         {assets.length === 0 ? (
-          <DropdownMenuLabel className="font-normal text-muted-foreground">No images in this workspace yet.</DropdownMenuLabel>
+          <DropdownMenuLabel className="font-normal text-muted-foreground">No images for this client yet.</DropdownMenuLabel>
         ) : (
           assets.map((a) => (
             <DropdownMenuItem key={a.id} onSelect={() => onInsert(imageTag(a.name))}>

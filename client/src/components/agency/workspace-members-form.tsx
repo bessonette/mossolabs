@@ -26,7 +26,7 @@ export function WorkspaceMembersForm({ members, assignedIds, onSubmit, error, is
         variant="plain"
         icon={Users}
         title="No one to assign"
-        description="Only people with the member role need assigning. Owners and admins see every workspace."
+        description="Only people with the member role need assigning. Owners and admins see every client."
       />
     )
   }
@@ -51,7 +51,7 @@ export function WorkspaceMembersForm({ members, assignedIds, onSubmit, error, is
     >
       {!!error && <ErrorAlert compact error={error} />}
       <fieldset className="flex flex-col gap-1">
-        <legend className="sr-only">Members who can see this workspace</legend>
+        <legend className="sr-only">Members who can see this client</legend>
         {members.map((m) => (
           <label
             key={m.id}

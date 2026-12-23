@@ -160,7 +160,7 @@ function InviteForm({
             <f.SelectField
               label="Role"
               options={toOptions(INVITE_ROLES, AGENCY_ROLE_LABELS)}
-              description="Admins manage members, invites and workspaces. Members see the workspaces they are assigned to."
+              description="Admins manage members, invites and clients. Members see the clients they are assigned to."
               serverError={server('role')}
             />
           )}

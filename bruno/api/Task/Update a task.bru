@@ -1,0 +1,42 @@
+meta {
+  name: Update a task
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/projects/:project/tasks/:task
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The project ID')
+  project: 
+  @description('The task ID')
+  task: 
+}
+
+body:json {
+  {
+    "title": "",
+    "deliverable_id": "",
+    "stage": "",
+    "due_on": "",
+    "assignee_id": "",
+    "done": false
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Send only what changes. `done: true` ticks it (and records who); `false` reopens it.
+  Finishing a deliverable's last task does not approve the deliverable.
+}

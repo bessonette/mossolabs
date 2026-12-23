@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { Asset } from '@/lib/api-client/types'
 import { assembleForExport, downloadFile, fileName, type ExportAssembly } from '@/lib/builder'
-import { compile, type AssembleInput } from '@/lib/mjml'
+import { compile, htmlFragment, htmlToText, type AssembleInput } from '@/lib/mjml'
 import { plural } from '@/lib/format'
 
 export interface ExportMenuProps {
@@ -29,9 +29,13 @@ export interface ExportMenuProps {
 }
 
 const NO_ASSETS: ExportMenuProps['assets'] = []
-const BANDED = 'They carry the preview band until the workspace’s image host is set.'
+const BANDED = 'They carry the preview band until the client’s image host is set.'
 
-/** Copy or download the assembled MJML (blocks, styles and images resolved), or the compiled HTML. */
+/**
+ * Copy or download the assembled MJML (blocks, styles, variables and images resolved), the
+ * compiled HTML, that HTML without its <html>, <head> and <body> tags (for a provider that takes
+ * custom HTML but owns the page), or the plain-text version.
+ */
 export function ExportMenu({ source, name, assets = NO_ASSETS, imageBaseUrl = null, onSetImageHost }: ExportMenuProps) {
   const [open, setOpen] = useState(false)
   const assembled = () => assembleForExport(source, assets ?? [], imageBaseUrl)
@@ -64,16 +68,29 @@ export function ExportMenu({ source, name, assets = NO_ASSETS, imageBaseUrl = nu
     if (out.banded) notify('Downloaded the MJML', out)
   }
 
-  const downloadHtml = async () => {
+  /** Compile, turn the HTML into what is wanted, then copy or download it. */
+  const html = async (what: 'full' | 'fragment' | 'text', how: 'copy' | 'download') => {
     const out = assembled()
-    const { html, issues } = await compile(out.mjml)
-    if (!html) {
+    const compiled = await compile(out.mjml)
+    if (!compiled.html) {
       toast.error('The MJML could not be compiled. Fix the issues first.')
       return
     }
-    downloadFile(fileName(name, 'html'), html, 'text/html')
-    const extra = issues.length ? `It has ${plural(issues.length, 'MJML issue')}.` : undefined
-    if (out.banded || extra) notify('Downloaded the HTML', out, extra)
+    const content = what === 'full' ? compiled.html : what === 'fragment' ? htmlFragment(compiled.html) : htmlToText(compiled.html)
+    const extra = compiled.issues.length ? `It has ${plural(compiled.issues.length, 'MJML issue')}.` : undefined
+    const thing = what === 'full' ? 'the HTML' : what === 'fragment' ? 'the HTML without its page tags' : 'the text version'
+    if (how === 'copy') {
+      try {
+        await navigator.clipboard.writeText(content)
+        notify(`Copied ${thing}`, what === 'text' ? { ...out, banded: false } : out, extra)
+      } catch {
+        toast.error('Could not copy. Download the file instead.')
+      }
+      return
+    }
+    const file = what === 'text' ? fileName(name, 'txt') : what === 'fragment' ? fileName(name, 'html').replace(/\.html$/, '-body.html') : fileName(name, 'html')
+    downloadFile(file, content, what === 'text' ? 'text/plain' : 'text/html')
+    if ((out.banded && what !== 'text') || extra) notify(`Downloaded ${thing}`, what === 'text' ? { ...out, banded: false } : out, extra)
   }
 
   return (
@@ -105,9 +122,31 @@ export function ExportMenu({ source, name, assets = NO_ASSETS, imageBaseUrl = nu
           <Download />
           Download .mjml
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void downloadHtml()}>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void html('full', 'download')}>
           <Download />
           Download .html
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+          Without &lt;html&gt;, &lt;head&gt; and &lt;body&gt;, for a provider that takes custom HTML. Its styles come along.
+        </DropdownMenuLabel>
+        <DropdownMenuItem onSelect={() => void html('fragment', 'copy')}>
+          <Copy />
+          Copy body HTML
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void html('fragment', 'download')}>
+          <Download />
+          Download body .html
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void html('text', 'copy')}>
+          <Copy />
+          Copy text version
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void html('text', 'download')}>
+          <Download />
+          Download .txt
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -73,7 +73,7 @@ async function exportHtml(page: Page): Promise<string> {
   return readFileSync((await download.path())!, 'utf8')
 }
 
-test('upload an image, use it in a template, export it, then delete it', async ({ page }) => {
+test('upload an image, use it in an email, export it, then delete it', async ({ page }) => {
   const owner = await createUser()
   const { base, url } = await workspaceOf(owner)
   const template = await api(owner.token, 'POST', `${base}/templates`, { name: 'With an image', mjml: TEMPLATE })
@@ -147,7 +147,7 @@ test('upload an image, use it in a template, export it, then delete it', async (
   await expect(page.getByText('No images yet')).toBeVisible()
   await page.goto(`${url}/t/${template.id}`)
   await expect(page.getByRole('region', { name: 'Issues' })).toContainText(
-    'Image "promo-banner.png" is not in this workspace\'s images.',
+    'Image "promo-banner.png" is not among this client\'s images.',
   )
 })
 

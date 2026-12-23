@@ -8,22 +8,7 @@ import {
   setSetting,
   slugify,
   toColorInput,
-  withBaseTarget,
 } from '.'
-
-describe('withBaseTarget', () => {
-  it('puts <base target="_blank"> first in the head', () => {
-    expect(withBaseTarget('<html><head><title>x</title></head></html>')).toBe(
-      '<html><head><base target="_blank"><title>x</title></head></html>',
-    )
-  })
-  it('keeps head attributes', () => {
-    expect(withBaseTarget('<head lang="en">')).toBe('<head lang="en"><base target="_blank">')
-  })
-  it('prepends when there is no head', () => {
-    expect(withBaseTarget('<p>hi</p>')).toBe('<base target="_blank"><p>hi</p>')
-  })
-})
 
 describe('slugify', () => {
   it.each([

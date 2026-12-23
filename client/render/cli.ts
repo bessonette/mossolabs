@@ -4,8 +4,8 @@
  * with mjml-browser into server/resources/render/render.cjs by `npm run build:render`.
  * App\Services\EmailRenderer is the only caller.
  *
- *   {"op":"render","mjml":…,"blocks":[{slug,mjml}],"brand":{settings,css},"overlay":…,"subject":…,"preheader":…,"assets":[{name,url}]}
- *     -> {"html":…,"warnings":[{message,line?}],"issues":[{message,line?,tagName?}]}
+ *   {"op":"render","mjml":…,"blocks":[{slug,mjml}],"brand":{settings,css},"overlay":…,"subject":…,"preheader":…,"variables":[{name,value}],"assets":[{name,url}]}
+ *     -> {"html":…,"text":…,"warnings":[{message,line?,variable?}],"issues":[{message,line?,tagName?}]}
  *   {"op":"describe","brand":…,"overlay":…}
  *     -> {"variables":{name:value},"classes":[…]}
  *
@@ -14,6 +14,7 @@
  */
 import { assemble } from '../src/lib/mjml/assemble'
 import { compile } from '../src/lib/mjml/compile'
+import { htmlToText } from '../src/lib/mjml/html'
 import { resolveSettings, toVariables } from '../src/lib/mjml/settings'
 
 declare const process: {
@@ -41,7 +42,7 @@ async function main() {
     // keepLines: issue lines are then lines of the source the caller sent.
     const assembled = assemble({ ...req, keepLines: true })
     const compiled = await compile(assembled.mjml)
-    return { html: compiled.html, warnings: assembled.warnings, issues: compiled.issues }
+    return { html: compiled.html, text: compiled.html ? htmlToText(compiled.html) : '', warnings: assembled.warnings, issues: compiled.issues }
   }
   throw new Error(`Unknown op: ${String(req.op)}`)
 }

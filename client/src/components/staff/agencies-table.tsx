@@ -25,7 +25,7 @@ export function AgenciesTable({ agencies, stale, onManagePlan, className }: Agen
             <TableHead className="hidden sm:table-cell">Owners</TableHead>
             <TableHead>Plan</TableHead>
             <TableHead className="text-right">Members</TableHead>
-            <TableHead className="text-right">Workspaces</TableHead>
+            <TableHead className="text-right">Clients</TableHead>
             <TableHead className={cn('hidden text-right md:table-cell', !onManagePlan && 'pr-4')}>Created</TableHead>
             {onManagePlan && (
               <TableHead className="pr-4">

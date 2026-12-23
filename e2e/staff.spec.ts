@@ -38,8 +38,8 @@ test('staff create an invite; the invitee signs up, names their agency and lands
 
   await expect(guest).toHaveURL(new RegExp(`/a/studio-${id}$`))
   await expect(guest.getByRole('button', { name: `Account menu for Invitee ${id}` })).toBeVisible()
-  await expect(guest.getByRole('link', { name: `Studio ${id}` })).toBeVisible()
-  await expect(guest.getByText('No workspaces yet')).toBeVisible()
+  await expect(guest.getByRole('navigation', { name: 'Where you are' }).getByRole('button', { name: `Agency: Studio ${id}. Switch agency` })).toBeVisible()
+  await expect(guest.getByText('No clients yet')).toBeVisible()
   await ctx.close()
 
   // The single-use invite now reads "Used" for staff.

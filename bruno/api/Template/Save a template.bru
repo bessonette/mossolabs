@@ -22,6 +22,14 @@ params:path {
 body:json {
   {
     "name": "",
+    "variables": "",
+    "utm": {
+      "source": "",
+      "medium": "",
+      "campaign": "",
+      "term": "",
+      "content": ""
+    },
     "subject": "",
     "preheader": "",
     "mjml": "",
@@ -34,5 +42,6 @@ assert {
 }
 
 docs {
-  Send only what changes. `style_id: null` takes the overlay off.
+  Send only what changes. `style_id: null` takes the overlay off. `variables` replaces
+  the whole list and `utm` the whole set.
 }

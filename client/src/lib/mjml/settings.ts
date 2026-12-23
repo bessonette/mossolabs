@@ -97,6 +97,19 @@ export function toVariables(s: ResolvedSettings): Variables {
   return vars
 }
 
+/** A variable an email sets for itself, on top of the styles: `{name: "cta-url", value: "https://…"}` is var(--cta-url). */
+export type EmailVariable = { name: string; value: string }
+
+/** Names are lowercase with hyphens, as in the styles' custom variables. */
+export const VARIABLE_NAME = /^[a-z][a-z0-9-]*$/
+
+/** The style's variables with the email's own on top (the email wins, name by name). */
+export const withEmailVariables = (vars: Variables, own: readonly EmailVariable[] | null | undefined): Variables => {
+  const out = { ...vars }
+  for (const { name, value } of own ?? []) if (name) out[name] = value ?? ''
+  return out
+}
+
 const VAR = /var\(\s*--([a-zA-Z0-9_-]+)\s*(?:,\s*([^()]*(?:\([^()]*\)[^()]*)*))?\)/g
 
 /**
@@ -109,11 +122,21 @@ export function resolveVars(text: string, vars: Variables, unknown?: Set<string>
   // A variable's value may itself use var(); three passes is plenty and cannot loop.
   for (let pass = 0; pass < 3 && out.includes('var('); pass++) {
     out = out.replace(VAR, (whole, name: string, fallback?: string) => {
-      if (name in vars) return vars[name]
+      if (Object.hasOwn(vars, name)) return vars[name]
       if (fallback !== undefined) return fallback.trim()
       unknown?.add(name)
       return whole
     })
   }
   return out
+}
+
+/** Replace only the names given; everything else, fallbacks included, is left for a later pass. */
+export function resolveOnly(text: string, vars: Variables): string {
+  return text.replace(VAR, (whole, name: string) => (Object.hasOwn(vars, name) ? vars[name] : whole))
+}
+
+/** Every `var(--name)` in a text, in order, and whether it carries its own fallback. */
+export function variableRefs(text: string): { name: string; fallback: boolean; index: number }[] {
+  return [...text.matchAll(VAR)].map((m) => ({ name: m[1], fallback: m[2] !== undefined, index: m.index }))
 }

@@ -40,7 +40,7 @@ class TemplatesTest extends TestCase
             ->json('id');
 
         $this->assertExactKeys(
-            ['id', 'name', 'subject', 'preheader', 'style_id', 'mjml', 'created_at', 'updated_at'],
+            ['id', 'name', 'subject', 'preheader', 'style_id', 'mjml', 'variables', 'utm', 'created_at', 'updated_at'],
             $this->getJson(self::BASE."/$id")->assertOk(),
         );
 
@@ -83,6 +83,55 @@ class TemplatesTest extends TestCase
         // Deleting the overlay takes it off the template.
         $overlay->delete();
         $this->getJson(self::BASE."/$id")->assertJsonPath('style_id', null);
+    }
+
+    public function test_a_template_keeps_its_own_variables(): void
+    {
+        $workspace = $this->workspace();
+        Sanctum::actingAs($this->adminOf($workspace->agency));
+
+        $id = $this->postJson(self::BASE, ['name' => 'Offer'])->assertCreated()->assertJsonPath('variables', [])->json('id');
+
+        // Stored as sent: an ESP tag is a value like any other, and an emptied value is ''.
+        $variables = [['name' => 'cta-url', 'value' => 'https://example.com/sale?utm_source=mail&x={{ id }}'], ['name' => 'cta-label', 'value' => '']];
+        $this->patchJson(self::BASE."/$id", ['variables' => $variables])->assertOk()->assertJsonPath('variables', $variables);
+        // Another save leaves them alone; a new list replaces the old one; null clears it.
+        $this->patchJson(self::BASE."/$id", ['subject' => 'Hi'])->assertOk()->assertJsonPath('variables', $variables);
+        $this->patchJson(self::BASE."/$id", ['variables' => [['name' => 'x', 'value' => '1']]])->assertOk()->assertJsonPath('variables', [['name' => 'x', 'value' => '1']]);
+        $this->patchJson(self::BASE."/$id", ['variables' => null])->assertOk()->assertJsonPath('variables', []);
+
+        $bad = fn (array $variables) => $this->patchJson(self::BASE."/$id", ['variables' => $variables])->assertUnprocessable();
+        $bad([['name' => 'CTA url', 'value' => 'x']])->assertJsonValidationErrors('variables.0.name');
+        $bad([['name' => 'a', 'value' => 'x'], ['name' => 'a', 'value' => 'y']])->assertJsonValidationErrors('variables.0.name');
+        $bad([['name' => 'a', 'value' => '"><script>']])->assertJsonValidationErrors('variables.0.value');
+        $bad([['name' => 'a', 'value' => str_repeat('a', 2001)]])->assertJsonValidationErrors('variables.0.value');
+        $bad([['name' => 'a']])->assertJsonValidationErrors('variables.0.value');
+        $bad([['name' => 'a', 'value' => 'x', 'extra' => 1]])->assertJsonValidationErrors('variables.0');
+        $bad(array_map(fn ($i) => ['name' => "v$i", 'value' => 'x'], range(1, 51)))->assertJsonValidationErrors('variables');
+    }
+
+    public function test_a_template_keeps_its_campaign_tracking(): void
+    {
+        $workspace = $this->workspace();
+        Sanctum::actingAs($this->adminOf($workspace->agency));
+
+        $id = $this->postJson(self::BASE, ['name' => 'Offer'])->assertCreated()->json('id');
+        $this->assertSame([], $this->getJson(self::BASE."/$id")->json('utm'));
+
+        // Only what has a value is kept; an ESP tag is a value like any other.
+        $utm = fn (array $body) => $this->patchJson(self::BASE."/$id", $body)->assertOk()->json('utm');
+        $this->assertSame(
+            ['source' => 'newsletter', 'medium' => 'email', 'campaign' => '{{ campaign }}'],
+            $utm(['utm' => ['source' => 'newsletter', 'medium' => 'email', 'campaign' => '{{ campaign }}', 'term' => '', 'content' => null]]),
+        );
+        // Another save leaves it alone; a new set replaces the old one; null clears it.
+        $this->assertSame('newsletter', $utm(['subject' => 'Hi'])['source']);
+        $this->assertSame(['source' => 'x'], $utm(['utm' => ['source' => 'x']]));
+        $this->assertSame([], $utm(['utm' => null]));
+
+        $this->patchJson(self::BASE."/$id", ['utm' => ['source' => '"><b>']])->assertJsonValidationErrors('utm.source');
+        $this->patchJson(self::BASE."/$id", ['utm' => ['source' => str_repeat('a', 121)]])->assertJsonValidationErrors('utm.source');
+        $this->patchJson(self::BASE."/$id", ['utm' => ['sauce' => 'x']])->assertJsonValidationErrors('utm');
     }
 
     public function test_saving_content_is_not_logged_but_a_rename_is(): void

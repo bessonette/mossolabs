@@ -4,7 +4,7 @@ import { ErrorAlert, PageLoader } from '@/components/query-state'
 import { isApiError } from '@/lib/api'
 
 export interface EditorUnavailableProps {
-  /** What the editor edits, capitalised: "Template", "Block", "Style". */
+  /** What the editor edits, capitalised: "Email", "Block", "Style". */
   what: string
   /** A link back to the list. */
   back: React.ReactNode
@@ -12,7 +12,7 @@ export interface EditorUnavailableProps {
   error?: unknown
 }
 
-/** An editor page before its record is there: loading, or not found (deleted, or a workspace you can't open). */
+/** An editor page before its record is there: loading, or not found (deleted, or a client you can't open). */
 export function EditorUnavailable({ what, back, error }: EditorUnavailableProps) {
   if (!error) {
     return (
@@ -26,7 +26,7 @@ export function EditorUnavailable({ what, back, error }: EditorUnavailableProps)
     <PageContainer width="wide">
       <PageHeader eyebrow={back} title={missing ? `${what} not found` : what} />
       <ErrorAlert error={error}>
-        {missing ? 'It may have been deleted, or you are not assigned to its workspace.' : undefined}
+        {missing ? 'It may have been deleted, or you are not assigned to its client.' : undefined}
       </ErrorAlert>
     </PageContainer>
   )

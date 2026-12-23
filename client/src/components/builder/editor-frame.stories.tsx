@@ -15,7 +15,7 @@ const meta = {
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen' },
   args: {
-    toolbar: <EditorToolbar back="← Templates" name="Welcome" nameLabel="Template name" onNameChange={fn()} onSave={fn()} status="dirty" />,
+    toolbar: <EditorToolbar back="← Emails" name="Welcome" nameLabel="Email name" onNameChange={fn()} onSave={fn()} status="dirty" />,
     code: <CodeEditor value={templateFixture.mjml} language="mjml" label="MJML" />,
     below: <IssuesPanel issues={[]} />,
     preview: null,
@@ -32,7 +32,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** The template editor's layout: toolbar, code and issues left, preview right. */
+/** The email editor's layout: toolbar, code and issues left, preview right. */
 export const Default: Story = {}
 export const WithDetails: Story = {
   args: {

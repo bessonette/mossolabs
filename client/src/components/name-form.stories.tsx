@@ -7,14 +7,14 @@ const meta = {
   title: 'Forms/NameForm',
   component: NameForm,
   tags: ['autodocs'],
-  args: { onSubmit: fn(), label: 'Workspace name' },
+  args: { onSubmit: fn(), label: 'Client name' },
   decorators: [(Story) => <div className="max-w-xl"><Story /></div>],
 } satisfies Meta<typeof NameForm>
 export default meta
 type Story = StoryObj<typeof meta>
 
 export const Create: Story = {
-  args: { submitLabel: 'Create workspace', submitVariant: 'brand', onCancel: fn(), description: 'Usually the client’s name.' },
+  args: { submitLabel: 'Create client', submitVariant: 'brand', onCancel: fn(), description: 'Usually the company’s name.' },
 }
 export const Rename: Story = { args: { defaultValue: 'Aurora Coffee', submitLabel: 'Rename' } }
 export const Pending: Story = { args: { defaultValue: 'Aurora Coffee', isPending: true } }
