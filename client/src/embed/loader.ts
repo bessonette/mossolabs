@@ -8,12 +8,15 @@
  * trigger and draws it in a Shadow root, styled by a constructed stylesheet (a page's CSP may
  * forbid inline styles; it cannot stop these), so the page's CSS and ours never meet.
  *
+ * It reports each showing, click and close (POST /e/{key}/events): the pop-up's id, version and
+ * what happened, nothing about the visitor or the page.
+ *
  * Rules for this file: it runs on pages we do not control. Never throw into the page, never
  * leave a global but the one guard, never read or write cookies. The HTML it inserts is our
  * own server render (text escaped, links checked), never anything from the page or a visitor.
  * Bundled by `npm run build:render` into server/resources/embed/loader.js.
  */
-import type { EmbedConfig, EmbedPopup } from '@/lib/embed/contract'
+import type { EmbedConfig, EmbedEvent, EmbedPopup } from '@/lib/embed/contract'
 import { eligible, slotOf } from '@/lib/embed/rules'
 
 const STORE = 'mosso:'
@@ -57,6 +60,9 @@ function currentScript(): HTMLScriptElement | null {
 const showing = new Map<Slot, () => void>()
 const waiting = new Map<Slot, EmbedPopup[]>()
 
+/** Set by start(): where to report events. Fire and forget; `keepalive` lets a click's report outlive the page. */
+let report: (p: EmbedPopup, t: EmbedEvent['t']) => void = () => undefined
+
 function mount(p: EmbedPopup): void {
   const slot = slotOf(p.kind)
   if (showing.has(slot)) {
@@ -78,6 +84,7 @@ function mount(p: EmbedPopup): void {
   const blocking = p.kind === 'modal' || p.kind === 'fullscreen'
 
   const close = () => {
+    report(p, 'close')
     document.removeEventListener('keydown', onKey, true)
     host.remove()
     showing.delete(slot)
@@ -92,6 +99,7 @@ function mount(p: EmbedPopup): void {
   root.addEventListener('click', (e) => {
     const target = e.target instanceof Element ? e.target : null
     if (!target) return
+    if (target.closest('[data-mp-click]')) report(p, 'click')
     // The close button, or the dimmed page around a modal.
     if (target.closest('[data-mp-close]') || (blocking && target.classList.contains('mp-popup'))) close()
   })
@@ -100,6 +108,7 @@ function mount(p: EmbedPopup): void {
   document.body.append(host)
   showing.set(slot, close)
   storage.set(`p${p.id}`, String(Date.now()))
+  report(p, 'view')
 
   if (blocking) {
     const first = root.querySelector<HTMLElement>('a[href], button')
@@ -159,6 +168,15 @@ async function start(script: HTMLScriptElement | null): Promise<void> {
   const key = script?.dataset.site
   if (!script || !key || !/^[a-z0-9]{8,32}$/.test(key)) return
   const base = new URL(script.src).origin
+
+  report = (p, t) => {
+    const body = JSON.stringify({ events: [{ p: p.id, v: p.version, t } satisfies EmbedEvent] })
+    try {
+      fetch(`${base}/e/${key}/events`, { method: 'POST', body, keepalive: true, credentials: 'omit', mode: 'cors', headers: { 'Content-Type': 'text/plain' } }).catch(() => undefined)
+    } catch {
+      // never into the page
+    }
+  }
 
   const res = await fetch(`${base}/e/${key}/config`, { credentials: 'omit', mode: 'cors' })
   if (!res.ok) return

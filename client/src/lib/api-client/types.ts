@@ -50,6 +50,7 @@ export type Asset = Schemas['AssetResource']
 export type Popup = Omit<Schemas['PopupResource'], 'data'> & { data: PopupDocument }
 export type PopupSummary = Schemas['PopupSummaryResource']
 export type PopupRules = Schemas['PopupResource']['rules']
+export type PopupStats = Schemas['PopupStatsResource']
 export type LinkCheck = Schemas['LinkCheckResource']
 export type StyleSettings = Style['settings']
 export type Invite = Schemas['InviteResource']

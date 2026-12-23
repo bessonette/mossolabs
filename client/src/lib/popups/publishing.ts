@@ -39,3 +39,6 @@ export const fromLocalInput = (value: string): string | null => {
   const d = new Date(value)
   return Number.isNaN(d.getTime()) ? null : d.toISOString()
 }
+
+/** Clicks per view as a percentage, or a dash before anything was seen. */
+export const clickRate = (views: number, clicks: number) => (views === 0 ? '—' : `${((clicks / views) * 100).toFixed(1)}%`)

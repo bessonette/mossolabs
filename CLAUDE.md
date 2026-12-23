@@ -232,6 +232,12 @@ navigates away).
     cover `/e`), a one-minute public cache, an ETag and `throttle:embed`. It serves nothing for a lapsed agency
     or past `ends_at`. Its shape is `client/src/lib/embed/contract.ts` (a PHP test pins the keys). Each workspace
     has a fixed random `embed_key` (in the snippet, so public; not a secret).
+  - **Numbers** (`PopupStats`): the script reports each view, click (`data-mp-click`) and close to
+    `POST /e/{key}/events` (text/plain JSON, same origin check, `throttle:embed-events`), which adds them to
+    `popup_stats`, one row per pop-up per UTC day (an upsert; no raw events kept, nothing about the visitor).
+    Only published pop-ups of that workspace count. Anyone can send events, so they are indicative, not an
+    audit: keep that in mind before billing on them. `GET …/popups/{id}/stats?days=7|30|90` reads them
+    (`build`), and the list carries `views_30d` / `clicks_30d`.
   - Pop-up images are hosted by the client (an https URL); we do not serve images to live sites.
 - **Projects** (a workspace owns `Project`s; routes `…/workspaces/{workspace}/projects/{project}` with
   `deliverables/{id}` and `tasks/{id}` bound through the project, all `Gate::authorize('build', $workspace)`;
@@ -403,8 +409,8 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
     stylesheet (`adoptedStyleSheets`), so a site's CSS and CSP (no inline styles) do not touch it, one per slot
     (box, top, bottom). It records what was shown in `localStorage` (`mosso:p{id}`) and nothing else; no
     cookies. `e2e/embed.spec.ts` runs it on a fake client site served by Playwright.
-  - Publish, Pause and the display rules sit in the editor's toolbar (`PublishControls`, `DisplayRulesDialog`);
-    the domains and the snippet in the client's Settings (`WebsiteForm`).
+  - Publish, Pause, the display rules and Stats sit in the editor's toolbar (`PublishControls`,
+    `DisplayRulesDialog`, `PopupStatsPanel`); the domains and the snippet in the client's Settings (`WebsiteForm`).
 - **Guards:** `beforeLoad: requireAuth | requireGuest | requireStaff` (`lib/route-guards.ts`). After login, follow
   `?next=` with `consumeNextParam()`. The router context carries `queryClient` for `ensureQueryData` in loaders.
 - **Shared pieces — reuse, don't re-style:**
@@ -471,7 +477,7 @@ Seeded users (password `passwordpassword`): `staff@mossolabs.example` (staff, in
 Northwind Studio (`northwind-studio`), `owner@`, `admin@` and `member@mossolabs.example`. Its workspaces are Aurora
 Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee only. Aurora Coffee has a brand
 style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, an image `hero.jpg`, two templates
-("December offer" wears Holiday), two pop-ups ("Winter roast", a draft modal, and "Free shipping bar", a live top bar; its website is `auroracoffee.example`), and a project "Winter roast launch" with four deliverables in different states.
+("December offer" wears Holiday), two pop-ups ("Winter roast", a draft modal, and "Free shipping bar", a live top bar with a month of stats; its website is `auroracoffee.example`), and a project "Winter roast launch" with four deliverables in different states.
 
 ## Running the app
 

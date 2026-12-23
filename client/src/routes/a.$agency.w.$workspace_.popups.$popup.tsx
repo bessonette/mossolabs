@@ -8,11 +8,13 @@ import { UnsavedChangesDialog } from '@/components/builder/unsaved-changes-dialo
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { DisplayRulesDialog } from '@/components/popups/display-rules-dialog'
 import { PopupEditor } from '@/components/popups/popup-editor'
+import { PopupStatsPanel, type StatsRange } from '@/components/popups/popup-stats'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { PublishControls } from '@/components/popups/publish-controls'
 import { NativeSelect } from '@/components/ui/native-select'
 import { useAgency } from '@/hooks/useAgencies'
 import { useSaveShortcut, useUnsavedChangesGuard } from '@/hooks/useEditorGuards'
-import { usePopup, usePopupAction, useUpdatePopup, type Popup, type PopupKind, type PopupRules, type UpdatePopupBody } from '@/hooks/usePopups'
+import { usePopup, usePopupAction, usePopupStats, useUpdatePopup, type Popup, type PopupKind, type PopupRules, type UpdatePopupBody } from '@/hooks/usePopups'
 import { useStyles, type Style } from '@/hooks/useStyles'
 import { useWorkspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
@@ -82,6 +84,9 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
   const pause = usePopupAction(agency, workspace, popup.id, 'pause')
   const [confirmPublish, setConfirmPublish] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
+  const [statsOpen, setStatsOpen] = useState(false)
+  const [statsDays, setStatsDays] = useState<StatsRange>(30)
+  const stats = usePopupStats(agency, workspace, popup.id, statsDays, statsOpen)
   const site = domains.length === 0 ? 'the client’s site' : domains.length === 1 ? domains[0] : `${domains[0]} and ${plural(domains.length - 1, 'other domain')}`
 
   return (
@@ -101,6 +106,7 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
               dirty={dirty}
               canPublish={canPublish}
               onRules={() => setRulesOpen(true)}
+              onStats={() => setStatsOpen(true)}
               onPublish={() => setConfirmPublish(true)}
               onPause={() =>
                 pause.mutate(undefined, {
@@ -124,6 +130,15 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
         />
         <PopupEditor data={initial} kind={draft.kind} defaults={defaults} onChange={(data) => setDraft((d) => ({ ...d, data }))} />
       </div>
+      <Dialog open={statsOpen} onOpenChange={setStatsOpen}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Stats</DialogTitle>
+            <DialogDescription>“{popup.name}” on the client’s site.</DialogDescription>
+          </DialogHeader>
+          <PopupStatsPanel stats={stats.data} days={statsDays} onDaysChange={setStatsDays} isPending={stats.isPending} error={stats.error} />
+        </DialogContent>
+      </Dialog>
       <DisplayRulesDialog
         open={rulesOpen}
         onOpenChange={setRulesOpen}

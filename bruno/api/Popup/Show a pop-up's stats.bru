@@ -1,0 +1,35 @@
+meta {
+  name: Show a pop-up's stats
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/popups/:popup/stats
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~days: 7
+  ~days: 30
+  ~days: 90
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The popup ID')
+  popup: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Views, clicks and closes on the client's site per UTC day, for the last `days` days
+  (7, 30 or 90; default 30), today included. Counted from what visitors' browsers report.
+}

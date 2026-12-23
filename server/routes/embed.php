@@ -10,3 +10,7 @@ Route::get('{key}/config', [EmbedController::class, 'config'])
     ->where('key', '[a-z0-9]{8,32}')
     ->middleware('throttle:embed')
     ->name('embed.config');
+Route::post('{key}/events', [EmbedController::class, 'events'])
+    ->where('key', '[a-z0-9]{8,32}')
+    ->middleware('throttle:embed-events')
+    ->name('embed.events');

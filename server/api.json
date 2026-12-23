@@ -2129,6 +2129,81 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/popups/{popup}/stats": {
+            "get": {
+                "operationId": "popups.stats",
+                "description": "Views, clicks and closes on the client's site per UTC day, for the last `days` days\n(7, 30 or 90; default 30), today included. Counted from what visitors' browsers report.",
+                "summary": "Show a pop-up's stats",
+                "tags": [
+                    "Popup"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "popup",
+                        "in": "path",
+                        "required": true,
+                        "description": "The popup ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "days",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "enum": [
+                                "7",
+                                "30",
+                                "90"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PopupStatsResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PopupStatsResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/agencies/{agency}/workspaces/{workspace}/popups": {
             "get": {
                 "operationId": "popup.index",
@@ -5896,6 +5971,73 @@
                 ],
                 "title": "PopupResource"
             },
+            "PopupStatsResource": {
+                "type": "object",
+                "properties": {
+                    "days": {
+                        "type": "integer"
+                    },
+                    "from": {
+                        "type": "string"
+                    },
+                    "to": {
+                        "type": "string"
+                    },
+                    "totals": {
+                        "type": "object",
+                        "properties": {
+                            "views": {
+                                "type": "integer"
+                            },
+                            "clicks": {
+                                "type": "integer"
+                            },
+                            "closes": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "views",
+                            "clicks",
+                            "closes"
+                        ]
+                    },
+                    "daily": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "day": {
+                                    "type": "string"
+                                },
+                                "views": {
+                                    "type": "integer"
+                                },
+                                "clicks": {
+                                    "type": "integer"
+                                },
+                                "closes": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "day",
+                                "views",
+                                "clicks",
+                                "closes"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "days",
+                    "from",
+                    "to",
+                    "totals",
+                    "daily"
+                ],
+                "title": "PopupStatsResource"
+            },
             "PopupStatus": {
                 "type": "string",
                 "description": "Whether a pop-up is on the client's site. Only publishing (a manager) moves it off `draft`.\n",
@@ -5930,6 +6072,12 @@
                             "null"
                         ]
                     },
+                    "views_30d": {
+                        "type": "integer"
+                    },
+                    "clicks_30d": {
+                        "type": "integer"
+                    },
                     "created_at": {
                         "type": "string"
                     },
@@ -5944,6 +6092,8 @@
                     "status",
                     "version",
                     "published_at",
+                    "views_30d",
+                    "clicks_30d",
                     "created_at",
                     "updated_at"
                 ],

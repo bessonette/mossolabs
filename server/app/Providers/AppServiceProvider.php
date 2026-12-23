@@ -47,6 +47,8 @@ class AppServiceProvider extends ServiceProvider
         // can be a whole office or a mobile carrier's NAT, so it is high: it stops a flood, not
         // visitors. A CDN in front of /e is the answer to real volume.
         RateLimiter::for('embed', fn (Request $request) => Limit::perMinute(600)->by($request->ip().'|'.$request->route('key')));
+        // `throttle:embed-events`: a visitor sends a few events per pop-up shown. Same reasoning.
+        RateLimiter::for('embed-events', fn (Request $request) => Limit::perMinute(600)->by($request->ip().'|'.$request->route('key')));
 
         // Reset links open the SPA (FRONTEND_URL/reset-password), which posts to /api/reset-password.
         // The API has no `password.reset` route, so Laravel's default link would throw.

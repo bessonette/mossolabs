@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PopupEvent;
 use App\Models\Popup;
 use App\Models\Workspace;
+use App\Services\PopupStats;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -74,6 +76,64 @@ class EmbedController extends Controller
         $response->isNotModified($request);
 
         return $this->allow($response, $origin);
+    }
+
+    /**
+     * Visitors' events
+     *
+     * `{"events":[{"p":popup id,"v":version,"t":"view"|"click"|"close"}]}` as text/plain (a
+     * simple request: no preflight), at most MAX_EVENTS. 204 whatever was counted; 400 for a
+     * body that is not that shape.
+     */
+    public function events(Request $request, string $key, PopupStats $stats): JsonResponse|Response
+    {
+        $workspace = Workspace::where('embed_key', $key)->first();
+        abort_if($workspace === null, 404);
+
+        $origin = $request->headers->get('Origin');
+        if (! $workspace->allowsOrigin($origin)) {
+            return response()->json(['message' => 'This site is not allowed to report on these pop-ups.'], 403);
+        }
+
+        $events = $this->parseEvents($request->getContent());
+        if ($events === null) {
+            return response()->json(['message' => 'Send {"events":[{"p":id,"v":version,"t":"view|click|close"}]}.'], 400);
+        }
+
+        $stats->record($workspace, $events);
+
+        $response = response()->noContent();
+        $response->headers->set('Access-Control-Allow-Origin', $origin);
+        $response->headers->set('Vary', 'Origin');
+
+        return $response;
+    }
+
+    /** At most this many events in one request (the script sends one at a time). */
+    public const MAX_EVENTS = 10;
+
+    /** @return list<array{popup: int, event: PopupEvent}>|null */
+    private function parseEvents(string $body): ?array
+    {
+        if ($body === '' || strlen($body) > 2048) {
+            return null;
+        }
+        $data = json_decode($body, true);
+        $list = is_array($data) ? ($data['events'] ?? null) : null;
+        if (! is_array($list) || ! array_is_list($list) || $list === [] || count($list) > self::MAX_EVENTS) {
+            return null;
+        }
+
+        $events = [];
+        foreach ($list as $e) {
+            $event = is_array($e) && is_string($e['t'] ?? null) ? PopupEvent::tryFrom($e['t']) : null;
+            if ($event === null || ! is_int($e['p'] ?? null) || $e['p'] < 1) {
+                return null;
+            }
+            $events[] = ['popup' => $e['p'], 'event' => $event];
+        }
+
+        return $events;
     }
 
     private function ended(Popup $popup): bool

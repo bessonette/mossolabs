@@ -4,7 +4,8 @@ import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { PopupSummary } from '@/lib/api-client/types'
-import { fmtRelative } from '@/lib/format'
+import { fmtNum, fmtRelative } from '@/lib/format'
+import { clickRate } from '@/lib/popups/publishing'
 import { cn } from '@/lib/utils'
 
 export interface PopupTableProps {
@@ -15,7 +16,7 @@ export interface PopupTableProps {
   className?: string
 }
 
-/** A client's pop-ups and bars: name (opens the editor), kind, status, last edited. */
+/** A client's pop-ups and bars: name (opens the editor), kind, status, the last 30 days on the site, last edited. */
 export function PopupTable({ agency, workspace, popups, onDelete, className }: PopupTableProps) {
   return (
     <div className={cn('rounded-xl border', className)}>
@@ -25,6 +26,8 @@ export function PopupTable({ agency, workspace, popups, onDelete, className }: P
             <TableHead className="pl-4">Name</TableHead>
             <TableHead>Kind</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead className="hidden text-right lg:table-cell" title="On the client’s site, last 30 days">Views (30 days)</TableHead>
+            <TableHead className="hidden text-right lg:table-cell">Clicks</TableHead>
             <TableHead className="hidden md:table-cell">Edited</TableHead>
             <TableHead className="pr-4 text-right">
               <span className="sr-only">Actions</span>
@@ -48,6 +51,16 @@ export function PopupTable({ agency, workspace, popups, onDelete, className }: P
               </TableCell>
               <TableCell>
                 <StatusBadge kind="popup" value={p.status} />
+              </TableCell>
+              <TableCell className="hidden text-right tabular-nums lg:table-cell">{p.published_at ? fmtNum(p.views_30d) : <span className="text-muted-foreground">—</span>}</TableCell>
+              <TableCell className="hidden text-right tabular-nums lg:table-cell">
+                {p.published_at ? (
+                  <>
+                    {fmtNum(p.clicks_30d)} <span className="text-muted-foreground">· {clickRate(p.views_30d, p.clicks_30d)}</span>
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )}
               </TableCell>
               <TableCell className="hidden text-muted-foreground md:table-cell">{fmtRelative(p.updated_at)}</TableCell>
               <TableCell className="pr-4">

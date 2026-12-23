@@ -119,6 +119,7 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
             // Pop-ups: the CRUD is in the loop below; going live is a manager's.
             Route::post('popups/{popup}/publish', [PopupController::class, 'publish'])->name('popups.publish');
             Route::post('popups/{popup}/pause', [PopupController::class, 'pause'])->name('popups.pause');
+            Route::get('popups/{popup}/stats', [PopupController::class, 'stats'])->name('popups.stats');
 
             foreach (['templates' => TemplateController::class, 'blocks' => BlockController::class, 'styles' => StyleController::class, 'popups' => PopupController::class] as $name => $controller) {
                 $key = '{'.rtrim($name, 's').'}';

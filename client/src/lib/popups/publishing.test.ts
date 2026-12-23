@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badDomain, embedSnippet, fromLocalInput, parseDomains, parsePaths, toLocalInput } from './publishing'
+import { badDomain, clickRate, embedSnippet, fromLocalInput, parseDomains, parsePaths, toLocalInput } from './publishing'
 
 describe('domains', () => {
   it('reads one per line (or comma), lowercased, without repeats', () => {
@@ -32,5 +32,13 @@ describe('datetime-local', () => {
     expect(toLocalInput(null)).toBe('')
     expect(toLocalInput('not a date')).toBe('')
     expect(fromLocalInput('')).toBeNull()
+  })
+})
+
+describe('click rate', () => {
+  it('is clicks per view, with a dash before any view', () => {
+    expect(clickRate(0, 0)).toBe('—')
+    expect(clickRate(2, 1)).toBe('50.0%')
+    expect(clickRate(12840, 391)).toBe('3.0%')
   })
 })

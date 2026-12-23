@@ -16,6 +16,7 @@ import type {
   Member,
   Popup,
   PopupRules,
+  PopupStats,
   PopupSummary,
   Person,
   Project,
@@ -763,6 +764,17 @@ export const popupDocumentFixture: Popup['data'] = {
   ],
 }
 
+/** 30 days to 2026-12-23: a launch spike, then a weekly rhythm. */
+export const popupStatsFixture: PopupStats = (() => {
+  const daily = Array.from({ length: 30 }, (_, i) => {
+    const day = new Date(Date.UTC(2026, 10, 24 + i)).toISOString().slice(0, 10)
+    const views = i < 9 ? 0 : Math.round(380 + 220 * Math.sin(i / 1.2) + (i === 10 ? 900 : 0) + i * 12)
+    return { day, views, clicks: Math.round(views * 0.031), closes: Math.round(views * 0.42) }
+  })
+  const sum = (k: 'views' | 'clicks' | 'closes') => daily.reduce((n, d) => n + d[k], 0)
+  return { days: 30, from: daily[0].day, to: daily[29].day, totals: { views: sum('views'), clicks: sum('clicks'), closes: sum('closes') }, daily }
+})()
+
 export const popupRulesFixture: PopupRules = {
   trigger: 'delay',
   delay: 5,
@@ -800,7 +812,7 @@ export const livePopupFixture: Popup = {
 }
 
 export const popupsFixture: PopupSummary[] = [
-  { ...builderDates, id: 1, name: 'Winter roast', kind: 'modal', status: 'draft', version: 0, published_at: null },
-  { ...builderDates, id: 2, name: 'Free shipping bar', kind: 'bar_top', status: 'live', version: 2, published_at: '2026-12-18T10:00:00.000000Z' },
-  { ...builderDates, id: 3, name: 'Newsletter nudge', kind: 'slide_in', status: 'paused', version: 1, published_at: '2026-12-01T10:00:00.000000Z' },
+  { ...builderDates, id: 1, name: 'Winter roast', kind: 'modal', status: 'draft', version: 0, published_at: null, views_30d: 0, clicks_30d: 0 },
+  { ...builderDates, id: 2, name: 'Free shipping bar', kind: 'bar_top', status: 'live', version: 2, published_at: '2026-12-18T10:00:00.000000Z', views_30d: 12840, clicks_30d: 391 },
+  { ...builderDates, id: 3, name: 'Newsletter nudge', kind: 'slide_in', status: 'paused', version: 1, published_at: '2026-12-01T10:00:00.000000Z', views_30d: 2210, clicks_30d: 0 },
 ]

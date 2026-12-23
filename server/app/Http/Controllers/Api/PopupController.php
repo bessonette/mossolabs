@@ -7,14 +7,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Popups\StorePopupRequest;
 use App\Http\Requests\Popups\UpdatePopupRequest;
 use App\Http\Resources\PopupResource;
+use App\Http\Resources\PopupStatsResource;
 use App\Http\Resources\PopupSummaryResource;
 use App\Models\Agency;
 use App\Models\Popup;
 use App\Models\Workspace;
 use App\Services\PopupPublisher;
+use App\Services\PopupStats;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 /**
  * The pop-ups and bars of a workspace. Everyone who can open the workspace builds them
@@ -33,7 +36,13 @@ class PopupController extends Controller
     {
         Gate::authorize('build', $workspace);
 
-        return PopupSummaryResource::collection($workspace->popups()->latest('updated_at')->latest('id')->get());
+        $since = PopupStats::since()->toDateString();
+        $recent = fn ($q) => $q->where('day', '>=', $since);
+
+        return PopupSummaryResource::collection($workspace->popups()
+            ->withSum(['stats as views_30d' => $recent], 'views')
+            ->withSum(['stats as clicks_30d' => $recent], 'clicks')
+            ->latest('updated_at')->latest('id')->get());
     }
 
     /**
@@ -101,6 +110,20 @@ class PopupController extends Controller
         Gate::authorize('publish', $workspace);
 
         return new PopupResource($publisher->pause($popup, $request->user())->load('publisher'));
+    }
+
+    /**
+     * Show a pop-up's stats
+     *
+     * Views, clicks and closes on the client's site per UTC day, for the last `days` days
+     * (7, 30 or 90; default 30), today included. Counted from what visitors' browsers report.
+     */
+    public function stats(Request $request, Agency $agency, Workspace $workspace, Popup $popup, PopupStats $stats): PopupStatsResource
+    {
+        Gate::authorize('build', $workspace);
+        $request->validate(['days' => ['sometimes', 'integer', Rule::in(PopupStats::RANGES)]]);
+
+        return new PopupStatsResource($stats->series($popup, (int) $request->query('days', 30)));
     }
 
     /**

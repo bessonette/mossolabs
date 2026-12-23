@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\AgencyRole;
 use App\Models\Agency;
 use App\Models\Asset;
+use App\Models\PopupStat;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\AssetStore;
@@ -55,7 +56,15 @@ class DatabaseSeeder extends Seeder
         $this->project($aurora, $admin, $member);
 
         // The bar is live (rendered by the real pop-up render, like a publish from the editor).
-        app(PopupPublisher::class)->publish($aurora->popups()->where('kind', 'bar_top')->sole(), $admin);
+        $bar = app(PopupPublisher::class)->publish($aurora->popups()->where('kind', 'bar_top')->sole(), $admin);
+        // A month of numbers for it (Stats), as if it had been live that long.
+        foreach (range(29, 0) as $ago) {
+            $views = 300 + (int) round(150 * sin($ago / 2)) + ($ago % 7 < 2 ? 120 : 0);
+            PopupStat::create([
+                'popup_id' => $bar->id, 'workspace_id' => $aurora->id, 'day' => now()->utc()->subDays($ago),
+                'views' => $views, 'clicks' => intdiv($views * 3, 100), 'closes' => intdiv($views * 2, 5),
+            ]);
+        }
     }
 
     /**

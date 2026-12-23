@@ -704,6 +704,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/popups/{popup}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show a pop-up's stats
+         * @description Views, clicks and closes on the client's site per UTC day, for the last `days` days
+         *     (7, 30 or 90; default 30), today included. Counted from what visitors' browsers report.
+         */
+        get: operations["popups.stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agencies/{agency}/workspaces/{workspace}/popups": {
         parameters: {
             query?: never;
@@ -1734,6 +1755,23 @@ export interface components {
             created_at: string;
             updated_at: string;
         };
+        /** PopupStatsResource */
+        PopupStatsResource: {
+            days: number;
+            from: string;
+            to: string;
+            totals: {
+                views: number;
+                clicks: number;
+                closes: number;
+            };
+            daily: {
+                day: string;
+                views: number;
+                clicks: number;
+                closes: number;
+            }[];
+        };
         /**
          * PopupStatus
          * @description Whether a pop-up is on the client's site. Only publishing (a manager) moves it off `draft`.
@@ -1748,6 +1786,8 @@ export interface components {
             status: components["schemas"]["PopupStatus"];
             version: number;
             published_at: string | null;
+            views_30d: number;
+            clicks_30d: number;
             created_at: string;
             updated_at: string;
         };
@@ -3798,6 +3838,39 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "popups.stats": {
+        parameters: {
+            query?: {
+                days?: "7" | "30" | "90";
+            };
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The popup ID */
+                popup: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PopupStatsResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopupStatsResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "popup.index": {

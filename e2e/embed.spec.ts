@@ -33,7 +33,7 @@ async function serveSite(context: BrowserContext, domain: string, key: string) {
   )
 }
 
-test('publish a pop-up, see it on the client’s site, close it, pause it', async ({ page, browser }) => {
+test('publish a pop-up, see it on the client’s site, count views, clicks and closes, pause it', async ({ page, browser }) => {
   const token = await apiLogin('admin')
   const domain = `shop-${uid()}.example`
   const agency = '/agencies/northwind-studio'
@@ -44,7 +44,10 @@ test('publish a pop-up, see it on the client’s site, close it, pause it', asyn
     kind: 'modal',
     data: {
       root: { props: { close: true } },
-      content: [{ type: 'Heading', props: { id: 'Heading-1', text: 'Twenty percent off', level: 'h2' } }],
+      content: [
+        { type: 'Heading', props: { id: 'Heading-1', text: 'Twenty percent off', level: 'h2' } },
+        { type: 'Button', props: { id: 'Button-1', label: 'Shop the sale', href: `http://${domain}/sale` } },
+      ],
     },
   })
 
@@ -87,6 +90,27 @@ test('publish a pop-up, see it on the client’s site, close it, pause it', asyn
   await site.waitForTimeout(1000)
   await expect(heading).toHaveCount(0)
   await visitor.close()
+
+  // A second visitor follows the button (the report outlives the page it leaves).
+  const buyer = await browser.newContext()
+  await serveSite(buyer, domain, ws.embed_key)
+  const shop = await buyer.newPage()
+  await shop.goto(`http://${domain}/`)
+  await shop.getByRole('link', { name: 'Shop the sale' }).click()
+  await expect(shop).toHaveURL(`http://${domain}/sale`)
+  await buyer.close()
+
+  // The numbers: two views, one click, one close.
+  await expect(async () => {
+    const stats = await api(token, 'GET', `${base}/popups/${popup.id}/stats?days=7`)
+    expect(stats.totals).toEqual({ views: 2, clicks: 1, closes: 1 })
+  }).toPass({ timeout: 10_000 })
+  await page.getByRole('button', { name: 'Stats' }).click()
+  const statsDialog = page.getByRole('dialog', { name: 'Stats' })
+  await expect(statsDialog.getByText('50.0%').first()).toBeVisible()
+  await statsDialog.getByRole('button', { name: 'Show table' }).click()
+  await expect(statsDialog.getByRole('row').nth(1)).toContainText('2')
+  await page.keyboard.press('Escape')
 
   // Another domain gets nothing.
   const stranger = await browser.newContext()

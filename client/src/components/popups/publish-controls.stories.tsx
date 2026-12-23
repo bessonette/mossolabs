@@ -6,7 +6,7 @@ import { livePopupFixture, popupFixture } from '@/lib/fixtures'
 const meta = {
   title: 'Popups/PublishControls',
   component: PublishControls,
-  args: { popup: popupFixture, dirty: false, canPublish: true, onRules: fn(), onPublish: fn(), onPause: fn() },
+  args: { popup: popupFixture, dirty: false, canPublish: true, onRules: fn(), onStats: fn(), onPublish: fn(), onPause: fn() },
 } satisfies Meta<typeof PublishControls>
 export default meta
 type Story = StoryObj<typeof meta>

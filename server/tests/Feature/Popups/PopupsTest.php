@@ -59,7 +59,7 @@ class PopupsTest extends TestCase
             ->assertCreated()->assertJsonPath('data', $doc)->json('id');
 
         $list = $this->getJson(self::BASE)->assertOk()->assertJsonPath('*.name', ['Free shipping', 'Winter sale']);
-        $this->assertExactKeys(['id', 'name', 'kind', 'status', 'version', 'published_at', 'created_at', 'updated_at'], $list, '0');
+        $this->assertExactKeys(['id', 'name', 'kind', 'status', 'version', 'published_at', 'views_30d', 'clicks_30d', 'created_at', 'updated_at'], $list, '0');
         $this->assertExactKeys(['id', 'name', 'kind', 'status', 'data', 'rules', 'version', 'published_at', 'published_by', 'has_unpublished_changes', 'created_at', 'updated_at'], $this->getJson(self::BASE."/$id")->assertOk());
 
         $saved = self::doc([self::node('Text', 'Text-2', ['text' => 'Free shipping over $40'])]);

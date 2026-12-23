@@ -21,3 +21,15 @@ export interface EmbedPopup {
 export interface EmbedConfig {
   popups: EmbedPopup[]
 }
+
+/**
+ * What the script reports: `POST /e/{key}/events` with `{events: EmbedEvent[]}` as text/plain
+ * (a simple request, no preflight). The server adds them to a daily count (PopupStats).
+ */
+export interface EmbedEvent {
+  /** The pop-up's id. */
+  p: number
+  /** The version shown. */
+  v: number
+  t: 'view' | 'click' | 'close'
+}

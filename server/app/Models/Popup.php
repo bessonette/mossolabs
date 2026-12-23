@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -135,6 +136,12 @@ class Popup extends Model
     public function scopeServable(Builder $query): void
     {
         $query->where('status', PopupStatus::Live)->whereNotNull('published_html');
+    }
+
+    /** @return HasMany<PopupStat, $this> */
+    public function stats(): HasMany
+    {
+        return $this->hasMany(PopupStat::class);
     }
 
     /** @return BelongsTo<User, $this> */
