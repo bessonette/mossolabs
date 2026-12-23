@@ -131,7 +131,104 @@ test('publish a pop-up, see it on the client’s site, count views, clicks and c
   const again = await later.newPage()
   const empty = again.waitForResponse((r) => r.url().includes('/config'))
   await again.goto(`http://${domain}/`)
-  expect(await (await empty).json()).toEqual({ popups: [] })
+  expect(await (await empty).json()).toEqual({ popups: [], countdowns: [], goals: [] })
   await expect(again.locator('mosso-embed')).toHaveCount(0)
   await later.close()
+})
+
+test('countdowns and goals: made on their pages, shown live on the site, changed without a publish', async ({ page, browser }) => {
+  const token = await apiLogin('admin')
+  const domain = `live-${uid()}.example`
+  const agency = '/agencies/northwind-studio'
+  const ws = await api(token, 'POST', `${agency}/workspaces`, { name: `Live ${uid()}` })
+  const base = `${agency}/workspaces/${ws.slug}`
+  await api(token, 'PATCH', base, { embed_domains: [domain] })
+
+  // A countdown, made on the Countdowns page: ten minutes for each visitor.
+  await injectToken(page, token)
+  await page.goto(`/a/northwind-studio/w/${ws.slug}/countdowns`)
+  await page.getByRole('button', { name: 'New countdown' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Name').fill('First-visit offer')
+  await dialog.getByLabel('Counts down').selectOption('evergreen')
+  await dialog.getByLabel('Runs for').fill('10')
+  await dialog.getByLabel('At zero').selectOption('text')
+  await dialog.getByLabel('Message').fill('The offer has ended.')
+  await dialog.getByRole('button', { name: 'Create countdown' }).click()
+  await expect(page.getByRole('row', { name: /First-visit offer/ })).toContainText('10 minutes for each visitor')
+  const [evergreen] = await api(token, 'GET', `${base}/countdowns`)
+
+  // A deadline a day away, and a goal.
+  const deadline = await api(token, 'POST', `${base}/countdowns`, { name: 'Sale ends', mode: 'deadline', ends_at: new Date(Date.now() + 86_400_000).toISOString(), after: 'text', ended_text: 'The sale is over.' })
+  const goal = await api(token, 'POST', `${base}/goals`, { name: 'Food bank', current: 3120, target: 5000, format: 'currency', currency: 'USD' })
+
+  const countdown = (id: string, countdown: number) => ({
+    type: 'Countdown',
+    props: { id, countdown, units: 'hms', labels: true, dayLabel: 'Days', hourLabel: 'Hours', minuteLabel: 'Minutes', secondLabel: 'Seconds' },
+  })
+  const popup = await api(token, 'POST', `${base}/popups`, {
+    name: 'Live bar',
+    kind: 'bar_top',
+    rules: { trigger: 'load', frequency: 'always' },
+    data: {
+      root: { props: { close: true } },
+      content: [
+        countdown('Countdown-deadline', deadline.id),
+        countdown('Countdown-evergreen', evergreen.id),
+        { type: 'Goal', props: { id: 'Goal-1', goal: goal.id, text: '{current} raised of {target}', position: 'below' } },
+      ],
+    },
+  })
+  await api(token, 'POST', `${base}/popups/${popup.id}/publish`)
+
+  /** A new visitor (no cache, no localStorage) on the site. */
+  const visit = async () => {
+    const context = await browser.newContext()
+    await serveSite(context, domain, ws.embed_key)
+    const site = await context.newPage()
+    await site.goto(`http://${domain}/`)
+    return { context, site, embed: site.locator('mosso-embed') }
+  }
+
+  const first = await visit()
+  await expect(first.embed.getByText('$3,120 raised of $5,000')).toBeVisible()
+  // The deadline is a day away (23 hours and change), and ticks.
+  const hours = first.embed.locator('[data-mp-countdown="' + deadline.id + '"] [data-mp-unit="h"]')
+  await expect(hours).toHaveText(/^2[34]$/)
+  const seconds = first.embed.locator('[data-mp-countdown="' + evergreen.id + '"] [data-mp-unit="s"]')
+  const before = await seconds.textContent()
+  await expect(seconds).not.toHaveText(before ?? '')
+  // The evergreen one runs ten minutes from this visitor's first view, kept in their browser.
+  await expect(first.embed.locator('[data-mp-countdown="' + evergreen.id + '"] [data-mp-unit="m"]')).toHaveText(/^(09|10)$/)
+  expect(await first.site.evaluate((id) => localStorage.getItem(`mosso:c${id}`), evergreen.id)).toMatch(/^\d{13}$/)
+  await first.context.close()
+
+  // Renamed in its dialog: the live deadline stays exactly where it was (the inputs show it to the minute).
+  await page.goto(`/a/northwind-studio/w/${ws.slug}/countdowns`)
+  await page.getByRole('button', { name: 'Sale ends', exact: true }).click()
+  await page.getByRole('dialog').getByLabel('Name').fill('Sale ends soon')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save countdown' }).click()
+  await expect(page.getByRole('button', { name: 'Sale ends soon', exact: true })).toBeVisible()
+  expect((await api(token, 'GET', `${base}/countdowns/${deadline.id}`)).ends_at).toBe(deadline.ends_at)
+
+  // No publish: the goal moves and the deadline passes; the next visitor sees both.
+  await api(token, 'PATCH', `${base}/goals/${goal.id}`, { current: 4800 })
+  await api(token, 'PATCH', `${base}/countdowns/${deadline.id}`, { ends_at: new Date(Date.now() - 60_000).toISOString() })
+  const second = await visit()
+  await expect(second.embed.getByText('$4,800 raised of $5,000')).toBeVisible()
+  await expect(second.embed.getByText('The sale is over.')).toBeVisible()
+  await second.context.close()
+
+  // Over, and set to take the pop-up away: the next visitor sees nothing.
+  await api(token, 'PATCH', `${base}/countdowns/${deadline.id}`, { after: 'hide_popup' })
+  const third = await visit()
+  await third.site.waitForResponse((r) => r.url().includes('/config'))
+  await third.site.waitForTimeout(500)
+  await expect(third.embed).toHaveCount(0)
+  await third.context.close()
+
+  // The Goals page has the new number, and says where the goal is used.
+  await page.goto(`/a/northwind-studio/w/${ws.slug}/goals`)
+  await expect(page.getByRole('row', { name: /Food bank/ })).toContainText('$4,800 of $5,000 (96%)')
+  await expect(page.getByRole('row', { name: /Food bank/ })).toContainText('1 pop-up, 1 live')
 })

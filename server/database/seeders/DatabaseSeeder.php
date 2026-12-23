@@ -203,9 +203,19 @@ class DatabaseSeeder extends Seeder
         $this->popups($workspace);
     }
 
-    /** A pop-up and a bar, as the Puck editor saves them (see client/src/lib/popups). */
+    /**
+     * A pop-up and a bar, as the Puck editor saves them (see client/src/lib/popups), and the
+     * countdown and goal the pop-up shows.
+     */
     private function popups(Workspace $workspace): void
     {
+        $countdown = $workspace->countdowns()->create([
+            'name' => 'Winter roast ends', 'mode' => 'deadline', 'ends_at' => now()->setTimezone('America/New_York')->addDays(10)->setTime(23, 59)->utc(),
+            'timezone' => 'America/New_York', 'after' => 'hide_popup',
+        ]);
+        $workspace->countdowns()->create(['name' => 'First-visit offer', 'mode' => 'evergreen', 'duration' => 900, 'after' => 'text', 'ended_text' => 'The offer has ended.']);
+        $goal = $workspace->goals()->create(['name' => 'Coffee for the food bank', 'current' => 3120, 'target' => 5000, 'format' => 'currency', 'currency' => 'USD']);
+
         $root = fn (array $props) => ['props' => [
             'background' => '#FFFFFF', 'color' => '#16171A', 'font' => '', 'headingFont' => '',
             'width' => 480, 'padding' => 32, 'align' => 'left', 'close' => true, ...$props,
@@ -223,6 +233,15 @@ class DatabaseSeeder extends Seeder
                 'content' => [
                     ['type' => 'Heading', 'props' => ['id' => 'Heading-winter', 'text' => 'The winter roast is back', 'level' => 'h2', 'color' => '', 'align' => '']],
                     ['type' => 'Text', 'props' => ['id' => 'Text-winter', 'text' => "Dark chocolate, orange peel, a long finish.\nRoasted until 23 December.", 'size' => 16, 'color' => '', 'align' => '']],
+                    ['type' => 'Countdown', 'props' => [
+                        'id' => 'Countdown-winter', 'countdown' => $countdown->id, 'units' => 'dhms', 'labels' => true,
+                        'dayLabel' => 'Days', 'hourLabel' => 'Hours', 'minuteLabel' => 'Minutes', 'secondLabel' => 'Seconds',
+                        'size' => 28, 'color' => '', 'labelColor' => '', 'background' => '#F6F6F3', 'align' => '',
+                    ]],
+                    ['type' => 'Goal', 'props' => [
+                        'id' => 'Goal-winter', 'goal' => $goal->id, 'text' => '{current} raised for the food bank of {target}', 'position' => 'below',
+                        'height' => 8, 'barColor' => '#C92A18', 'trackColor' => '', 'color' => '', 'radius' => 0, 'align' => '',
+                    ]],
                     $button('Button-winter', 'Order the winter roast', 'https://example.com/winter-roast'),
                 ],
             ],

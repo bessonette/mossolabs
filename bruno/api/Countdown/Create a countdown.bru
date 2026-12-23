@@ -1,0 +1,40 @@
+meta {
+  name: Create a countdown
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/countdowns
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "name": "",
+    "mode": "deadline",
+    "ends_at": "",
+    "timezone": "",
+    "duration": "",
+    "after": "zero",
+    "ended_text": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  `mode: deadline` counts down to `ends_at` (ISO 8601 with a zone); `mode: evergreen` runs for
+  `duration` seconds from each visitor's first view (pop-ups only). `after` says what happens
+  at zero: `zero`, `text` (shows `ended_text`), `hide` (the countdown), `hide_popup`.
+}

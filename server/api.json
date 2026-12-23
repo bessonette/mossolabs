@@ -1584,6 +1584,302 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/countdowns": {
+            "get": {
+                "operationId": "countdown.index",
+                "description": "By name, each with the pop-ups that use it.",
+                "summary": "List countdowns",
+                "tags": [
+                    "Countdown"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `CountdownResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CountdownResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "countdown.store",
+                "description": "`mode: deadline` counts down to `ends_at` (ISO 8601 with a zone); `mode: evergreen` runs for\n`duration` seconds from each visitor's first view (pop-ups only). `after` says what happens\nat zero: `zero`, `text` (shows `ended_text`), `hide` (the countdown), `hide_popup`.",
+                "summary": "Create a countdown",
+                "tags": [
+                    "Countdown"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreCountdownRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`CountdownResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CountdownResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/countdowns/{countdown}": {
+            "get": {
+                "operationId": "countdown.show",
+                "summary": "Show a countdown",
+                "tags": [
+                    "Countdown"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "countdown",
+                        "in": "path",
+                        "required": true,
+                        "description": "The countdown ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CountdownResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CountdownResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "countdown.update",
+                "description": "Send only what changes. While a live pop-up shows it, changing anything but the name is\nan owner's or an admin's (403 for a member): it changes the client's site at once.",
+                "summary": "Update a countdown",
+                "tags": [
+                    "Countdown"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "countdown",
+                        "in": "path",
+                        "required": true,
+                        "description": "The countdown ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCountdownRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`CountdownResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CountdownResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "countdown.destroy",
+                "description": "204. Pop-ups that use it show nothing in its place; one that is live can only be cleared by\nan owner or an admin (403 for a member).",
+                "summary": "Delete a countdown",
+                "tags": [
+                    "Countdown"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "countdown",
+                        "in": "path",
+                        "required": true,
+                        "description": "The countdown ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/agencies/{agency}/workspaces/{workspace}/projects/{project}/deliverables": {
             "post": {
                 "operationId": "deliverable.store",
@@ -1777,6 +2073,302 @@
                         "in": "path",
                         "required": true,
                         "description": "The deliverable ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/goals": {
+            "get": {
+                "operationId": "goal.index",
+                "description": "By name, each with the pop-ups that use it.",
+                "summary": "List goals",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `GoalResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/GoalResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "goal.store",
+                "description": "Whole numbers: `current` towards `target`. `format: currency` writes them as money in\n`currency` (ISO 4217).",
+                "summary": "Create a goal",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreGoalRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`GoalResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoalResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/goals/{goal}": {
+            "get": {
+                "operationId": "goal.show",
+                "summary": "Show a goal",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "goal",
+                        "in": "path",
+                        "required": true,
+                        "description": "The goal ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`GoalResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoalResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "goal.update",
+                "description": "Send only what changes, often just `current`. Live pop-ups show it within a minute.",
+                "summary": "Update a goal",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "goal",
+                        "in": "path",
+                        "required": true,
+                        "description": "The goal ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateGoalRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`GoalResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoalResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "goal.destroy",
+                "description": "204. Pop-ups that use it show nothing in its place; one that is live can only be cleared by\nan owner or an admin (403 for a member).",
+                "summary": "Delete a goal",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "goal",
+                        "in": "path",
+                        "required": true,
+                        "description": "The goal ID",
                         "schema": {
                             "type": "integer"
                         }
@@ -5568,6 +6160,106 @@
                 ],
                 "title": "CloneProjectRequest"
             },
+            "CountdownAfter": {
+                "type": "string",
+                "description": "What a countdown does once it reaches zero.\n| |\n|---|\n| `zero` <br/> Stays at zero. |\n| `text` <br/> Shows `ended_text` in place of the numbers. |\n| `hide` <br/> The countdown is hidden; the rest of the pop-up stays. |\n| `hide_popup` <br/> The whole pop-up goes, and does not show again while it is over. |",
+                "enum": [
+                    "zero",
+                    "text",
+                    "hide",
+                    "hide_popup"
+                ],
+                "title": "CountdownAfter"
+            },
+            "CountdownMode": {
+                "type": "string",
+                "description": "What a countdown counts down to.\n| |\n|---|\n| `deadline` <br/> One moment, the same for every visitor (`ends_at`). |\n| `evergreen` <br/> A length of time (`duration`) from when each visitor first sees it, kept in their browser. Pop-ups only: an email has no visitor to remember. |",
+                "enum": [
+                    "deadline",
+                    "evergreen"
+                ],
+                "title": "CountdownMode"
+            },
+            "CountdownResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "mode": {
+                        "$ref": "#/components/schemas/CountdownMode"
+                    },
+                    "ends_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "timezone": {
+                        "type": "string"
+                    },
+                    "duration": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "after": {
+                        "$ref": "#/components/schemas/CountdownAfter"
+                    },
+                    "ended_text": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "used_by": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "live": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "live"
+                            ]
+                        }
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "mode",
+                    "ends_at",
+                    "timezone",
+                    "duration",
+                    "after",
+                    "ended_text",
+                    "used_by",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "CountdownResource"
+            },
             "DeliverableFlag": {
                 "type": "string",
                 "description": "Where a deliverable's tasks and its status disagree, or a date has passed. Worked out in Deliverable::flags(), never stored.\n| |\n|---|\n| `ready_for_review` <br/> Every task is done and nobody has put it up for review. |\n| `open_tasks` <br/> Signed off with tasks still open. |\n| `no_tasks` <br/> Not signed off and no task says how it gets made. |\n| `overdue` <br/> Due date passed, not signed off. |",
@@ -5733,6 +6425,81 @@
                     "email"
                 ],
                 "title": "ForgotPasswordRequest"
+            },
+            "GoalFormat": {
+                "type": "string",
+                "description": "How a goal's numbers are written.\n| |\n|---|\n| `number` <br/> 1,240 |\n| `currency` <br/> $1,240 (the goal's `currency`) |",
+                "enum": [
+                    "number",
+                    "currency"
+                ],
+                "title": "GoalFormat"
+            },
+            "GoalResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "type": "integer"
+                    },
+                    "target": {
+                        "type": "integer"
+                    },
+                    "format": {
+                        "$ref": "#/components/schemas/GoalFormat"
+                    },
+                    "currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "used_by": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "live": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "live"
+                            ]
+                        }
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "current",
+                    "target",
+                    "format",
+                    "currency",
+                    "used_by",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "GoalResource"
             },
             "GrantResource": {
                 "type": "object",
@@ -7080,6 +7847,57 @@
                 ],
                 "title": "StoreBlockRequest"
             },
+            "StoreCountdownRequest": {
+                "type": "object",
+                "description": "POST \u2026/countdowns (and, through UpdateCountdownRequest, PATCH \u2026/countdowns/{countdown}). A PATCH sends only what changes; it is\nchecked as the countdown would be after it (a deadline needs `ends_at`, an evergreen one a\n`duration`, `after: text` an `ended_text`).",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "mode": {
+                        "$ref": "#/components/schemas/CountdownMode"
+                    },
+                    "ends_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "When a deadline ends: ISO 8601 with a time zone."
+                    },
+                    "timezone": {
+                        "type": "string",
+                        "description": "The zone the deadline was entered in, to show it back the same way."
+                    },
+                    "duration": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Evergreen: seconds from each visitor's first view, a minute to thirty days.",
+                        "minimum": 60,
+                        "maximum": 2592000
+                    },
+                    "after": {
+                        "$ref": "#/components/schemas/CountdownAfter"
+                    },
+                    "ended_text": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Shown in place of the numbers when `after` is `text`.",
+                        "maxLength": 120
+                    }
+                },
+                "required": [
+                    "name",
+                    "mode",
+                    "after"
+                ],
+                "title": "StoreCountdownRequest"
+            },
             "StoreDeliverableRequest": {
                 "type": "object",
                 "description": "POST \u2026/projects/{project}/deliverables.",
@@ -7129,6 +7947,45 @@
                     "name"
                 ],
                 "title": "StoreDeliverableRequest"
+            },
+            "StoreGoalRequest": {
+                "type": "object",
+                "description": "POST \u2026/goals (and, through UpdateGoalRequest, PATCH \u2026/goals/{goal}). A PATCH sends only what changes (often just\n`current`); it is checked as the goal would be after it.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "current": {
+                        "type": "integer",
+                        "description": "Whole numbers. `current` may pass `target`: the bar stops full.",
+                        "minimum": 0,
+                        "maximum": 1000000000000
+                    },
+                    "target": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000000000
+                    },
+                    "format": {
+                        "$ref": "#/components/schemas/GoalFormat"
+                    },
+                    "currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "ISO 4217 (USD, EUR), for `currency`.",
+                        "pattern": "^[A-Z]{3}$"
+                    }
+                },
+                "required": [
+                    "name",
+                    "current",
+                    "target",
+                    "format"
+                ],
+                "title": "StoreGoalRequest"
             },
             "StoreGrantRequest": {
                 "type": "object",
@@ -8315,6 +9172,48 @@
                 },
                 "title": "UpdateBlockRequest"
             },
+            "UpdateCountdownRequest": {
+                "type": "object",
+                "description": "PATCH \u2026/countdowns/{countdown}: send only what changes (the rest is filled in from the countdown).",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "mode": {
+                        "$ref": "#/components/schemas/CountdownMode"
+                    },
+                    "ends_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "timezone": {
+                        "type": "string"
+                    },
+                    "duration": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 60,
+                        "maximum": 2592000
+                    },
+                    "after": {
+                        "$ref": "#/components/schemas/CountdownAfter"
+                    },
+                    "ended_text": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 120
+                    }
+                },
+                "title": "UpdateCountdownRequest"
+            },
             "UpdateDeliverableRequest": {
                 "type": "object",
                 "description": "PATCH \u2026/deliverables/{deliverable}. Send only what changes.",
@@ -8357,6 +9256,37 @@
                     }
                 },
                 "title": "UpdateDeliverableRequest"
+            },
+            "UpdateGoalRequest": {
+                "type": "object",
+                "description": "PATCH \u2026/goals/{goal}: send only what changes, often just `current`.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "current": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000000000
+                    },
+                    "target": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000000000
+                    },
+                    "format": {
+                        "$ref": "#/components/schemas/GoalFormat"
+                    },
+                    "currency": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^[A-Z]{3}$"
+                    }
+                },
+                "title": "UpdateGoalRequest"
             },
             "UpdateMemberRequest": {
                 "type": "object",

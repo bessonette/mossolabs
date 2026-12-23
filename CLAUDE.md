@@ -239,6 +239,15 @@ navigates away).
     audit: keep that in mind before billing on them. `GET …/popups/{id}/stats?days=7|30|90` reads them
     (`build`), and the list carries `views_30d` / `clicks_30d`.
   - Pop-up images are hosted by the client (an https URL); we do not serve images to live sites.
+  - **Live elements** (`Countdown`, `Goal`; routes `…/workspaces/{workspace}/countdowns|goals/{id}`, `build`): data a
+    pop-up shows that changes without a publish. An element names one by id (`countdown` / `goal` prop); the
+    snapshot holds only its place (`data-mp-countdown`, `data-mp-goal`), publishing checks every one is set and
+    this workspace's and stores the ids (`popups.published_refs`, `LiveElements::refs`), and the config sends
+    their values as they are now (`countdowns`, `goals`). A countdown runs to a deadline (`ends_at`, UTC; its
+    `timezone` is for editing) or is evergreen (`duration` from each visitor's first view, kept in their
+    browser); `after` is what happens at zero (`zero`, `text`, `hide`, `hide_popup`). Anyone who builds edits a
+    goal's numbers; while a live pop-up shows one, changing a countdown's timing or deleting either is a
+    manager's (403 with its own message). `used_by` lists the pop-ups (draft or live) that use each.
 - **Projects** (a workspace owns `Project`s; routes `…/workspaces/{workspace}/projects/{project}` with
   `deliverables/{id}` and `tasks/{id}` bound through the project, all `Gate::authorize('build', $workspace)`;
   `GET agencies/{agency}/projects` lists across the workspaces the user can open):
@@ -359,7 +368,7 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   and workspaces under `/a/$agency/w/$workspace`.
 - **Navigation is one level at a time.** The top bar says where you are (`ContextCrumbs`: agency / client, each a
   switcher); `AgencySidebar` lists the pages of that level only: the agency's (Clients, Projects, then Members,
-  Invites, Activity, Settings, Billing), or, inside a client, that client's sections (Emails, Pop-ups, Projects,
+  Invites, Activity, Settings, Billing), or, inside a client, that client's sections (Emails, Pop-ups, Countdowns, Goals, Projects,
   Blocks, Images, Styles, Settings) with "All clients" to go back. A new section is one entry in `agency-sidebar.tsx`;
   never add a second row of tabs under it. Full-height pages (the editors) have no sidebar.
 - **Words people read:** a workspace is a "client" and a template an "email" in every label, heading and message
@@ -425,6 +434,11 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
     reorders keys).
   - `render.tsx` (`renderPopup`, Puck's `Render` + `renderToStaticMarkup`) is the published HTML; the server runs it
     (`client/render/popup.ts`). Not exported from the index.
+  - Countdown and Goal (`live.tsx`, `live-context.ts`): with no `LiveContext` (the published render) they draw
+    only their place; in the editor `PopupEditor` provides the workspace's countdowns and goals, so the canvas
+    ticks, and its pickers (`LivePicker`) list them. What one shows at a moment is `lib/embed/live.ts` (pure,
+    tested), shared with the embed script so both agree. A goal's bar width is a stylesheet rule
+    (`goalFillCss`), never a `style` attribute.
   - **The embed script** (`src/embed/loader.ts`, plain DOM, no React; `lib/embed/rules.ts` decides who sees what,
     unit-tested): mounts each pop-up in an open shadow root of a `mosso-embed` element with a constructed
     stylesheet (`adoptedStyleSheets`), so a site's CSS and CSP (no inline styles) do not touch it, one per slot
@@ -498,7 +512,9 @@ Seeded users (password `passwordpassword`): `staff@mossolabs.example` (staff, in
 Northwind Studio (`northwind-studio`), `owner@`, `admin@` and `member@mossolabs.example`. Its workspaces are Aurora
 Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee only. Aurora Coffee has a brand
 style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, an image `hero.jpg`, two templates
-("December offer" wears Holiday), two pop-ups ("Winter roast", a draft modal, and "Free shipping bar", a live top bar with a month of stats; its website is `auroracoffee.example`), and a project "Winter roast launch" with four deliverables in different states.
+("December offer" wears Holiday), two pop-ups ("Winter roast", a draft modal, and "Free shipping bar", a live top bar with a month of stats; its website is `auroracoffee.example`), two
+countdowns ("Winter roast ends", shown in "Winter roast", and an evergreen "First-visit offer") and a goal "Coffee for
+the food bank", and a project "Winter roast launch" with four deliverables in different states.
 
 ## Running the app
 
@@ -559,8 +575,9 @@ the client's website (Puck), whose source of truth is its Puck document.
 - **Planned, not built:** client-side approval of a deliverable (clients have no accounts); task dependencies;
   agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
-  (Passport), so an agent connects without a pasted token; MCP tools for styles; countdown clocks and goal
-  thermometers in pop-ups, and animated GIF countdowns in emails (on the `views` meter); ESP sending.
+  (Passport), so an agent connects without a pasted token; MCP tools for styles; animated GIF
+  countdowns in emails (on the `views` meter); goal values from an API or an integration (set by hand today); MCP
+  tools for countdowns and goals; ESP sending.
   `legacy-platform/` (gitignored) is the previous prototype: take
   ideas from it, not code. It evaluates user MJML as Blade (remote code execution) and never enforces tenancy.
 

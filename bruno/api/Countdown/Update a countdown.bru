@@ -1,0 +1,41 @@
+meta {
+  name: Update a countdown
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/countdowns/:countdown
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The countdown ID')
+  countdown: 
+}
+
+body:json {
+  {
+    "name": "",
+    "mode": "deadline",
+    "ends_at": "",
+    "timezone": "",
+    "duration": "",
+    "after": "zero",
+    "ended_text": ""
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Send only what changes. While a live pop-up shows it, changing anything but the name is
+  an owner's or an admin's (403 for a member): it changes the client's site at once.
+}

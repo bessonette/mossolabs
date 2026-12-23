@@ -8,7 +8,9 @@ use App\Http\Controllers\Api\AssetController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\BlockController;
+use App\Http\Controllers\Api\CountdownController;
 use App\Http\Controllers\Api\DeliverableController;
+use App\Http\Controllers\Api\GoalController;
 use App\Http\Controllers\Api\InviteController;
 use App\Http\Controllers\Api\LinkCheckController;
 use App\Http\Controllers\Api\PopupController;
@@ -121,7 +123,7 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
             Route::post('popups/{popup}/pause', [PopupController::class, 'pause'])->name('popups.pause');
             Route::get('popups/{popup}/stats', [PopupController::class, 'stats'])->name('popups.stats');
 
-            foreach (['templates' => TemplateController::class, 'blocks' => BlockController::class, 'styles' => StyleController::class, 'popups' => PopupController::class] as $name => $controller) {
+            foreach (['templates' => TemplateController::class, 'blocks' => BlockController::class, 'styles' => StyleController::class, 'popups' => PopupController::class, 'countdowns' => CountdownController::class, 'goals' => GoalController::class] as $name => $controller) {
                 $key = '{'.rtrim($name, 's').'}';
                 Route::get($name, [$controller, 'index']);
                 Route::post($name, [$controller, 'store']);

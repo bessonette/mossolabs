@@ -546,6 +546,59 @@ export interface paths {
         patch: operations["block.update"];
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/countdowns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List countdowns
+         * @description By name, each with the pop-ups that use it.
+         */
+        get: operations["countdown.index"];
+        put?: never;
+        /**
+         * Create a countdown
+         * @description `mode: deadline` counts down to `ends_at` (ISO 8601 with a zone); `mode: evergreen` runs for
+         *     `duration` seconds from each visitor's first view (pop-ups only). `after` says what happens
+         *     at zero: `zero`, `text` (shows `ended_text`), `hide` (the countdown), `hide_popup`.
+         */
+        post: operations["countdown.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/countdowns/{countdown}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show a countdown */
+        get: operations["countdown.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a countdown
+         * @description 204. Pop-ups that use it show nothing in its place; one that is live can only be cleared by
+         *     an owner or an admin (403 for a member).
+         */
+        delete: operations["countdown.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a countdown
+         * @description Send only what changes. While a live pop-up shows it, changing anything but the name is
+         *     an owner's or an admin's (403 for a member): it changes the client's site at once.
+         */
+        patch: operations["countdown.update"];
+        trace?: never;
+    };
     "/agencies/{agency}/workspaces/{workspace}/projects/{project}/deliverables": {
         parameters: {
             query?: never;
@@ -591,6 +644,57 @@ export interface paths {
          *     links the email that is the deliverable.
          */
         patch: operations["deliverable.update"];
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List goals
+         * @description By name, each with the pop-ups that use it.
+         */
+        get: operations["goal.index"];
+        put?: never;
+        /**
+         * Create a goal
+         * @description Whole numbers: `current` towards `target`. `format: currency` writes them as money in
+         *     `currency` (ISO 4217).
+         */
+        post: operations["goal.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/goals/{goal}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show a goal */
+        get: operations["goal.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a goal
+         * @description 204. Pop-ups that use it show nothing in its place; one that is live can only be cleared by
+         *     an owner or an admin (403 for a member).
+         */
+        delete: operations["goal.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a goal
+         * @description Send only what changes, often just `current`. Live pop-ups show it within a minute.
+         */
+        patch: operations["goal.update"];
         trace?: never;
     };
     "/invites/{invite}": {
@@ -1629,6 +1733,46 @@ export interface components {
             shift_days?: number;
         };
         /**
+         * CountdownAfter
+         * @description What a countdown does once it reaches zero.
+         *     | |
+         *     |---|
+         *     | `zero` <br/> Stays at zero. |
+         *     | `text` <br/> Shows `ended_text` in place of the numbers. |
+         *     | `hide` <br/> The countdown is hidden; the rest of the pop-up stays. |
+         *     | `hide_popup` <br/> The whole pop-up goes, and does not show again while it is over. |
+         * @enum {string}
+         */
+        CountdownAfter: "zero" | "text" | "hide" | "hide_popup";
+        /**
+         * CountdownMode
+         * @description What a countdown counts down to.
+         *     | |
+         *     |---|
+         *     | `deadline` <br/> One moment, the same for every visitor (`ends_at`). |
+         *     | `evergreen` <br/> A length of time (`duration`) from when each visitor first sees it, kept in their browser. Pop-ups only: an email has no visitor to remember. |
+         * @enum {string}
+         */
+        CountdownMode: "deadline" | "evergreen";
+        /** CountdownResource */
+        CountdownResource: {
+            id: number;
+            name: string;
+            mode: components["schemas"]["CountdownMode"];
+            ends_at: string | null;
+            timezone: string;
+            duration: number | null;
+            after: components["schemas"]["CountdownAfter"];
+            ended_text: string | null;
+            used_by: {
+                id: number;
+                name: string;
+                live: boolean;
+            }[];
+            created_at: string;
+            updated_at: string;
+        };
+        /**
          * DeliverableFlag
          * @description Where a deliverable's tasks and its status disagree, or a date has passed. Worked out in Deliverable::flags(), never stored.
          *     | |
@@ -1683,6 +1827,32 @@ export interface components {
         ForgotPasswordRequest: {
             /** Format: email */
             email: string;
+        };
+        /**
+         * GoalFormat
+         * @description How a goal's numbers are written.
+         *     | |
+         *     |---|
+         *     | `number` <br/> 1,240 |
+         *     | `currency` <br/> $1,240 (the goal's `currency`) |
+         * @enum {string}
+         */
+        GoalFormat: "number" | "currency";
+        /** GoalResource */
+        GoalResource: {
+            id: number;
+            name: string;
+            current: number;
+            target: number;
+            format: components["schemas"]["GoalFormat"];
+            currency: string | null;
+            used_by: {
+                id: number;
+                name: string;
+                live: boolean;
+            }[];
+            created_at: string;
+            updated_at: string;
         };
         /** GrantResource */
         GrantResource: {
@@ -2099,6 +2269,28 @@ export interface components {
             mjml?: string | null;
         };
         /**
+         * StoreCountdownRequest
+         * @description POST …/countdowns (and, through UpdateCountdownRequest, PATCH …/countdowns/{countdown}). A PATCH sends only what changes; it is
+         *     checked as the countdown would be after it (a deadline needs `ends_at`, an evergreen one a
+         *     `duration`, `after: text` an `ended_text`).
+         */
+        StoreCountdownRequest: {
+            name: string;
+            mode: components["schemas"]["CountdownMode"];
+            /**
+             * Format: date-time
+             * @description When a deadline ends: ISO 8601 with a time zone.
+             */
+            ends_at?: string | null;
+            /** @description The zone the deadline was entered in, to show it back the same way. */
+            timezone?: string;
+            /** @description Evergreen: seconds from each visitor's first view, a minute to thirty days. */
+            duration?: number | null;
+            after: components["schemas"]["CountdownAfter"];
+            /** @description Shown in place of the numbers when `after` is `text`. */
+            ended_text?: string | null;
+        };
+        /**
          * StoreDeliverableRequest
          * @description POST …/projects/{project}/deliverables.
          */
@@ -2113,6 +2305,20 @@ export interface components {
             owner_id?: number | null;
             template_id?: number | null;
             status?: components["schemas"]["DeliverableStatus"];
+        };
+        /**
+         * StoreGoalRequest
+         * @description POST …/goals (and, through UpdateGoalRequest, PATCH …/goals/{goal}). A PATCH sends only what changes (often just
+         *     `current`); it is checked as the goal would be after it.
+         */
+        StoreGoalRequest: {
+            name: string;
+            /** @description Whole numbers. `current` may pass `target`: the bar stops full. */
+            current: number;
+            target: number;
+            format: components["schemas"]["GoalFormat"];
+            /** @description ISO 4217 (USD, EUR), for `currency`. */
+            currency?: string | null;
         };
         /**
          * StoreGrantRequest
@@ -2432,6 +2638,20 @@ export interface components {
             mjml?: string | null;
         };
         /**
+         * UpdateCountdownRequest
+         * @description PATCH …/countdowns/{countdown}: send only what changes (the rest is filled in from the countdown).
+         */
+        UpdateCountdownRequest: {
+            name?: string;
+            mode?: components["schemas"]["CountdownMode"];
+            /** Format: date-time */
+            ends_at?: string | null;
+            timezone?: string;
+            duration?: number | null;
+            after?: components["schemas"]["CountdownAfter"];
+            ended_text?: string | null;
+        };
+        /**
          * UpdateDeliverableRequest
          * @description PATCH …/deliverables/{deliverable}. Send only what changes.
          */
@@ -2444,6 +2664,17 @@ export interface components {
             owner_id?: number | null;
             template_id?: number | null;
             status?: components["schemas"]["DeliverableStatus"];
+        };
+        /**
+         * UpdateGoalRequest
+         * @description PATCH …/goals/{goal}: send only what changes, often just `current`.
+         */
+        UpdateGoalRequest: {
+            name?: string;
+            current?: number;
+            target?: number;
+            format?: components["schemas"]["GoalFormat"];
+            currency?: string | null;
         };
         /**
          * UpdateMemberRequest
@@ -3705,6 +3936,160 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "countdown.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `CountdownResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountdownResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "countdown.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreCountdownRequest"];
+            };
+        };
+        responses: {
+            /** @description `CountdownResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountdownResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "countdown.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The countdown ID */
+                countdown: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `CountdownResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountdownResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "countdown.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The countdown ID */
+                countdown: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "countdown.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The countdown ID */
+                countdown: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateCountdownRequest"];
+            };
+        };
+        responses: {
+            /** @description `CountdownResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountdownResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "deliverable.store": {
         parameters: {
             query?: never;
@@ -3799,6 +4184,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliverableResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "goal.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `GoalResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "goal.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreGoalRequest"];
+            };
+        };
+        responses: {
+            /** @description `GoalResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "goal.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The goal ID */
+                goal: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `GoalResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "goal.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The goal ID */
+                goal: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "goal.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The goal ID */
+                goal: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateGoalRequest"];
+            };
+        };
+        responses: {
+            /** @description `GoalResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalResource"];
                 };
             };
             401: components["responses"]["AuthenticationException"];

@@ -14,6 +14,7 @@ import { PublishControls } from '@/components/popups/publish-controls'
 import { NativeSelect } from '@/components/ui/native-select'
 import { useAgency } from '@/hooks/useAgencies'
 import { useSaveShortcut, useUnsavedChangesGuard } from '@/hooks/useEditorGuards'
+import { useCountdowns, useGoals } from '@/hooks/useLiveElements'
 import { usePopup, usePopupAction, usePopupStats, useUpdatePopup, type Popup, type PopupKind, type PopupRules, type UpdatePopupBody } from '@/hooks/usePopups'
 import { useStyles, type Style } from '@/hooks/useStyles'
 import { useWorkspace } from '@/hooks/useWorkspaces'
@@ -67,6 +68,12 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
   const [initial] = useState(popup.data)
   const update = useUpdatePopup(agency, workspace, popup.id)
   const defaults = useMemo(() => popupDefaults(styles.find((s) => s.is_base)?.settings), [styles])
+  // Countdowns and goals as they are now (fetched again when this tab regains focus, e.g. after
+  // making one in the tab the picker's link opens).
+  const countdowns = useCountdowns(agency, workspace)
+  const goals = useGoals(agency, workspace)
+  const live = useMemo(() => ({ countdowns: countdowns.data ?? [], goals: goals.data ?? [] }), [countdowns.data, goals.data])
+  const manage = useMemo(() => ({ countdowns: `/a/${agency}/w/${workspace}/countdowns`, goals: `/a/${agency}/w/${workspace}/goals` }), [agency, workspace])
 
   const changes = changesOf(draft, popup)
   const dirty = Object.keys(changes).length > 0
@@ -128,7 +135,7 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
             />
           }
         />
-        <PopupEditor data={initial} kind={draft.kind} defaults={defaults} onChange={(data) => setDraft((d) => ({ ...d, data }))} />
+        <PopupEditor data={initial} kind={draft.kind} defaults={defaults} live={live} manage={manage} onChange={(data) => setDraft((d) => ({ ...d, data }))} />
       </div>
       <Dialog open={statsOpen} onOpenChange={setStatsOpen}>
         <DialogContent className="sm:max-w-2xl">

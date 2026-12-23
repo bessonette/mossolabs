@@ -1,0 +1,29 @@
+meta {
+  name: Delete a countdown
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/countdowns/:countdown
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The countdown ID')
+  countdown: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  204. Pop-ups that use it show nothing in its place; one that is live can only be cleared by
+  an owner or an admin (403 for a member).
+}

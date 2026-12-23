@@ -1,0 +1,26 @@
+meta {
+  name: List goals
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/goals
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  By name, each with the pop-ups that use it.
+}

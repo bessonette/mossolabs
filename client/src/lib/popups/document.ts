@@ -9,7 +9,7 @@ import type { PopupKind, StyleSettings } from '@/lib/api-client/types'
 export type PopupDocument = Data<DefaultComponents, DefaultComponentProps>
 
 /** Every component a pop-up may use. Must match `Popup::COMPONENTS` in server/app/Models/Popup.php (a test checks). */
-export const POPUP_COMPONENTS = ['Heading', 'Text', 'Button', 'Image', 'Spacer', 'Columns'] as const
+export const POPUP_COMPONENTS = ['Heading', 'Text', 'Button', 'Image', 'Spacer', 'Columns', 'Countdown', 'Goal'] as const
 export type PopupComponent = (typeof POPUP_COMPONENTS)[number]
 
 /** What a new pop-up and newly added elements start with, taken from the client's brand style. */

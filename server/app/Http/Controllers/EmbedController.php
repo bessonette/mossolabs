@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PopupEvent;
+use App\Models\Countdown;
+use App\Models\Goal;
 use App\Models\Popup;
 use App\Models\Workspace;
 use App\Services\PopupStats;
@@ -16,7 +18,8 @@ use Illuminate\Http\Response;
  *
  * These routes are outside /api (routes/embed.php, under /e), so the app's CORS settings,
  * which name only our own front end, do not apply: they answer the requesting origin when it
- * is allowed and never allow credentials. They serve only what a manager published.
+ * is allowed and never allow credentials. They serve only what a manager published, plus the
+ * current values of the countdowns and goals it shows (which change without a publish).
  * The JSON shape is client/src/lib/embed/contract.ts.
  */
 class EmbedController extends Controller
@@ -55,22 +58,40 @@ class EmbedController extends Controller
             return response()->json(['message' => 'This site is not allowed to load these pop-ups.'], 403);
         }
 
-        $popups = [];
+        $popups = collect();
         // Live pop-ups run on a plan, never on the trial or with none (they come back with one).
         if ($workspace->agency->entitlements()->canRun()) {
-            $popups = $workspace->popups()->servable()->orderBy('id')->get()
-                ->reject(fn (Popup $p) => $p->hasEnded())
-                ->map(fn (Popup $p) => [
-                    'id' => $p->id,
-                    'version' => $p->version,
-                    'kind' => $p->published_kind?->value,
-                    'html' => $p->published_html,
-                    'css' => $p->published_css,
-                    'rules' => $p->published_rules,
-                ])->values()->all();
+            $popups = $workspace->popups()->servable()->orderBy('id')->get()->reject(fn (Popup $p) => $p->hasEnded())->values();
         }
+        $refs = fn (string $key) => $popups->flatMap(fn (Popup $p) => $p->published_refs[$key] ?? [])->unique()->values()->all();
 
-        $response = response()->json(['popups' => $popups], 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $response = response()->json([
+            'popups' => $popups->map(fn (Popup $p) => [
+                'id' => $p->id,
+                'version' => $p->version,
+                'kind' => $p->published_kind?->value,
+                'html' => $p->published_html,
+                'css' => $p->published_css,
+                'rules' => $p->published_rules,
+                'refs' => ['countdowns' => $p->published_refs['countdowns'] ?? [], 'goals' => $p->published_refs['goals'] ?? []],
+            ])->all(),
+            // Live elements as they are now: the snapshot holds only their place.
+            'countdowns' => $workspace->countdowns()->whereIn('id', $refs('countdowns'))->orderBy('id')->get()->map(fn (Countdown $c) => [
+                'id' => $c->id,
+                'mode' => $c->mode->value,
+                'ends_at' => $c->ends_at?->toJSON(),
+                'duration' => $c->duration,
+                'after' => $c->after->value,
+                'ended_text' => $c->ended_text,
+            ])->all(),
+            'goals' => $workspace->goals()->whereIn('id', $refs('goals'))->orderBy('id')->get()->map(fn (Goal $g) => [
+                'id' => $g->id,
+                'current' => $g->current,
+                'target' => $g->target,
+                'format' => $g->format->value,
+                'currency' => $g->currency,
+            ])->all(),
+        ], 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $response->setEtag(hash('xxh128', (string) $response->getContent()));
         $response->setPublic()->setMaxAge(self::CONFIG_MAX_AGE);
         $response->isNotModified($request);

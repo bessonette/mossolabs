@@ -1,6 +1,11 @@
+import { useContext } from 'react'
 import { createUsePuck } from '@puckeditor/core'
 import type { PopupKind } from '@/lib/api-client/types'
+import { goalFillCss, goalShare } from '@/lib/embed/live'
 import { popupCss } from './css'
+import { nodes, type PopupDocument } from './document'
+import { LiveContext, liveId, type LiveData } from './live-context'
+import { idClass } from './sanitize'
 
 /** Puck's typed hook, for the editor's stylesheet. */
 const usePopup = createUsePuck()
@@ -18,5 +23,17 @@ const STAND_IN_PAGE = [
 /** The editor's stylesheet for the whole pop-up as it is now (published pop-ups get theirs from popupCss() too). */
 export function EditorStyles({ kind }: { kind: PopupKind }) {
   const data = usePopup((s) => s.appState.data)
-  return <style>{`${STAND_IN_PAGE}\n${popupCss(data, kind)}`}</style>
+  const live = useContext(LiveContext)
+  return <style>{`${STAND_IN_PAGE}\n${popupCss(data, kind)}\n${goalFills(data, live)}`}</style>
+}
+
+/** Each Goal's bar as its goal stands now (on the site the embed script adds the same rules). */
+function goalFills(doc: PopupDocument, live: LiveData | null): string {
+  const rules: string[] = []
+  for (const n of nodes(doc.content ?? [])) {
+    if (n.type !== 'Goal') continue
+    const goal = live?.goals.find((g) => g.id === liveId(n.props.goal))
+    if (goal) rules.push(goalFillCss(idClass(n.props.id), goalShare(goal)))
+  }
+  return rules.join('\n')
 }

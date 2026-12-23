@@ -1,0 +1,38 @@
+meta {
+  name: Update a goal
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/goals/:goal
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The goal ID')
+  goal: 
+}
+
+body:json {
+  {
+    "name": "",
+    "current": 0,
+    "target": 0,
+    "format": "number",
+    "currency": ""
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Send only what changes, often just `current`. Live pop-ups show it within a minute.
+}

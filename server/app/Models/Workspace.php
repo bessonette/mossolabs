@@ -144,6 +144,18 @@ class Workspace extends Model
         return $this->hasMany(Popup::class);
     }
 
+    /** @return HasMany<Countdown, $this> */
+    public function countdowns(): HasMany
+    {
+        return $this->hasMany(Countdown::class);
+    }
+
+    /** @return HasMany<Goal, $this> */
+    public function goals(): HasMany
+    {
+        return $this->hasMany(Goal::class);
+    }
+
     /** @return HasMany<Template, $this> */
     public function templates(): HasMany
     {

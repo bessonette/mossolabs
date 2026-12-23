@@ -1,0 +1,37 @@
+meta {
+  name: Create a goal
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/goals
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "name": "",
+    "current": 0,
+    "target": 0,
+    "format": "number",
+    "currency": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Whole numbers: `current` towards `target`. `format: currency` writes them as money in
+  `currency` (ISO 4217).
+}

@@ -29,6 +29,7 @@ class PopupPublisher
         if ($popup->data['content'] === []) {
             throw ValidationException::withMessages(['popup' => 'The pop-up is empty. Add something to it first.']);
         }
+        $refs = $this->liveRefs($popup);
 
         try {
             ['html' => $html, 'css' => $css] = $this->renderer->render($popup->data, $popup->kind);
@@ -38,13 +39,14 @@ class PopupPublisher
             throw new HttpException(503, 'The pop-up could not be prepared for the site, so nothing was published. Try again in a minute.', $e);
         }
 
-        DB::transaction(function () use ($popup, $user, $html, $css) {
+        DB::transaction(function () use ($popup, $user, $html, $css, $refs) {
             $popup->forceFill([
                 'status' => PopupStatus::Live,
                 'published_html' => $html,
                 'published_css' => $css,
                 'published_rules' => $popup->rules,
                 'published_kind' => $popup->kind,
+                'published_refs' => $refs,
                 'published_hash' => $popup->draftHash(),
                 'version' => $popup->version + 1,
                 'published_at' => now(),
@@ -70,6 +72,25 @@ class PopupPublisher
         });
 
         return $popup;
+    }
+
+    /**
+     * The countdowns and goals the draft shows, each one of this workspace's: the embed sends
+     * their values as they are when a visitor loads the page, so the snapshot keeps only ids.
+     *
+     * @return array{countdowns: list<int>, goals: list<int>}
+     */
+    private function liveRefs(Popup $popup): array
+    {
+        $refs = LiveElements::refs($popup->data);
+        foreach (['countdowns' => 'countdown', 'goals' => 'goal'] as $key => $noun) {
+            $found = $popup->workspace->{$key}()->whereIn('id', $refs[$key])->count();
+            if ($refs['unset'][$key] > 0 || $found !== count($refs[$key])) {
+                throw ValidationException::withMessages(['popup' => "Choose a {$noun} for each {$noun} in the pop-up: one has none, or was deleted."]);
+            }
+        }
+
+        return ['countdowns' => $refs['countdowns'], 'goals' => $refs['goals']];
     }
 
     private function log(Popup $popup, User $user, string $event): void

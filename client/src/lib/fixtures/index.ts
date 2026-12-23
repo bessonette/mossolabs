@@ -2,6 +2,8 @@
 // contract change that breaks them fails `tsc`. Dates are fixed so stories render the same every day.
 import { ApiError } from '@/lib/api'
 import type {
+  Countdown,
+  Goal,
   Activity,
   Agency,
   ApiToken,
@@ -640,6 +642,9 @@ export const validationError = (fields: Record<string, string>): ApiError =>
 
 export const serverError = new ApiError(500, 'Server error', {})
 
+/** A 403, as a member gets for changing a live countdown's timing. */
+export const forbiddenError = new ApiError(403, 'This countdown is on a live pop-up, so only owners and admins change when it ends or what it does then. You can rename it.', {})
+
 // ---- Projects ---------------------------------------------------------------------------------
 /** Who work in Aurora Coffee can be given to. */
 export const peopleFixture: Person[] = [
@@ -862,4 +867,30 @@ export const popupsFixture: PopupSummary[] = [
   { ...builderDates, id: 1, name: 'Winter roast', kind: 'modal', status: 'draft', version: 0, published_at: null, views_30d: 0, clicks_30d: 0 },
   { ...builderDates, id: 2, name: 'Free shipping bar', kind: 'bar_top', status: 'live', version: 2, published_at: '2026-12-18T10:00:00.000000Z', views_30d: 12840, clicks_30d: 391 },
   { ...builderDates, id: 3, name: 'Newsletter nudge', kind: 'slide_in', status: 'paused', version: 1, published_at: '2026-12-01T10:00:00.000000Z', views_30d: 2210, clicks_30d: 0 },
+]
+
+// ---- Countdowns and goals ---------------------------------------------------------------
+export const countdownsFixture: Countdown[] = [
+  {
+    id: 3, name: 'Winter sale ends', mode: 'deadline', ends_at: '2027-02-01T04:59:00.000000Z', timezone: 'America/New_York', duration: null,
+    after: 'hide_popup', ended_text: null, used_by: [{ id: 2, name: 'Free shipping bar', live: true }, { id: 1, name: 'Winter roast', live: false }],
+    created_at: '2026-12-01T10:00:00.000000Z', updated_at: '2026-12-10T10:00:00.000000Z',
+  },
+  {
+    id: 4, name: 'First-visit offer', mode: 'evergreen', ends_at: null, timezone: 'UTC', duration: 900,
+    after: 'text', ended_text: 'The offer has ended.', used_by: [],
+    created_at: '2026-12-02T10:00:00.000000Z', updated_at: '2026-12-02T10:00:00.000000Z',
+  },
+  {
+    id: 5, name: 'Black Friday', mode: 'deadline', ends_at: '2026-11-28T05:00:00.000000Z', timezone: 'America/New_York', duration: null,
+    after: 'zero', ended_text: null, used_by: [],
+    created_at: '2026-11-01T10:00:00.000000Z', updated_at: '2026-11-01T10:00:00.000000Z',
+  },
+]
+export const goalsFixture: Goal[] = [
+  {
+    id: 7, name: 'Coffee for the food bank', current: 3120, target: 5000, format: 'currency', currency: 'USD',
+    used_by: [{ id: 2, name: 'Free shipping bar', live: true }], created_at: '2026-12-01T10:00:00.000000Z', updated_at: '2026-12-20T10:00:00.000000Z',
+  },
+  { id: 8, name: 'Pledges', current: 412, target: 1000, format: 'number', currency: null, used_by: [], created_at: '2026-12-01T10:00:00.000000Z', updated_at: '2026-12-01T10:00:00.000000Z' },
 ]

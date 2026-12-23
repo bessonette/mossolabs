@@ -11,12 +11,17 @@
  * It reports each showing, click and close (POST /e/{key}/events): the pop-up's id, version and
  * what happened, nothing about the visitor or the page.
  *
+ * Countdowns and goals are filled in from the config (their values as they are now) before a
+ * pop-up shows; a countdown ticks every second and, at zero, does what its `after` says. An
+ * evergreen countdown starts on this visitor's first view of it (`mosso:c{id}` in localStorage).
+ *
  * Rules for this file: it runs on pages we do not control. Never throw into the page, never
  * leave a global but the one guard, never read or write cookies. The HTML it inserts is our
  * own server render (text escaped, links checked), never anything from the page or a visitor.
  * Bundled by `npm run build:render` into server/resources/embed/loader.js.
  */
-import type { EmbedConfig, EmbedEvent, EmbedPopup } from '@/lib/embed/contract'
+import type { EmbedConfig, EmbedCountdown, EmbedEvent, EmbedGoal, EmbedPopup } from '@/lib/embed/contract'
+import { COUNTDOWN_UNITS, countdownEnd, countdownParts, goalFillCss, goalShare, goalText, pad, type CountdownUnit } from '@/lib/embed/live'
 import { eligible, slotOf } from '@/lib/embed/rules'
 
 const STORE = 'mosso:'
@@ -33,15 +38,19 @@ const TOP_CSS = '.mp-popup{z-index:2147483646!important}'
 
 type Slot = ReturnType<typeof slotOf>
 
+/** What localStorage would hold, for this page view, when it is blocked or full. */
+const memory = new Map<string, string>()
+
 const storage = {
   get(key: string): string | null {
     try {
-      return window.localStorage.getItem(STORE + key)
+      return window.localStorage.getItem(STORE + key) ?? memory.get(key) ?? null
     } catch {
-      return null // storage blocked: every rule still works, frequency just resets
+      return memory.get(key) ?? null // storage blocked: every rule still works, for this page view
     }
   },
   set(key: string, value: string) {
+    memory.set(key, value)
     try {
       window.localStorage.setItem(STORE + key, value)
     } catch {
@@ -60,6 +69,94 @@ function currentScript(): HTMLScriptElement | null {
 const showing = new Map<Slot, () => void>()
 const waiting = new Map<Slot, EmbedPopup[]>()
 
+/** The config's countdowns and goals, by id. */
+const countdowns = new Map<number, EmbedCountdown>()
+const goals = new Map<number, EmbedGoal>()
+
+/** When this visitor first saw an evergreen countdown (ms), or null. */
+const firstSeen = (id: number): number | null => Number(storage.get(`c${id}`)) || null
+
+/** When a countdown ends for this visitor; `start` an evergreen one now if it has not begun. */
+function endOf(c: EmbedCountdown, start: boolean): number | null {
+  if (start && c.mode === 'evergreen' && firstSeen(c.id) === null) storage.set(`c${c.id}`, String(Date.now()))
+  return countdownEnd(c, firstSeen(c.id))
+}
+
+/** A countdown in it has ended and says the whole pop-up goes. */
+function endedOut(p: EmbedPopup): boolean {
+  return (p.refs?.countdowns ?? []).some((id) => {
+    const c = countdowns.get(id)
+    const end = c && c.after === 'hide_popup' ? endOf(c, false) : null
+    return end !== null && end <= Date.now()
+  })
+}
+
+/**
+ * Fills in the pop-up's countdowns and goals (text only, and stylesheet rules for the bars) and
+ * keeps the countdowns ticking. `onEnded` takes the pop-up away. Returns a stop function.
+ */
+function fillLive(root: ShadowRoot, sheet: CSSStyleSheet, onEnded: () => void): () => void {
+  const ticks: (() => boolean)[] = []
+
+  root.querySelectorAll<HTMLElement>('[data-mp-countdown]').forEach((el) => {
+    const c = countdowns.get(Number(el.dataset.mpCountdown))
+    if (!c) {
+      el.hidden = true // not chosen, or deleted since it was published
+      return
+    }
+    const units = (COUNTDOWN_UNITS as readonly string[]).includes(el.dataset.mpUnits ?? '') ? (el.dataset.mpUnits as (typeof COUNTDOWN_UNITS)[number]) : 'dhms'
+    const end = endOf(c, true)
+    const nums = el.querySelectorAll<HTMLElement>('[data-mp-unit]')
+    /** Draws the countdown now; false once it has ended and need not tick again. */
+    const tick = () => {
+      const left = end === null ? 0 : end - Date.now()
+      const parts = countdownParts(left, units)
+      nums.forEach((n) => {
+        n.textContent = pad(parts[n.dataset.mpUnit as CountdownUnit] ?? 0)
+      })
+      // Nothing to count to: zeros, and none of what `after` does at a real end.
+      if (end === null) return false
+      if (left > 0) return true
+      if (c.after === 'hide_popup') onEnded()
+      else if (c.after === 'hide') el.hidden = true
+      else if (c.after === 'text') {
+        el.querySelectorAll<HTMLElement>('.mp-cd-unit').forEach((u) => (u.hidden = true))
+        const ended = el.querySelector<HTMLElement>('.mp-cd-ended')
+        if (ended) {
+          ended.textContent = c.ended_text ?? ''
+          ended.hidden = false
+        }
+      }
+      return false
+    }
+    if (tick()) ticks.push(tick)
+  })
+
+  root.querySelectorAll<HTMLElement>('[data-mp-goal]').forEach((el) => {
+    const g = goals.get(Number(el.dataset.mpGoal))
+    const cls = Array.from(el.classList).find((k) => k.startsWith('mp-n-'))
+    if (!g || !cls) {
+      el.hidden = true
+      return
+    }
+    try {
+      sheet.insertRule(goalFillCss(cls, goalShare(g)), sheet.cssRules.length)
+    } catch {
+      // a rule the browser refuses: the bar stays empty, the text still shows
+    }
+    el.querySelectorAll<HTMLElement>('[data-mp-goal-text]').forEach((t) => {
+      t.textContent = goalText(t.dataset.mpGoalText ?? '', g, navigator.language)
+    })
+  })
+
+  if (ticks.length === 0) return () => undefined
+  const timer = window.setInterval(() => {
+    for (let i = ticks.length - 1; i >= 0; i--) if (!ticks[i]()) ticks.splice(i, 1)
+    if (ticks.length === 0) window.clearInterval(timer)
+  }, 1000)
+  return () => window.clearInterval(timer)
+}
+
 /** Set by start(): where to report events. Fire and forget; `keepalive` lets a click's report outlive the page. */
 let report: (p: EmbedPopup, t: EmbedEvent['t']) => void = () => undefined
 
@@ -69,6 +166,8 @@ function mount(p: EmbedPopup): void {
     waiting.set(slot, [...(waiting.get(slot) ?? []), p])
     return
   }
+  // Its countdown ran out while it waited for its trigger (or in line): the next one goes instead.
+  if (endedOut(p)) return mountNext(slot)
 
   const host = document.createElement('mosso-embed')
   host.setAttribute('data-popup', String(p.id))
@@ -83,17 +182,27 @@ function mount(p: EmbedPopup): void {
   const before = document.activeElement instanceof HTMLElement ? document.activeElement : null
   const blocking = p.kind === 'modal' || p.kind === 'fullscreen'
 
-  const close = () => {
-    report(p, 'close')
+  // `reported`: the visitor closed it. A countdown that takes it away is not a close.
+  const close = (reported = true) => {
+    if (!host.isConnected) return
+    if (reported) report(p, 'close')
+    stopLive()
     document.removeEventListener('keydown', onKey, true)
     host.remove()
     showing.delete(slot)
     if (blocking) before?.focus?.()
-    const next = waiting.get(slot)?.shift()
-    if (next) mount(next)
+    mountNext(slot)
   }
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && blocking) close()
+  }
+
+  // A countdown that is over as it is first drawn takes the pop-up away before it shows.
+  let endedEarly = false
+  const stopLive = fillLive(root, sheet, () => (host.isConnected ? close(false) : (endedEarly = true)))
+  if (endedEarly) {
+    stopLive()
+    return mountNext(slot)
   }
 
   root.addEventListener('click', (e) => {
@@ -114,6 +223,12 @@ function mount(p: EmbedPopup): void {
     const first = root.querySelector<HTMLElement>('a[href], button')
     first?.focus({ preventScroll: true })
   }
+}
+
+/** The next pop-up waiting for this place, if any. */
+function mountNext(slot: Slot): void {
+  const next = waiting.get(slot)?.shift()
+  if (next) mount(next)
 }
 
 /** Calls `show` once, when the pop-up's trigger fires. */
@@ -182,11 +297,13 @@ async function start(script: HTMLScriptElement | null): Promise<void> {
   if (!res.ok) return
   const config = (await res.json()) as EmbedConfig
   const now = Date.now()
+  for (const c of config.countdowns ?? []) countdowns.set(c.id, c)
+  for (const g of config.goals ?? []) goals.set(g.id, g)
 
   for (const p of config.popups ?? []) {
     const last = Number(storage.get(`p${p.id}`)) || null
     const visit = { path: window.location.pathname, viewportWidth: window.innerWidth, now, lastShown: last }
-    if (eligible(p, visit)) arm(p, () => mount(p))
+    if (eligible(p, visit) && !endedOut(p)) arm(p, () => mount(p))
   }
 }
 

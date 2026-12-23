@@ -1,9 +1,10 @@
-import type { Popup, PopupKind } from '@/lib/api-client/types'
+import type { CountdownAfter, CountdownMode, GoalFormat, Popup, PopupKind } from '@/lib/api-client/types'
 
 /**
  * What `GET /e/{key}/config` answers (server/app/Http/Controllers/EmbedController.php, which a
  * PHP test holds to these keys). It is outside /api, so it is not in api.json: this file is its
- * contract. Only live pop-ups, as last published.
+ * contract. Only live pop-ups, as last published, and the countdowns and goals they show as
+ * they are now (a published pop-up holds only their place: `data-mp-countdown`, `data-mp-goal`).
  */
 export type EmbedRules = Popup['rules']
 
@@ -16,10 +17,35 @@ export interface EmbedPopup {
   html: string
   css: string
   rules: EmbedRules
+  /** The live elements it shows, by id (in `countdowns` and `goals` below, unless deleted). */
+  refs: { countdowns: number[]; goals: number[] }
+}
+
+export interface EmbedCountdown {
+  id: number
+  mode: CountdownMode
+  /** `deadline`: when it ends, ISO 8601 (UTC). */
+  ends_at: string | null
+  /** `evergreen`: seconds from this visitor's first view. */
+  duration: number | null
+  after: CountdownAfter
+  /** For `after: text`. */
+  ended_text: string | null
+}
+
+export interface EmbedGoal {
+  id: number
+  current: number
+  target: number
+  format: GoalFormat
+  /** ISO 4217, for `format: currency`. */
+  currency: string | null
 }
 
 export interface EmbedConfig {
   popups: EmbedPopup[]
+  countdowns: EmbedCountdown[]
+  goals: EmbedGoal[]
 }
 
 /**

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { popupDocumentFixture } from '@/lib/fixtures'
 import { POPUP_KINDS } from '@/lib/constants'
-import { FALLBACK_DEFAULTS, POPUP_COMPONENTS, nodes, popupConfig, popupCss, popupDefaults, sameDocument, savedForm, starterDocument, type PopupDocument } from '.'
+import { BASE_CSS, FALLBACK_DEFAULTS, POPUP_COMPONENTS, nodes, popupConfig, popupCss, popupDefaults, sameDocument, savedForm, starterDocument, type PopupDocument } from '.'
 import { renderPopup } from './render'
 import { color, font, href, idClass, imageSrc, size } from './sanitize'
 import type { PopupKind } from '@/lib/api-client/types'
@@ -77,12 +77,16 @@ describe('the stylesheet', () => {
         [
           { type: 'Text', props: { id: 'T"}body{display:none}', text: 'x', size: 9999, color: 'red;}body{display:none' } },
           { type: 'Spacer', props: { id: 'S', height: '-50' } },
+          { type: 'Countdown', props: { id: 'C', size: '1e9', color: '#fff;}*{display:none', background: 'url(x)' } },
+          { type: 'Goal', props: { id: 'G', height: 'tall', barColor: 'javascript:alert(1)', radius: -4 } },
         ],
         { background: 'url(javascript:x)', font: 'Arial;}*{display:none', width: 5, padding: 'a lot' },
       ),
       'slide_in',
     )
-    expect(css).not.toMatch(/display:none|javascript|url\(|Arial/)
+    // BASE_CSS is ours (it hides `[hidden]` elements); what the document's values made comes after it.
+    expect(css.startsWith(BASE_CSS)).toBe(true)
+    expect(css.slice(BASE_CSS.length)).not.toMatch(/display:none|javascript|url\(|Arial/)
     expect(css).toContain('.mp-panel{background:#ffffff;color:#16171a;max-width:240px;padding:24px;text-align:left}')
     expect(css).toContain('.mp-n-Tbodydisplaynone{font-size:48px}')
     expect(css).toContain('.mp-n-S{height:0px}')
@@ -153,5 +157,30 @@ describe('documents', () => {
       buttonRadius: 4,
     })
     expect(popupDefaults(null)).toEqual(FALLBACK_DEFAULTS)
+  })
+})
+
+describe('live elements', () => {
+  const countdown = { id: 'Countdown-1', countdown: 4, units: 'hms', labels: true, dayLabel: 'Days', hourLabel: '<b>Hours</b>', minuteLabel: 'Min', secondLabel: 'Sec' }
+  const goal = { id: 'Goal-1', goal: 7, text: '{current} of {target} "x"', position: 'above' }
+
+  it('publish only their place: the embed script fills in the values', () => {
+    const html = render(doc([{ type: 'Countdown', props: countdown }, { type: 'Goal', props: goal }]), 'bar_top')
+    expect(html).toContain('data-mp-countdown="4"')
+    expect(html).toContain('data-mp-units="hms"')
+    expect(html.match(/data-mp-unit="([dhms])"/g)).toEqual(['data-mp-unit="h"', 'data-mp-unit="m"', 'data-mp-unit="s"'])
+    expect(html).toContain('&lt;b&gt;Hours&lt;/b&gt;')
+    expect(html).toContain('data-mp-goal="7"')
+    expect(html).toContain('data-mp-goal-text="{current} of {target} &quot;x&quot;"')
+    // The text comes before the bar, and holds no number until the script fills it.
+    expect(html).toMatch(/<p class="mp-goal-text"[^>]*><\/p><div class="mp-goal-track">/)
+    expect(html).not.toContain('mp-editor-note')
+  })
+
+  it('leave an unchosen or bad id empty, for the script to hide', () => {
+    const html = render(doc([{ type: 'Countdown', props: { ...countdown, countdown: '4"><script>' } }, { type: 'Goal', props: { ...goal, goal: -1 } }]))
+    expect(html).toContain('data-mp-countdown=""')
+    expect(html).toContain('data-mp-goal=""')
+    expect(html).not.toContain('<script')
   })
 })

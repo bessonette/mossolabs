@@ -3,6 +3,9 @@ import type { Config, Field, Slot } from '@puckeditor/core'
 import type { PopupKind } from '@/lib/api-client/types'
 import { ALIGNS } from './css'
 import { FALLBACK_DEFAULTS, type PopupDefaults } from './document'
+import type { CountdownUnits } from '@/lib/embed/live'
+import { CountdownView, GoalView } from './live'
+import { DEFAULT_GOAL_TEXT } from './live-context'
 import { href, idClass, imageSrc, oneOf, text } from './sanitize'
 
 /**
@@ -14,8 +17,8 @@ import { href, idClass, imageSrc, oneOf, text } from './sanitize'
  * - text is text (React escapes it); links and image addresses pass sanitize.ts;
  * - every element is `inline` (it takes Puck's drag ref itself) so the editor adds no wrapper
  *   the published pop-up does not have.
- * Data attributes the embed script reads: `data-mp-click` (a tracked click, by element id) and
- * `data-mp-close`.
+ * Data attributes the embed script reads: `data-mp-click` (a tracked click, by element id),
+ * `data-mp-close`, and the places of live elements (`data-mp-countdown`, `data-mp-goal`: live.tsx).
  */
 
 type Align = '' | (typeof ALIGNS)[number]
@@ -27,6 +30,21 @@ export type PopupProps = {
   Image: { src: string; alt: string; width: number; align: Align; href: string }
   Spacer: { height: number }
   Columns: { left: Slot; right: Slot; gap: number; stack: boolean }
+  Countdown: {
+    countdown: number | null
+    units: CountdownUnits
+    labels: boolean
+    dayLabel: string
+    hourLabel: string
+    minuteLabel: string
+    secondLabel: string
+    size: number
+    color: string
+    labelColor: string
+    background: string
+    align: Align
+  }
+  Goal: { goal: number | null; text: string; position: 'above' | 'below'; height: number; barColor: string; trackColor: string; color: string; radius: number; align: Align }
 }
 
 export type PopupRootProps = {
@@ -53,6 +71,9 @@ export interface PopupConfigOptions {
    * config itself needs nothing of Puck's editor: the published render bundles only `Render`.
    */
   editorStyles?: ComponentType<{ kind: PopupKind }>
+  /** Controls that pick one of the workspace's countdowns or goals; the editor passes them. Without, a number field. */
+  countdownField?: (label: string) => Field<number | null>
+  goalField?: (label: string) => Field<number | null>
 }
 
 const alignField = (label = 'Align', withInherit = true) =>
@@ -65,15 +86,26 @@ const alignField = (label = 'Align', withInherit = true) =>
 const yesNo = (label: string) => ({ type: 'radio', label, options: [{ label: 'Yes', value: true }, { label: 'No', value: false }] }) as const
 const number = (label: string, min: number, max: number) => ({ type: 'number', label, min, max }) as const
 
-export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorStyles: EditorStyles }: PopupConfigOptions = {}): Config<{
+const UNIT_OPTIONS: { label: string; value: CountdownUnits }[] = [
+  { label: 'Days, hours, minutes, seconds', value: 'dhms' },
+  { label: 'Days, hours, minutes', value: 'dhm' },
+  { label: 'Hours, minutes, seconds', value: 'hms' },
+  { label: 'Minutes, seconds', value: 'ms' },
+]
+
+export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorStyles: EditorStyles, countdownField, goalField }: PopupConfigOptions = {}): Config<{
   components: PopupProps
   root: PopupRootProps
 }> {
   const colour = colorField ?? ((label: string) => ({ type: 'text', label, placeholder: '#16171A' }) as Field<string>)
+  const pick = (label: string) => ({ type: 'number', label, min: 1 }) as Field<number | null>
+  const countdownPicker = countdownField ?? pick
+  const goalPicker = goalField ?? pick
 
   return {
     categories: {
       content: { title: 'Content', components: ['Heading', 'Text', 'Button', 'Image'] },
+      live: { title: 'Live data', components: ['Countdown', 'Goal'] },
       layout: { title: 'Layout', components: ['Columns', 'Spacer'] },
     },
     root: {
@@ -235,6 +267,66 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
             <Right className="mp-col" />
           </div>
         ),
+      },
+      Countdown: {
+        label: 'Countdown',
+        inline: true,
+        fields: {
+          countdown: countdownPicker('Countdown'),
+          units: { type: 'select', label: 'Show', options: UNIT_OPTIONS },
+          labels: yesNo('Labels'),
+          dayLabel: { type: 'text', label: 'Days label' },
+          hourLabel: { type: 'text', label: 'Hours label' },
+          minuteLabel: { type: 'text', label: 'Minutes label' },
+          secondLabel: { type: 'text', label: 'Seconds label' },
+          size: number('Number size (px)', 12, 96),
+          color: colour('Number colour'),
+          labelColor: colour('Label colour'),
+          background: colour('Box background'),
+          align: alignField(),
+        },
+        defaultProps: {
+          countdown: null,
+          units: 'dhms',
+          labels: true,
+          dayLabel: 'Days',
+          hourLabel: 'Hours',
+          minuteLabel: 'Minutes',
+          secondLabel: 'Seconds',
+          size: 28,
+          color: '',
+          labelColor: '',
+          background: '',
+          align: '',
+        },
+        render: ({ id, puck, ...p }) => <CountdownView id={id} {...p} dragRef={puck.dragRef} editing={puck.isEditing} />,
+      },
+      Goal: {
+        label: 'Goal',
+        inline: true,
+        fields: {
+          goal: goalPicker('Goal'),
+          text: { type: 'text', label: 'Text ({current}, {target}, {percent}, {left})' },
+          position: { type: 'radio', label: 'Text', options: [{ label: 'Above', value: 'above' }, { label: 'Below', value: 'below' }] },
+          height: number('Bar height (px)', 4, 40),
+          barColor: colour('Bar colour'),
+          trackColor: colour('Track colour'),
+          color: colour('Text colour'),
+          radius: number('Corner radius (px)', 0, 20),
+          align: alignField(),
+        },
+        defaultProps: {
+          goal: null,
+          text: DEFAULT_GOAL_TEXT,
+          position: 'below',
+          height: 12,
+          barColor: defaults.buttonBackground,
+          trackColor: '',
+          color: '',
+          radius: 0,
+          align: '',
+        },
+        render: ({ id, goal, text: t, position, puck }) => <GoalView id={id} goal={goal} text={t} position={position} dragRef={puck.dragRef} editing={puck.isEditing} />,
       },
     },
   }

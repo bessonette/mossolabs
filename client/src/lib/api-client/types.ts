@@ -73,6 +73,14 @@ export type UsageMonthStatus = Schemas['UsageMonthStatus']
 /** The same month as staff see it (/staff/usage-invoices): notes, who decided, held or failed. */
 export type UsageInvoice = Schemas['UsageInvoiceResource']
 export type UsageInvoiceStatus = Schemas['UsageInvoiceStatus']
+/** Live elements: data pop-ups show that changes without a publish. */
+export type Countdown = Schemas['CountdownResource']
+export type CountdownMode = Schemas['CountdownMode']
+export type CountdownAfter = Schemas['CountdownAfter']
+export type Goal = Schemas['GoalResource']
+export type GoalFormat = Schemas['GoalFormat']
+/** A pop-up that uses a countdown or goal (`live`: a live pop-up shows it). */
+export type LiveElementUse = Countdown['used_by'][number]
 /** A URL to send the browser to (Stripe Checkout, the billing portal). */
 export type Redirect = Schemas['RedirectResource']
 
@@ -95,6 +103,10 @@ export type CheckLinksBody = Schemas['CheckLinksRequest']
 export type UpdatePreviewDataBody = Schemas['UpdatePreviewDataRequest']
 export type StorePopupBody = Omit<Schemas['StorePopupRequest'], 'data'> & { data?: PopupDocument | null }
 export type UpdatePopupBody = Omit<Schemas['UpdatePopupRequest'], 'data'> & { data?: PopupDocument }
+export type StoreCountdownBody = Schemas['StoreCountdownRequest']
+export type UpdateCountdownBody = Schemas['UpdateCountdownRequest']
+export type StoreGoalBody = Schemas['StoreGoalRequest']
+export type UpdateGoalBody = Schemas['UpdateGoalRequest']
 export type StoreBlockBody = Schemas['StoreBlockRequest']
 export type UpdateBlockBody = Schemas['UpdateBlockRequest']
 // Scramble marks `settings` required as soon as a rule beneath it is (`settings.custom.*.name`);

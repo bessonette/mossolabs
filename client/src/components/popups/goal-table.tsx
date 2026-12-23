@@ -1,0 +1,71 @@
+import { Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import type { Goal } from '@/lib/api-client/types'
+import { goalShare } from '@/lib/embed/live'
+import { goalSummary, usedByText } from '@/lib/live-elements'
+import { cn } from '@/lib/utils'
+
+export interface GoalTableProps {
+  goals: readonly Goal[]
+  onEdit: (goal: Goal) => void
+  onDelete: (goal: Goal) => void
+  className?: string
+}
+
+/** A client's goals: name (opens it to update the number), how far along, the pop-ups that show it. */
+export function GoalTable({ goals, onEdit, onDelete, className }: GoalTableProps) {
+  return (
+    <div className={cn('rounded-xl border', className)}>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="pl-4">Name</TableHead>
+            <TableHead>Progress</TableHead>
+            <TableHead className="hidden lg:table-cell">Used in</TableHead>
+            <TableHead className="pr-4 text-right">
+              <span className="sr-only">Actions</span>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {goals.map((g) => (
+            <TableRow key={g.id}>
+              <TableCell className="pl-4">
+                <button type="button" onClick={() => onEdit(g)} className="text-left font-medium underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none">
+                  {g.name}
+                </button>
+              </TableCell>
+              <TableCell>
+                <div className="flex min-w-48 flex-col gap-1.5">
+                  <div
+                    role="meter"
+                    aria-label={`${g.name}: progress`}
+                    aria-valuemin={0}
+                    aria-valuemax={g.target}
+                    aria-valuenow={Math.min(g.current, g.target)}
+                    aria-valuetext={goalSummary(g)}
+                    className="h-1.5 w-full max-w-64 overflow-hidden bg-muted"
+                  >
+                    <div className="h-full bg-foreground" style={{ width: `${goalShare(g) * 100}%` }} />
+                  </div>
+                  <span className="text-sm tabular-nums">{goalSummary(g)}</span>
+                </div>
+              </TableCell>
+              <TableCell className="hidden text-muted-foreground lg:table-cell" title={g.used_by.map((u) => `${u.name}${u.live ? ' (live)' : ''}`).join(', ') || undefined}>
+                {usedByText(g.used_by)}
+              </TableCell>
+              <TableCell className="pr-4">
+                <div className="flex justify-end">
+                  <Button variant="ghost" size="icon-sm" onClick={() => onDelete(g)} aria-label={`Delete ${g.name}`} title="Delete">
+                    <Trash2 />
+                  </Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}

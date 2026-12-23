@@ -1,0 +1,57 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiFetch, jsonBody } from '@/lib/api'
+import type {
+  Countdown,
+  CountdownAfter,
+  CountdownMode,
+  Goal,
+  GoalFormat,
+  LiveElementUse,
+  StoreCountdownBody,
+  StoreGoalBody,
+  UpdateCountdownBody,
+  UpdateGoalBody,
+} from '@/lib/api-client/types'
+import { invalidateOwned, workspaceKeys, workspacePath } from './useWorkspaces'
+
+export type { Countdown, CountdownAfter, CountdownMode, Goal, GoalFormat, LiveElementUse, StoreCountdownBody, StoreGoalBody, UpdateCountdownBody, UpdateGoalBody }
+
+/** Countdowns and goals: a workspace's live elements, shown by its pop-ups. */
+type Kind = 'countdowns' | 'goals'
+
+const base = (agency: string, workspace: string, kind: Kind) => `${workspacePath(agency, workspace)}/${kind}`
+
+/** `['agencies', agency, 'workspaces', workspace, 'countdowns' | 'goals', 'list']`. */
+export const liveElementKeys = {
+  list: (agency: string, workspace: string, kind: Kind) => [...workspaceKeys.owned(agency, workspace), kind, 'list'] as const,
+}
+
+/** GET …/countdowns: by name, each with the pop-ups that use it. */
+export const useCountdowns = (agency: string, workspace: string) =>
+  useQuery({ queryKey: liveElementKeys.list(agency, workspace, 'countdowns'), queryFn: () => apiFetch<Countdown[]>(base(agency, workspace, 'countdowns')) })
+
+/** GET …/goals: by name, each with the pop-ups that use it. */
+export const useGoals = (agency: string, workspace: string) =>
+  useQuery({ queryKey: liveElementKeys.list(agency, workspace, 'goals'), queryFn: () => apiFetch<Goal[]>(base(agency, workspace, 'goals')) })
+
+function useSave<T, Store, Update>(agency: string, workspace: string, kind: Kind) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    /** No id: POST (create). An id: PATCH, only what changes. */
+    mutationFn: ({ id, body }: { id?: number; body: Store | Update }) =>
+      apiFetch<T>(id ? `${base(agency, workspace, kind)}/${id}` : base(agency, workspace, kind), { method: id ? 'PATCH' : 'POST', ...jsonBody(body) }),
+    onSuccess: () => invalidateOwned(queryClient, agency, workspace),
+  })
+}
+
+export const useSaveCountdown = (agency: string, workspace: string) => useSave<Countdown, StoreCountdownBody, UpdateCountdownBody>(agency, workspace, 'countdowns')
+export const useSaveGoal = (agency: string, workspace: string) => useSave<Goal, StoreGoalBody, UpdateGoalBody>(agency, workspace, 'goals')
+
+/** DELETE …/countdowns/{id} or …/goals/{id}. */
+export const useDeleteLiveElement = (agency: string, workspace: string, kind: Kind) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => apiFetch<void>(`${base(agency, workspace, kind)}/${id}`, { method: 'DELETE' }),
+    onSuccess: () => invalidateOwned(queryClient, agency, workspace),
+  })
+}

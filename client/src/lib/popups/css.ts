@@ -47,6 +47,19 @@ export const BASE_CSS = [
   `${zone('.mp-cols')}{display:flex;gap:16px;align-items:flex-start}`,
   `${zone('.mp-col')}{display:flex;flex-direction:column;gap:12px;flex:1 1 0;min-width:0}`,
   `@media (max-width:480px){${zone('.mp-cols.mp-stack')}{flex-direction:column;align-items:stretch}}`,
+  // Live elements (live.tsx): the embed script fills the numbers, and hides what has ended.
+  '.mp-popup [hidden]{display:none!important}',
+  '.mp-countdown{display:flex;flex-wrap:wrap;align-items:center;gap:8px}',
+  '.mp-cd-unit{display:flex;flex-direction:column;align-items:center;min-width:2.6em;padding:6px 8px}',
+  '.mp-cd-num{font-size:28px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}',
+  '.mp-cd-label{margin-top:4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.8}',
+  '.mp-goal{display:flex;flex-direction:column;gap:6px;width:100%}',
+  '.mp-kind-bar_top .mp-goal,.mp-kind-bar_bottom .mp-goal{width:auto;flex:0 1 320px;min-width:160px}',
+  '.mp-goal-track{height:12px;overflow:hidden;background:rgba(22,23,26,.12)}',
+  '.mp-goal-fill{width:0;height:100%;background:currentColor;transition:width .6s ease}',
+  '.mp-goal-text{margin:0;font-size:14px}',
+  // Editor only (never in a published pop-up): what an element still needs.
+  '.mp-editor-note{flex-basis:100%;font:12px/1.4 system-ui,sans-serif;color:#9b2c1f}',
 ].join('\n')
 
 export const ALIGNS = ['left', 'center', 'right'] as const
@@ -99,6 +112,20 @@ const NODE_CSS: Record<string, NodeCss> = {
   Image: (p, c) => rule(`.${c}`, { width: size(p.width, 0, 960, 0) ? `${size(p.width, 0, 960, 0)}px` : false, margin: oneOf(p.align, ALIGNS, 'left') === 'center' ? '0 auto' : oneOf(p.align, ALIGNS, 'left') === 'right' ? '0 0 0 auto' : false }),
   Spacer: (p, c) => rule(`.${c}`, { height: `${size(p.height, 0, 160, 16)}px` }),
   Columns: (p, c) => rule(`${zone(`.${c}`)}`, { gap: `${size(p.gap, 0, 64, 16)}px` }),
+  Countdown: (p, c) =>
+    [
+      rule(`.${c}`, { 'justify-content': { left: 'flex-start', center: 'center', right: 'flex-end', '': '' }[align(p.align)] }),
+      rule(`.${c} .mp-cd-unit`, { background: color(p.background) }),
+      rule(`.${c} .mp-cd-num`, { color: color(p.color), 'font-size': `${size(p.size, 12, 96, 28)}px` }),
+      rule(`.${c} .mp-cd-label`, { color: color(p.labelColor) }),
+      rule(`.${c} .mp-cd-ended`, { color: color(p.color) }),
+    ].join(''),
+  Goal: (p, c) =>
+    [
+      rule(`.${c} .mp-goal-track`, { height: `${size(p.height, 4, 40, 12)}px`, background: color(p.trackColor), 'border-radius': `${size(p.radius, 0, 20, 0)}px` }),
+      rule(`.${c} .mp-goal-fill`, { background: color(p.barColor), 'border-radius': `${size(p.radius, 0, 20, 0)}px` }),
+      rule(`.${c} .mp-goal-text`, { color: color(p.color), 'text-align': align(p.align) }),
+    ].join(''),
 }
 
 /** One element's rules (the editor shows them beside it). */

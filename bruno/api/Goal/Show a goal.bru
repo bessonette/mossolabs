@@ -1,0 +1,24 @@
+meta {
+  name: Show a goal
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/goals/:goal
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The goal ID')
+  goal: 
+}
+
+assert {
+  res.status: eq 200
+}
