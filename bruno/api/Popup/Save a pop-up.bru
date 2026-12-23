@@ -1,0 +1,36 @@
+meta {
+  name: Save a pop-up
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/popups/:popup
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The popup ID')
+  popup: 
+}
+
+body:json {
+  {
+    "name": "",
+    "kind": "modal",
+    "data": []
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Send only what changes. `data` replaces the whole document.
+}

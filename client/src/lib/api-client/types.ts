@@ -14,6 +14,7 @@
  * schema.d.ts, and prefer fixing the PHP docblock instead. Never declare a response type inline
  * in a hook or route.
  */
+import type { PopupDocument } from '@/lib/popups/document'
 import type { components, paths } from './schema'
 
 export type Schemas = components['schemas']
@@ -23,6 +24,8 @@ export type { paths }
 export type AgencyRole = Schemas['AgencyRole']
 export type InviteStatus = Schemas['InviteStatus']
 export type BillingStatus = Schemas['BillingStatus']
+export type PopupKind = Schemas['PopupKind']
+export type PopupStatus = Schemas['PopupStatus']
 
 // ---- Responses --------------------------------------------------------------------------
 export type User = Schemas['UserResource']
@@ -37,6 +40,11 @@ export type TemplateSummary = Schemas['TemplateSummaryResource']
 export type Block = Schemas['BlockResource']
 export type Style = Schemas['StyleResource']
 export type Asset = Schemas['AssetResource']
+// `data` is a Puck document (a recursive tree), which PHP can only call an array: Scramble
+// writes `{[key: string]: unknown}` / `string[]`. Its shape is checked by the server's
+// PuckDocument rule; its values by lib/popups/sanitize.ts.
+export type Popup = Omit<Schemas['PopupResource'], 'data'> & { data: PopupDocument }
+export type PopupSummary = Schemas['PopupSummaryResource']
 export type LinkCheck = Schemas['LinkCheckResource']
 export type StyleSettings = Style['settings']
 export type Invite = Schemas['InviteResource']
@@ -72,6 +80,8 @@ export type StoreTemplateBody = Schemas['StoreTemplateRequest']
 export type UpdateTemplateBody = Schemas['UpdateTemplateRequest']
 export type CheckLinksBody = Schemas['CheckLinksRequest']
 export type UpdatePreviewDataBody = Schemas['UpdatePreviewDataRequest']
+export type StorePopupBody = Omit<Schemas['StorePopupRequest'], 'data'> & { data?: PopupDocument | null }
+export type UpdatePopupBody = Omit<Schemas['UpdatePopupRequest'], 'data'> & { data?: PopupDocument }
 export type StoreBlockBody = Schemas['StoreBlockRequest']
 export type UpdateBlockBody = Schemas['UpdateBlockRequest']
 // Scramble marks `settings` required as soon as a rule beneath it is (`settings.custom.*.name`);

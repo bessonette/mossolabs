@@ -29,6 +29,13 @@ return Application::configure(basePath: dirname(__DIR__))
             $middleware->trustProxies(at: ['127.0.0.1', '::1']);
         }
 
+        // A pop-up's Puck document is stored as sent: "" means "inherit" (null would not), and
+        // spaces the author typed are text. So those routes skip trimming and the "" → null
+        // conversion (PopupController trims the name itself).
+        $popups = fn (Request $request) => $request->is('api/agencies/*/workspaces/*/popups', 'api/agencies/*/workspaces/*/popups/*');
+        $middleware->trimStrings(except: [$popups]);
+        $middleware->convertEmptyStringsToNull(except: [$popups]);
+
         // `staff` = global users.is_staff (routes/api.php `staff/*`). `app-token` keeps an
         // API token (made for an agent) out of the app's own API; `mcp-token` is the reverse
         // check on the MCP server (routes/ai.php).

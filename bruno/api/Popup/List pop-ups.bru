@@ -1,0 +1,26 @@
+meta {
+  name: List pop-ups
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/popups
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Most recently edited first, without their documents.
+}

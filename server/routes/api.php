@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\DeliverableController;
 use App\Http\Controllers\Api\InviteController;
 use App\Http\Controllers\Api\LinkCheckController;
+use App\Http\Controllers\Api\PopupController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StyleController;
@@ -115,7 +116,7 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
             Route::patch('projects/{project}/tasks/{task}', [TaskController::class, 'update']);
             Route::delete('projects/{project}/tasks/{task}', [TaskController::class, 'destroy']);
 
-            foreach (['templates' => TemplateController::class, 'blocks' => BlockController::class, 'styles' => StyleController::class] as $name => $controller) {
+            foreach (['templates' => TemplateController::class, 'blocks' => BlockController::class, 'styles' => StyleController::class, 'popups' => PopupController::class] as $name => $controller) {
                 $key = '{'.rtrim($name, 's').'}';
                 Route::get($name, [$controller, 'index']);
                 Route::post($name, [$controller, 'store']);

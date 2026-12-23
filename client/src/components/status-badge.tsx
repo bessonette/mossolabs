@@ -7,6 +7,8 @@ import {
   DELIVERABLE_STATUS_LABELS, DELIVERABLE_STATUS_STYLES,
   GRANT_STATE_LABELS, GRANT_STATE_STYLES,
   INVITE_STATUS_LABELS, INVITE_STATUS_STYLES,
+  POPUP_KIND_LABELS, POPUP_KIND_STYLES,
+  POPUP_STATUS_LABELS, POPUP_STATUS_STYLES,
   PROJECT_STATUS_LABELS, PROJECT_STATUS_STYLES,
   humanize,
 } from '@/lib/constants'
@@ -28,6 +30,10 @@ const MAPS = {
   kind: { labels: DELIVERABLE_KIND_LABELS, styles: DELIVERABLE_KIND_STYLES },
   /** DeliverableFlag: where a deliverable's tasks and status disagree. */
   flag: { labels: DELIVERABLE_FLAG_LABELS, styles: DELIVERABLE_FLAG_STYLES },
+  /** PopupStatus: draft, live, paused. */
+  popup: { labels: POPUP_STATUS_LABELS, styles: POPUP_STATUS_STYLES },
+  /** PopupKind: pop-up, slide-in, top or bottom bar, full screen. */
+  popupKind: { labels: POPUP_KIND_LABELS, styles: POPUP_KIND_STYLES },
 } satisfies Record<string, { labels: Record<string, string>; styles: Record<string, BadgeVariant> }>
 
 export type BadgeKind = keyof typeof MAPS

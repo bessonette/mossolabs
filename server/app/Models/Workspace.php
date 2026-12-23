@@ -93,6 +93,12 @@ class Workspace extends Model
         return $this->belongsToMany(User::class);
     }
 
+    /** @return HasMany<Popup, $this> */
+    public function popups(): HasMany
+    {
+        return $this->hasMany(Popup::class);
+    }
+
     /** @return HasMany<Template, $this> */
     public function templates(): HasMany
     {

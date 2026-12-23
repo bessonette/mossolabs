@@ -1,0 +1,24 @@
+meta {
+  name: Show a pop-up
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/popups/:popup
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The popup ID')
+  popup: 
+}
+
+assert {
+  res.status: eq 200
+}

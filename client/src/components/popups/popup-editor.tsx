@@ -1,0 +1,98 @@
+import { useMemo, useState } from 'react'
+import { FieldLabel, Puck, type Field } from '@puckeditor/core'
+import '@puckeditor/core/puck.css'
+import './puck-theme.css'
+import { Monitor, Palette, Smartphone } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import type { PopupKind } from '@/lib/api-client/types'
+import { popupConfig, type PopupDocument, type PopupDefaults, type PopupMetadata } from '@/lib/popups'
+import { cn } from '@/lib/utils'
+import { ColorField } from './color-field'
+
+/** The widths the canvas shows the page at: a phone, and a laptop. */
+const POPUP_VIEWPORTS = { phone: 375, desktop: 1280 } as const
+type PopupViewport = keyof typeof POPUP_VIEWPORTS
+
+const colorField = (label: string): Field<string> => ({
+  type: 'custom',
+  label,
+  // Puck's label (as its other fields have), our control.
+  render: ({ value, onChange, readOnly }) => (
+    <FieldLabel label={label} icon={<Palette size={16} />} el="div" readOnly={readOnly}>
+      <ColorField label={label} labelHidden value={value ?? ''} onChange={onChange} readOnly={readOnly} />
+    </FieldLabel>
+  ),
+})
+
+const HEADING = 'px-3 pt-3 pb-1.5 font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase'
+
+export interface PopupEditorProps {
+  /** The document to start from. Puck keeps the working copy; changes come back through onChange. */
+  data: PopupDocument
+  kind: PopupKind
+  /** Defaults for elements added from the palette (the brand's colours and fonts). */
+  defaults?: PopupDefaults
+  onChange: (data: PopupDocument) => void
+  className?: string
+}
+
+/**
+ * The Puck editor laid out as one of our editors: elements and outline on the left, the canvas
+ * (the pop-up over a stand-in page, at phone or desktop width) in the middle, the selected
+ * element's settings on the right (the pop-up's own when nothing is selected). The canvas is
+ * Puck's iframe with the host's styles NOT copied in: it is styled by the pop-up's own CSS,
+ * as a client's page will be.
+ */
+export function PopupEditor({ data, kind, defaults, onChange, className }: PopupEditorProps) {
+  const config = useMemo(() => popupConfig({ defaults, colorField }), [defaults])
+  const metadata = useMemo<PopupMetadata>(() => ({ kind }), [kind])
+  const [viewport, setViewport] = useState<PopupViewport>('desktop')
+
+  return (
+    <div className={cn('mosso-puck flex min-h-0 flex-1', className)}>
+      <Puck config={config} data={data} onChange={onChange} metadata={metadata} iframe={{ enabled: true, syncHostStyles: false }}>
+        <div className="grid min-h-0 w-full flex-1 grid-cols-[15rem_minmax(0,1fr)_18rem]">
+          <aside aria-label="Elements" className="min-h-0 overflow-y-auto border-r bg-card">
+            <h2 className={HEADING}>Elements</h2>
+            <div className="px-3 pb-3">
+              <Puck.Components />
+            </div>
+            <div className="border-t px-1 pb-3">
+              <Puck.Outline />
+            </div>
+          </aside>
+          <section aria-label="Canvas" className="flex min-h-0 flex-col bg-muted">
+            <div className="flex items-center justify-center gap-1 border-b bg-card px-3 py-1.5">
+              {(['phone', 'desktop'] as const).map((v) => (
+                <Button
+                  key={v}
+                  type="button"
+                  size="sm"
+                  variant={viewport === v ? 'secondary' : 'ghost'}
+                  aria-pressed={viewport === v}
+                  onClick={() => setViewport(v)}
+                >
+                  {v === 'phone' ? <Smartphone /> : <Monitor />}
+                  {v === 'phone' ? 'Phone' : 'Desktop'}
+                </Button>
+              ))}
+            </div>
+            <div className="flex min-h-0 flex-1 justify-center overflow-auto p-4">
+              <div
+                data-viewport={viewport}
+                className="popup-canvas h-full min-h-[32rem] border bg-background"
+                style={{ width: viewport === 'phone' ? POPUP_VIEWPORTS.phone : '100%', maxWidth: POPUP_VIEWPORTS.desktop }}
+              >
+                <Puck.Preview />
+              </div>
+            </div>
+          </section>
+          <aside aria-label="Settings" className="min-h-0 overflow-y-auto border-l bg-card">
+            <h2 className={HEADING}>Settings</h2>
+            <Puck.Fields />
+          </aside>
+        </div>
+      </Puck>
+    </div>
+  )
+}

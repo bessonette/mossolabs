@@ -1,0 +1,35 @@
+meta {
+  name: Create a pop-up
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/popups
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "name": "",
+    "kind": "modal",
+    "data": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  `kind` is how it sits on the page: `modal`, `slide_in`, `bar_top`, `bar_bottom` or
+  `fullscreen`. `data` is the Puck document; leave it out for an empty one.
+}

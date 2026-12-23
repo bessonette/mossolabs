@@ -179,3 +179,33 @@ export const ASSET_MAX_BYTES = 2 * 1024 * 1024
 export const ASSET_MAX_SIDE = 4000
 /** What a workspace's images may add up to, in bytes (50 MB). */
 export const ASSET_QUOTA_BYTES = 50 * 1024 * 1024
+
+// ---- Pop-ups ------------------------------------------------------------------------
+export const POPUP_KINDS = ['modal', 'slide_in', 'bar_top', 'bar_bottom', 'fullscreen'] as const satisfies readonly Api.PopupKind[]
+export type PopupKind = (typeof POPUP_KINDS)[number]
+export const POPUP_KIND_LABELS: Record<PopupKind, string> = {
+  modal: 'Pop-up',
+  slide_in: 'Slide-in',
+  bar_top: 'Top bar',
+  bar_bottom: 'Bottom bar',
+  fullscreen: 'Full screen',
+}
+export const POPUP_KIND_DESCRIPTIONS: Record<PopupKind, string> = {
+  modal: 'Centred over the page, which is dimmed behind it.',
+  slide_in: 'A box in the bottom corner. The page stays usable.',
+  bar_top: 'A strip across the top of the page.',
+  bar_bottom: 'A strip across the bottom of the page.',
+  fullscreen: 'Covers the whole page.',
+}
+export const POPUP_KIND_STYLES: Record<PopupKind, BadgeVariant> = {
+  modal: 'outline',
+  slide_in: 'outline',
+  bar_top: 'outline',
+  bar_bottom: 'outline',
+  fullscreen: 'outline',
+}
+/** Only publishing (a manager) moves a pop-up off draft. */
+export const POPUP_STATUSES = ['draft', 'live', 'paused'] as const satisfies readonly Api.PopupStatus[]
+export type PopupStatus = (typeof POPUP_STATUSES)[number]
+export const POPUP_STATUS_LABELS: Record<PopupStatus, string> = { draft: 'Draft', live: 'Live', paused: 'Paused' }
+export const POPUP_STATUS_STYLES: Record<PopupStatus, BadgeVariant> = { draft: 'outline', live: 'default', paused: 'secondary' }

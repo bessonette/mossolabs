@@ -2009,6 +2009,302 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/popups": {
+            "get": {
+                "operationId": "popup.index",
+                "description": "Most recently edited first, without their documents.",
+                "summary": "List pop-ups",
+                "tags": [
+                    "Popup"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `PopupSummaryResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/PopupSummaryResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "popup.store",
+                "description": "`kind` is how it sits on the page: `modal`, `slide_in`, `bar_top`, `bar_bottom` or\n`fullscreen`. `data` is the Puck document; leave it out for an empty one.",
+                "summary": "Create a pop-up",
+                "tags": [
+                    "Popup"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StorePopupRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`PopupResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PopupResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/popups/{popup}": {
+            "get": {
+                "operationId": "popup.show",
+                "summary": "Show a pop-up",
+                "tags": [
+                    "Popup"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "popup",
+                        "in": "path",
+                        "required": true,
+                        "description": "The popup ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PopupResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PopupResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "popup.update",
+                "description": "Send only what changes. `data` replaces the whole document.",
+                "summary": "Save a pop-up",
+                "tags": [
+                    "Popup"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "popup",
+                        "in": "path",
+                        "required": true,
+                        "description": "The popup ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdatePopupRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`PopupResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PopupResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "popup.destroy",
+                "description": "204.",
+                "summary": "Delete a pop-up",
+                "tags": [
+                    "Popup"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "popup",
+                        "in": "path",
+                        "required": true,
+                        "description": "The popup ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/agencies/{agency}/projects": {
             "get": {
                 "operationId": "project.all",
@@ -5310,6 +5606,97 @@
                 ],
                 "title": "PersonResource"
             },
+            "PopupKind": {
+                "type": "string",
+                "description": "How a pop-up sits on the client's page.\n| |\n|---|\n| `modal` <br/> Centred over the page, which is dimmed behind it. |\n| `slide_in` <br/> A box in the bottom corner; the page stays usable. |\n| `bar_top` <br/> A strip across the top of the page. |\n| `bar_bottom` <br/> A strip across the bottom of the page. |\n| `fullscreen` <br/> Covers the whole page. |",
+                "enum": [
+                    "modal",
+                    "slide_in",
+                    "bar_top",
+                    "bar_bottom",
+                    "fullscreen"
+                ],
+                "title": "PopupKind"
+            },
+            "PopupResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/PopupKind"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/PopupStatus"
+                    },
+                    "data": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "status",
+                    "data",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "PopupResource"
+            },
+            "PopupStatus": {
+                "type": "string",
+                "description": "Whether a pop-up is on the client's site. Only publishing (a manager) moves it off `draft`.\n",
+                "enum": [
+                    "draft",
+                    "live",
+                    "paused"
+                ],
+                "title": "PopupStatus"
+            },
+            "PopupSummaryResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/PopupKind"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/PopupStatus"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "kind",
+                    "status",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "PopupSummaryResource"
+            },
             "ProjectResource": {
                 "type": "object",
                 "properties": {
@@ -6150,6 +6537,34 @@
                     }
                 },
                 "title": "StoreInviteRequest"
+            },
+            "StorePopupRequest": {
+                "type": "object",
+                "description": "POST \u2026/workspaces/{workspace}/popups.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/PopupKind"
+                    },
+                    "data": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "description": "A Puck document ({root, content}); none sent is an empty pop-up.",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "name",
+                    "kind"
+                ],
+                "title": "StorePopupRequest"
             },
             "StoreProjectRequest": {
                 "type": "object",
@@ -7227,6 +7642,28 @@
                     "password_confirmation"
                 ],
                 "title": "UpdatePasswordRequest"
+            },
+            "UpdatePopupRequest": {
+                "type": "object",
+                "description": "PATCH \u2026/popups/{popup}. Send only what changes.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/PopupKind"
+                    },
+                    "data": {
+                        "type": "array",
+                        "description": "The whole document, replaced.",
+                        "items": {
+                            "type": "string"
+                        },
+                        "minItems": 1
+                    }
+                },
+                "title": "UpdatePopupRequest"
             },
             "UpdatePreviewDataRequest": {
                 "type": "object",

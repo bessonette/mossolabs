@@ -1,0 +1,158 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { Render } from '@puckeditor/core/rsc'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+import { popupDocumentFixture } from '@/lib/fixtures'
+import { POPUP_KINDS } from '@/lib/constants'
+import { FALLBACK_DEFAULTS, POPUP_COMPONENTS, nodes, popupConfig, popupCss, popupDefaults, sameDocument, savedForm, starterDocument, type PopupDocument } from '.'
+import { color, font, href, idClass, imageSrc, size } from './sanitize'
+
+const config = popupConfig()
+// `as never`: the config's own Data type is narrower than a document off the API (which is the point of the test).
+const render = (data: PopupDocument, kind = 'modal') => renderToStaticMarkup(<Render config={config} data={data as never} metadata={{ kind }} />)
+const doc = (content: PopupDocument['content'], root: Record<string, unknown> = {}): PopupDocument => ({ root: { props: { close: true, ...root } }, content })
+
+describe('the component list', () => {
+  it('is the config’s, and the server’s (Popup::COMPONENTS)', () => {
+    expect(Object.keys(config.components).sort()).toEqual([...POPUP_COMPONENTS].sort())
+    const php = readFileSync(fileURLToPath(new URL('../../../../server/app/Models/Popup.php', import.meta.url)), 'utf8')
+    const list = php.match(/const COMPONENTS = \[([^\]]*)\]/)?.[1]
+    expect(list?.match(/'([A-Za-z]+)'/g)?.map((s) => s.slice(1, -1))).toEqual([...POPUP_COMPONENTS])
+  })
+})
+
+describe('the markup', () => {
+  it('has classes and no inline style (a site’s CSP may forbid it)', () => {
+    const html = render(popupDocumentFixture)
+    expect(html).toContain('class="mp-popup mp-kind-modal"')
+    expect(html).toContain('class="mp-heading mp-h2 mp-n-Heading-1"')
+    expect(html).not.toMatch(/\sstyle=/)
+    expect(html).not.toContain('<style')
+    expect(html).not.toContain('data-puck')
+  })
+
+  it('renders slots, tracks clicks by element id and has a close button unless turned off', () => {
+    const html = render(popupDocumentFixture)
+    expect(html).toMatch(/class="mp-cols mp-stack mp-n-Columns-1"><div class="mp-col"><div class="mp-button-wrap/)
+    expect(html).toContain('data-mp-click="Button-1"')
+    expect(html).toContain('data-mp-click="Button-2"')
+    expect(html).toContain('data-mp-close=""')
+    expect(render(doc([], { close: false }))).not.toContain('data-mp-close')
+  })
+
+  it('escapes text and keeps unsafe links and images out', () => {
+    const html = render(
+      doc([
+        { type: 'Heading', props: { id: 'H', text: '<script>alert(1)</script>', level: 'h1' } },
+        { type: 'Heading', props: { id: 'H2', text: 'x', level: 'h7"><img src=x onerror=alert(1)>' } },
+        { type: 'Button', props: { id: 'B', label: 'Go', href: 'javascript:alert(1)' } },
+        { type: 'Button', props: { id: 'B2', label: 'Go', href: ' https://example.com' } },
+        { type: 'Image', props: { id: 'I', src: 'http://example.com/a.png', alt: 'x', href: 'data:text/html,x' } },
+        { type: 'Image', props: { id: 'I2', src: 'https://example.com/a.png" onerror="alert(1)', alt: '"><b>' } },
+      ]),
+    )
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+    expect(html).not.toContain('<script')
+    expect(html).not.toContain('<img src=x')
+    expect(html).toContain('<h2 class="mp-heading mp-h2 mp-n-H2">') // an unknown level is h2
+    expect(html).not.toContain('javascript:')
+    expect(html).toContain('href="https://example.com"') // trimmed
+    expect(html).not.toContain('http://example.com/a.png')
+    expect(html).not.toContain('data:text')
+    expect(html).not.toContain('onerror')
+  })
+})
+
+describe('the stylesheet', () => {
+  it('has the panel, every element and the slots', () => {
+    const css = popupCss(popupDocumentFixture, 'modal')
+    expect(css).toContain('.mp-kind-modal{')
+    expect(css).toContain('.mp-panel{background:#ffffff;color:#16171a;max-width:480px;padding:32px;text-align:left}')
+    expect(css).toContain('.mp-n-Button-2{background:#16171a;color:#ffffff;border-radius:0px;display:block}')
+  })
+
+  it('drops values that could break out of a rule, and clamps sizes', () => {
+    const css = popupCss(
+      doc(
+        [
+          { type: 'Text', props: { id: 'T"}body{display:none}', text: 'x', size: 9999, color: 'red;}body{display:none' } },
+          { type: 'Spacer', props: { id: 'S', height: '-50' } },
+        ],
+        { background: 'url(javascript:x)', font: 'Arial;}*{display:none', width: 5, padding: 'a lot' },
+      ),
+      'slide_in',
+    )
+    expect(css).not.toMatch(/display:none|javascript|url\(|Arial/)
+    expect(css).toContain('.mp-panel{background:#ffffff;color:#16171a;max-width:240px;padding:24px;text-align:left}')
+    expect(css).toContain('.mp-n-Tbodydisplaynone{font-size:48px}')
+    expect(css).toContain('.mp-n-S{height:0px}')
+  })
+
+  it('leaves the width to bars and full screen', () => {
+    expect(popupCss(doc([], { width: 600 }), 'bar_top')).not.toContain('max-width:600px')
+    expect(popupCss(doc([], { width: 600 }), 'modal')).toContain('max-width:600px')
+  })
+})
+
+describe('sanitize', () => {
+  it.each([
+    [color('#ABC'), '#ABC'],
+    [color('#c92a18'), '#c92a18'],
+    [color('rgb(0,0,0)'), ''],
+    [color('#c92a18;x'), ''],
+    [font("'Instrument Sans', Arial, sans-serif"), "'Instrument Sans', Arial, sans-serif"],
+    [font('Arial"'), ''],
+    [font("'Brandon Grotesque, sans-serif"), ''], // an unclosed quote would swallow the rest of the rule
+    [font("Arial'"), ''],
+    [font('Helvetica Neue, Arial'), 'Helvetica Neue, Arial'],
+    [font(''), ''],
+    [href('mailto:a@b.co'), 'mailto:a@b.co'],
+    [href('tel:+15551234'), 'tel:+15551234'],
+    [href('/relative'), '#'],
+    [href('https://a.co/x y'), '#'],
+    [imageSrc('https://cdn.example.com/a.png'), 'https://cdn.example.com/a.png'],
+    [imageSrc('//cdn.example.com/a.png'), ''],
+    [idClass('Heading-1a2b'), 'mp-n-Heading-1a2b'],
+    [idClass('<>'), 'mp-n-x'],
+    [size('12', 0, 10, 5), 10],
+    [size(null, 0, 10, 5), 5],
+  ])('%s → %s', (got, want) => expect(got).toBe(want))
+})
+
+describe('documents', () => {
+  it.each(POPUP_KINDS)('a new %s uses known elements with ids', (kind) => {
+    const d = starterDocument(kind, FALLBACK_DEFAULTS)
+    const all = [...nodes(d.content)]
+    expect(all.length).toBeGreaterThan(0)
+    for (const n of all) {
+      expect(POPUP_COMPONENTS).toContain(n.type)
+      expect(n.props.id).toMatch(/^[A-Za-z0-9_-]+$/)
+    }
+  })
+
+  it('compare by content, not key order or empty zones', () => {
+    const a = { root: { props: { title: '', close: true } }, content: [{ type: 'Text', props: { id: 'T', text: 'x' } }] }
+    const b = { content: [{ props: { text: 'x', id: 'T' }, type: 'Text' }], root: { props: { close: true, title: '' } }, zones: {} }
+    expect(sameDocument(a, b)).toBe(true)
+    expect(sameDocument(a, { ...b, content: [] })).toBe(false)
+    expect(savedForm(b)).toEqual({ root: b.root, content: b.content })
+  })
+
+  it('walks into slots', () => {
+    expect([...nodes(popupDocumentFixture.content)].map((n) => n.props.id)).toEqual(['Heading-1', 'Text-1', 'Columns-1', 'Button-1', 'Button-2'])
+  })
+
+  it('takes defaults from the brand style', () => {
+    expect(popupDefaults({ colors: { surface: '#fafafa', primary: '#c92a18', on_primary: '#fff' }, fonts: { body: 'Georgia, serif' }, button: { radius: 4 } })).toEqual({
+      ...FALLBACK_DEFAULTS,
+      background: '#fafafa',
+      font: 'Georgia, serif',
+      headingFont: 'Georgia, serif',
+      buttonBackground: '#c92a18',
+      buttonColor: '#fff',
+      buttonRadius: 4,
+    })
+    expect(popupDefaults(null)).toEqual(FALLBACK_DEFAULTS)
+  })
+})

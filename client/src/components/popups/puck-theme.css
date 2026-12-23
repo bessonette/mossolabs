@@ -1,0 +1,39 @@
+/*
+ * Puck's editor in our brand: its own tokens mapped to ours (src/index.css), so light and dark
+ * follow the app. Square corners, our font, ink for its primary actions (Rosso stays ours).
+ */
+.mosso-puck {
+  --puck-font-family: var(--font-sans);
+  --puck-radius-xs: 0;
+  --puck-radius-s: 0;
+  --puck-radius-m: 0;
+  --puck-radius-l: 0;
+  --puck-field-radius: 0;
+  --puck-color-surface: var(--card);
+  --puck-color-surface-muted: var(--background);
+  --puck-color-surface-subtle: var(--muted);
+  --puck-color-text: var(--foreground);
+  --puck-color-text-secondary: var(--muted-foreground);
+  --puck-color-text-muted: var(--muted-foreground);
+  --puck-color-text-subtle: var(--muted-foreground);
+  --puck-color-text-inverse: var(--primary-foreground);
+  --puck-color-border: var(--border);
+  --puck-color-border-hover: var(--foreground);
+  --puck-color-interactive: var(--primary);
+  --puck-color-interactive-soft: var(--muted);
+  --puck-color-interactive-soft-hover: var(--accent);
+  --puck-color-focus-ring: var(--ring);
+  --puck-color-selection-border: var(--primary);
+  --puck-field-color-border: var(--input);
+  --puck-field-color-bg: var(--background);
+  --puck-field-color-bg-hover: var(--accent);
+  --puck-field-color-text: var(--foreground);
+}
+
+/* Puck's own root sits between our frame and our layout: let it fill the frame. */
+.mosso-puck > .Puck {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}

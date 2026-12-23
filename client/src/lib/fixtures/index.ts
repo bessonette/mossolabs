@@ -14,6 +14,8 @@ import type {
   Invite,
   InvitePreview,
   Member,
+  Popup,
+  PopupSummary,
   Person,
   Project,
   ProjectSummary,
@@ -737,4 +739,40 @@ export const projectSummariesFixture: ProjectSummary[] = [
       { id: 23, name: 'Email 3', kind: 'email', status: 'delivered', due_on: '2026-10-30', flags: [] },
     ],
   },
+]
+
+// ---- Pop-ups ------------------------------------------------------------------------
+export const popupDocumentFixture: Popup['data'] = {
+  root: {
+    props: { background: '#ffffff', color: '#16171a', font: '', headingFont: '', width: 480, padding: 32, align: 'left', close: true },
+  },
+  content: [
+    { type: 'Heading', props: { id: 'Heading-1', text: 'The winter roast is back', level: 'h2', color: '', align: '' } },
+    { type: 'Text', props: { id: 'Text-1', text: 'Dark chocolate, orange peel, a long finish.\nRoasted until 23 December.', size: 16, color: '', align: '' } },
+    {
+      type: 'Columns',
+      props: {
+        id: 'Columns-1',
+        gap: 12,
+        stack: true,
+        left: [{ type: 'Button', props: { id: 'Button-1', label: 'Order now', href: 'https://example.com/winter', background: '#c92a18', color: '#ffffff', radius: 0, align: '', full: true } }],
+        right: [{ type: 'Button', props: { id: 'Button-2', label: 'See all coffee', href: 'https://example.com/shop', background: '#16171a', color: '#ffffff', radius: 0, align: '', full: true } }],
+      },
+    },
+  ],
+}
+
+export const popupFixture: Popup = {
+  ...builderDates,
+  id: 1,
+  name: 'Winter roast',
+  kind: 'modal',
+  status: 'draft',
+  data: popupDocumentFixture,
+}
+
+export const popupsFixture: PopupSummary[] = [
+  { ...builderDates, id: 1, name: 'Winter roast', kind: 'modal', status: 'draft' },
+  { ...builderDates, id: 2, name: 'Free shipping bar', kind: 'bar_top', status: 'live' },
+  { ...builderDates, id: 3, name: 'Newsletter nudge', kind: 'slide_in', status: 'paused' },
 ]

@@ -22,6 +22,7 @@ mossolabs/
 │       │   ├── schema.d.ts         GENERATED from api.json (never hand-edit)
 │       │   └── types.ts            short aliases over schema.d.ts (edit when adding resources)
 │       ├── lib/mjml/               assemble() + compile(): blocks, styles, variables → MJML → HTML
+│       ├── lib/popups/             the pop-up builder: Puck config, CSS, value guards (see "Pop-ups")
 │       ├── hooks/                  React Query hooks, one file per resource
 │       ├── routes/                 TanStack Router file routes
 │       └── components/             shared UI (ui/ = shadcn primitives); every component has a story
@@ -204,6 +205,18 @@ navigates away).
     **Anything that leaves the app gets the banded URL** (`EmailRenderer`, agents); never hand out a clean URL
     that lasts. Exports resolve `asset:` to `workspaces.image_base_url`, the client's own host. Uploads go through
     `AssetStore` (naming, replace, 2 MB a file, 50 MB a workspace); raster types only, never SVG.
+- **Pop-ups** (a workspace owns `Popup`s: pop-ups, slide-ins and bars for the client's website; routes
+  `…/workspaces/{workspace}/popups/{id}`, `Gate::authorize('build', $workspace)`):
+  - **The Puck document (`data`, `{root: {props}, content: [{type, props: {id, …}}]}`) is the pop-up's source of
+    truth**, as MJML is an email's. PHP stores it and never evaluates or renders it. `PuckDocument` (a rule) checks
+    the shape only: components from `Popup::COMPONENTS` (kept in step with `lib/popups`, a client test reads it),
+    ids, every prop a plain value or a slot (a list of nodes), size, depth and count limits. Values are the
+    renderer's to check (`lib/popups/sanitize.ts`).
+  - It is stored exactly as sent: the popup routes skip `TrimStrings` and `ConvertEmptyStringsToNull`
+    (`bootstrap/app.php`; `""` means "inherit"), and the model drops Puck's empty `zones`.
+  - `kind` (`PopupKind`) is how it sits on the page; `status` (`PopupStatus`) leaves `draft` only by publishing,
+    which needs a manager (not built yet: phase 2 adds the embed script, publishing and impression/click tracking).
+  - Pop-up images are hosted by the client (an https URL); we do not serve images to live sites.
 - **Projects** (a workspace owns `Project`s; routes `…/workspaces/{workspace}/projects/{project}` with
   `deliverables/{id}` and `tasks/{id}` bound through the project, all `Gate::authorize('build', $workspace)`;
   `GET agencies/{agency}/projects` lists across the workspaces the user can open):
@@ -277,7 +290,7 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 
 ### Testing
 
-- PHPUnit Feature tests grouped by area: `server/tests/Feature/{Auth,Agencies,Workspaces,Builder,Projects,Mcp,Billing,Staff,Invites}/`; shared
+- PHPUnit Feature tests grouped by area: `server/tests/Feature/{Auth,Agencies,Workspaces,Builder,Popups,Projects,Mcp,Billing,Staff,Invites}/`; shared
   helpers in `tests/Concerns/` (`CreatesUsers`: `agency()`, `ownerOf()`, `adminOf()`, `memberOf()`, `workspaceIn()`;
   `AssertsJsonKeys`). Every endpoint gets tests for its happy path, its
   validation, and its authorization boundary.
@@ -303,8 +316,8 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   and workspaces under `/a/$agency/w/$workspace`.
 - **Navigation is one level at a time.** The top bar says where you are (`ContextCrumbs`: agency / client, each a
   switcher); `AgencySidebar` lists the pages of that level only: the agency's (Clients, Projects, then Members,
-  Invites, Activity, Settings, Billing), or, inside a client, that client's sections (Emails, Projects, Blocks,
-  Images, Styles, Settings) with "All clients" to go back. A new section is one entry in `agency-sidebar.tsx`;
+  Invites, Activity, Settings, Billing), or, inside a client, that client's sections (Emails, Pop-ups, Projects,
+  Blocks, Images, Styles, Settings) with "All clients" to go back. A new section is one entry in `agency-sidebar.tsx`;
   never add a second row of tabs under it. Full-height pages (the editors) have no sidebar.
 - **Words people read:** a workspace is a "client" and a template an "email" in every label, heading and message
   in the client. Code, URLs, the API and the MCP server keep `workspace` and `template`. `/agencies` is the signed-in home: it goes
@@ -351,6 +364,22 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   highlight are pure functions in `lib/builder/`. In Build the preview compiles a marked copy of the source
   (`withBuildMarks`): every element carries its tree path as a `css-class`, so a click in the preview selects it,
   and the selected one an outline rule. The marks never reach the saved source, an export or the HTML tab.
+- **Pop-up builder** (`/a/$agency/w/$workspace_/popups/$popup`, `PopupEditor`): Puck (`@puckeditor/core`) laid out as
+  one of our editors (elements and outline, canvas at phone or desktop width, settings), themed by mapping its
+  `--puck-*` tokens to ours (`components/popups/puck-theme.css`). `lib/popups` is the one implementation of what a
+  pop-up looks like, for the editor now and the published render later:
+  - `config.tsx` (the Puck config): markup with **classes only, never `style=""`** (a client's CSP may forbid
+    inline styles); every component `inline` with Puck's `dragRef`, so the editor adds no wrapper the published
+    pop-up lacks; text is text; `data-mp-click` / `data-mp-close` are for the embed script.
+  - `css.ts`: the look as a stylesheet (`popupCss(doc, kind)`), each element's rules keyed by `mp-n-{id}`. In the
+    editor `EditorStyles` puts it in the canvas over a stand-in page. A container's layout rule also targets
+    `[data-puck-dropzone]` inside it (Puck's drop area, editor only).
+  - `sanitize.ts`: every value that reaches CSS or an attribute passes a guard (hex colours, clamped sizes, font
+    stacks, http(s)/mailto/tel links, https images, ids).
+  - The canvas iframe gets no host styles (`syncHostStyles: false`); in it Puck gives elements `role="button"`.
+    New pop-ups start from the brand style (`popupDefaults`, `starterDocument`). Import `lib/popups/document`
+    (not the index) outside the editor: the index brings Puck. Compare documents with `sameDocument` (Puck
+    reorders keys).
 - **Guards:** `beforeLoad: requireAuth | requireGuest | requireStaff` (`lib/route-guards.ts`). After login, follow
   `?next=` with `consumeNextParam()`. The router context carries `queryClient` for `ensureQueryData` in loaders.
 - **Shared pieces — reuse, don't re-style:**
@@ -416,8 +445,8 @@ The Playwright MCP server (`.mcp.json`) drives a headless browser live.
 Seeded users (password `passwordpassword`): `staff@mossolabs.example` (staff, in no agency) and, in the agency
 Northwind Studio (`northwind-studio`), `owner@`, `admin@` and `member@mossolabs.example`. Its workspaces are Aurora
 Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee only. Aurora Coffee has a brand
-style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, an image `hero.jpg`, and two templates
-("December offer" wears Holiday), and a project "Winter roast launch" with four deliverables in different states.
+style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, an image `hero.jpg`, two templates
+("December offer" wears Holiday), two pop-ups ("Winter roast", a modal, and "Free shipping bar", a top bar), and a project "Winter roast launch" with four deliverables in different states.
 
 ## Running the app
 
@@ -463,7 +492,8 @@ Two Cloud applications from `main`:
 
 Mosso Labs makes tools for developers in marketing agencies. The first is an email builder: the developer writes
 MJML and sees the rendered email beside it; the platform adds styling tools, reusable blocks and whatever else
-makes a good email quicker to build. MJML stays the source of truth.
+makes a good email quicker to build. MJML stays the source of truth. The second is a builder for pop-ups and bars on
+the client's website (Puck), whose source of truth is its Puck document.
 
 - **Tenant isolation is the first invariant.** Every row an agency owns is reached through that agency and its
   policy; a request never trusts an id from another agency. See "Tenancy" under Server conventions, and guard each

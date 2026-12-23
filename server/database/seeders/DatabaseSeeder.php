@@ -18,7 +18,7 @@ use Illuminate\Http\UploadedFile;
  *
  * One agency, Northwind Studio, with an owner, an admin and a member, and three client
  * workspaces; the member is assigned to the first only, and that one (Aurora Coffee) has a
- * brand style, a Holiday overlay, three blocks, an image (hero.jpg) and two templates. The staff user belongs to
+ * brand style, a Holiday overlay, three blocks, an image (hero.jpg), two templates and two pop-ups (a modal and a top bar). The staff user belongs to
  * no agency.
  */
 class DatabaseSeeder extends Seeder
@@ -176,6 +176,44 @@ class DatabaseSeeder extends Seeder
             // One link, set once: the button and the sentence both follow var(--cta-url).
             'variables' => [['name' => 'cta-url', 'value' => 'https://example.com/winter-roast']],
             'mjml' => $email('Limited roast', 'The winter roast is back.', 'Dark chocolate, orange peel, a long finish. <a href="var(--cta-url)">Roasted until 23 December.</a>', 'Order the winter roast', 'var(--cta-url)'),
+        ]);
+        $this->popups($workspace);
+    }
+
+    /** A pop-up and a bar, as the Puck editor saves them (see client/src/lib/popups). */
+    private function popups(Workspace $workspace): void
+    {
+        $root = fn (array $props) => ['props' => [
+            'background' => '#FFFFFF', 'color' => '#16171A', 'font' => '', 'headingFont' => '',
+            'width' => 480, 'padding' => 32, 'align' => 'left', 'close' => true, ...$props,
+        ]];
+        $button = fn (string $id, string $label, string $href, array $props = []) => ['type' => 'Button', 'props' => [
+            'id' => $id, 'label' => $label, 'href' => $href, 'background' => '#C92A18', 'color' => '#FFFFFF',
+            'radius' => 0, 'align' => '', 'full' => false, ...$props,
+        ]];
+
+        $workspace->popups()->create([
+            'name' => 'Winter roast',
+            'kind' => 'modal',
+            'data' => [
+                'root' => $root([]),
+                'content' => [
+                    ['type' => 'Heading', 'props' => ['id' => 'Heading-winter', 'text' => 'The winter roast is back', 'level' => 'h2', 'color' => '', 'align' => '']],
+                    ['type' => 'Text', 'props' => ['id' => 'Text-winter', 'text' => "Dark chocolate, orange peel, a long finish.\nRoasted until 23 December.", 'size' => 16, 'color' => '', 'align' => '']],
+                    $button('Button-winter', 'Order the winter roast', 'https://example.com/winter-roast'),
+                ],
+            ],
+        ]);
+        $workspace->popups()->create([
+            'name' => 'Free shipping bar',
+            'kind' => 'bar_top',
+            'data' => [
+                'root' => $root(['background' => '#16171A', 'color' => '#F6F6F3', 'padding' => 12, 'align' => 'center']),
+                'content' => [
+                    ['type' => 'Text', 'props' => ['id' => 'Text-shipping', 'text' => 'Free shipping on orders over $40.', 'size' => 15, 'color' => '', 'align' => '']],
+                    $button('Button-shipping', 'Shop coffee', 'https://example.com/shop', ['background' => '#F6F6F3', 'color' => '#16171A']),
+                ],
+            ],
         ]);
     }
 }

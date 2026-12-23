@@ -661,6 +661,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/popups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List pop-ups
+         * @description Most recently edited first, without their documents.
+         */
+        get: operations["popup.index"];
+        put?: never;
+        /**
+         * Create a pop-up
+         * @description `kind` is how it sits on the page: `modal`, `slide_in`, `bar_top`, `bar_bottom` or
+         *     `fullscreen`. `data` is the Puck document; leave it out for an empty one.
+         */
+        post: operations["popup.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/popups/{popup}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show a pop-up */
+        get: operations["popup.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a pop-up
+         * @description 204.
+         */
+        delete: operations["popup.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Save a pop-up
+         * @description Send only what changes. `data` replaces the whole document.
+         */
+        patch: operations["popup.update"];
+        trace?: never;
+    };
     "/agencies/{agency}/projects": {
         parameters: {
             query?: never;
@@ -1564,6 +1614,46 @@ export interface components {
             id: number;
             name: string;
         };
+        /**
+         * PopupKind
+         * @description How a pop-up sits on the client's page.
+         *     | |
+         *     |---|
+         *     | `modal` <br/> Centred over the page, which is dimmed behind it. |
+         *     | `slide_in` <br/> A box in the bottom corner; the page stays usable. |
+         *     | `bar_top` <br/> A strip across the top of the page. |
+         *     | `bar_bottom` <br/> A strip across the bottom of the page. |
+         *     | `fullscreen` <br/> Covers the whole page. |
+         * @enum {string}
+         */
+        PopupKind: "modal" | "slide_in" | "bar_top" | "bar_bottom" | "fullscreen";
+        /** PopupResource */
+        PopupResource: {
+            id: number;
+            name: string;
+            kind: components["schemas"]["PopupKind"];
+            status: components["schemas"]["PopupStatus"];
+            data: {
+                [key: string]: unknown;
+            };
+            created_at: string;
+            updated_at: string;
+        };
+        /**
+         * PopupStatus
+         * @description Whether a pop-up is on the client's site. Only publishing (a manager) moves it off `draft`.
+         * @enum {string}
+         */
+        PopupStatus: "draft" | "live" | "paused";
+        /** PopupSummaryResource */
+        PopupSummaryResource: {
+            id: number;
+            name: string;
+            kind: components["schemas"]["PopupKind"];
+            status: components["schemas"]["PopupStatus"];
+            created_at: string;
+            updated_at: string;
+        };
         /** ProjectResource */
         ProjectResource: {
             id: number;
@@ -1817,6 +1907,16 @@ export interface components {
             email?: string | null;
             max_uses?: number | null;
             expires_in_days?: number | null;
+        };
+        /**
+         * StorePopupRequest
+         * @description POST …/workspaces/{workspace}/popups.
+         */
+        StorePopupRequest: {
+            name: string;
+            kind: components["schemas"]["PopupKind"];
+            /** @description A Puck document ({root, content}); none sent is an empty pop-up. */
+            data?: string[] | null;
         };
         /**
          * StoreProjectRequest
@@ -2096,6 +2196,16 @@ export interface components {
             current_password: string;
             password: string;
             password_confirmation: string;
+        };
+        /**
+         * UpdatePopupRequest
+         * @description PATCH …/popups/{popup}. Send only what changes.
+         */
+        UpdatePopupRequest: {
+            name?: string;
+            kind?: components["schemas"]["PopupKind"];
+            /** @description The whole document, replaced. */
+            data?: string[];
         };
         /**
          * UpdatePreviewDataRequest
@@ -3470,6 +3580,160 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "popup.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `PopupSummaryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopupSummaryResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "popup.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorePopupRequest"];
+            };
+        };
+        responses: {
+            /** @description `PopupResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopupResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "popup.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The popup ID */
+                popup: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PopupResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopupResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "popup.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The popup ID */
+                popup: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "popup.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The popup ID */
+                popup: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdatePopupRequest"];
+            };
+        };
+        responses: {
+            /** @description `PopupResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopupResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "project.all": {

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Builder;
 
 use App\Models\Block;
+use App\Models\Popup;
 use App\Models\Style;
 use App\Models\Template;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -10,7 +11,7 @@ use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesUsers;
 use Tests\TestCase;
 
-/** Templates, blocks and styles are reached only through their own workspace and agency. */
+/** Templates, blocks, styles and pop-ups are reached only through their own workspace and agency. */
 class BuilderBoundaryTest extends TestCase
 {
     use CreatesUsers, RefreshDatabase;
@@ -27,6 +28,7 @@ class BuilderBoundaryTest extends TestCase
             'templates' => Template::factory()->for($aurora)->create(['name' => 'Secret'])->id,
             'blocks' => Block::factory()->for($aurora)->create(['name' => 'Secret'])->id,
             'styles' => Style::factory()->for($aurora)->create(['name' => 'Secret'])->id,
+            'popups' => Popup::factory()->for($aurora)->create(['name' => 'Secret'])->id,
         ];
 
         $member = $this->memberOf($agency);
@@ -56,13 +58,15 @@ class BuilderBoundaryTest extends TestCase
         Sanctum::actingAs($member);
         foreach (array_keys($ids) as $kind) {
             $this->getJson("/api/agencies/northwind-studio/workspaces/aurora-coffee/$kind")->assertNotFound();
-            $this->postJson("/api/agencies/northwind-studio/workspaces/aurora-coffee/$kind", ['name' => 'X'])->assertNotFound();
+            // A body that would be valid, so this checks the policy and not validation.
+            $this->postJson("/api/agencies/northwind-studio/workspaces/aurora-coffee/$kind", ['name' => 'X', 'kind' => 'modal'])->assertNotFound();
             $this->getJson("/api/agencies/northwind-studio/workspaces/lumen-bank/$kind")->assertOk();
         }
 
         $this->assertSame('Secret', Template::find($ids['templates'])->name);
         $this->assertSame('Secret', Block::find($ids['blocks'])->name);
         $this->assertSame('Secret', Style::find($ids['styles'])->name);
+        $this->assertSame('Secret', Popup::find($ids['popups'])->name);
         $this->assertSame(0, $theirs->templates()->count());
     }
 
@@ -70,7 +74,7 @@ class BuilderBoundaryTest extends TestCase
     {
         $this->workspaceIn($this->agency(['name' => 'Northwind Studio']), ['name' => 'Aurora Coffee']);
 
-        foreach (['templates', 'blocks', 'styles'] as $kind) {
+        foreach (['templates', 'blocks', 'styles', 'popups'] as $kind) {
             $this->getJson("/api/agencies/northwind-studio/workspaces/aurora-coffee/$kind")->assertUnauthorized();
         }
     }
