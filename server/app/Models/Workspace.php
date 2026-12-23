@@ -30,9 +30,11 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $name
  * @property string $slug
  * @property string|null $image_base_url
+ * @property string $embed_key
+ * @property list<string> $embed_domains
  * @property list<array{tag: string, value: string}> $preview_data
  */
-#[Fillable(['name', 'image_base_url', 'preview_data'])]
+#[Fillable(['name', 'image_base_url', 'preview_data', 'embed_domains'])]
 class Workspace extends Model
 {
     /** @use HasFactory<WorkspaceFactory> */
@@ -45,6 +47,7 @@ class Workspace extends Model
 
         static::creating(function (Workspace $workspace) {
             $workspace->slug ??= self::uniqueSlug($workspace->agency_id, $workspace->name);
+            $workspace->embed_key ??= Str::lower(Str::random(24));
         });
     }
 
@@ -63,6 +66,48 @@ class Workspace extends Model
                 $list,
             )), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
         );
+    }
+
+    /**
+     * The client's websites (hostnames) allowed to load its pop-ups: `example.com`, or
+     * `*.example.com` for the domain and every subdomain. Always a list, lowercase, unique.
+     *
+     * @return Attribute<list<string>, array<array-key, mixed>|null>
+     */
+    protected function embedDomains(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $json) => $json === null ? [] : json_decode($json, true),
+            set: function (?array $list) {
+                $domains = array_values(array_unique(array_map(fn ($d) => Str::lower(trim((string) $d)), $list ?? [])));
+
+                return $domains ? json_encode($domains, JSON_UNESCAPED_SLASHES) : null;
+            },
+        );
+    }
+
+    /**
+     * Whether a page at $origin (`https://www.example.com`, from the Origin header) may load
+     * this workspace's pop-ups: its host is listed, or under a listed `*.` domain.
+     */
+    public function allowsOrigin(?string $origin): bool
+    {
+        $parts = $origin ? parse_url($origin) : false;
+        if (! is_array($parts) || ! in_array($parts['scheme'] ?? null, ['http', 'https'], true) || ! isset($parts['host'])) {
+            return false;
+        }
+        $host = Str::lower($parts['host']);
+
+        foreach ($this->embed_domains as $domain) {
+            if ($host === $domain) {
+                return true;
+            }
+            if (str_starts_with($domain, '*.') && ($host === substr($domain, 2) || str_ends_with($host, substr($domain, 1)))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function getRouteKeyName(): string

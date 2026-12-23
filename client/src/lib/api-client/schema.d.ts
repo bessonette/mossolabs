@@ -661,6 +661,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/popups/{popup}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a pop-up
+         * @description Owners and admins, on a plan (402 `not_on_trial` on the trial). Renders the draft as it is
+         *     saved now (document, kind, rules) and puts it on the client's website: the embed serves
+         *     this snapshot until the next publish. 422 when the workspace lists no domains or the
+         *     pop-up is empty.
+         */
+        post: operations["popups.publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/popups/{popup}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pause a pop-up
+         * @description Owners and admins. Takes a live pop-up off the client's website; publish to put it back.
+         */
+        post: operations["popups.pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agencies/{agency}/workspaces/{workspace}/popups": {
         parameters: {
             query?: never;
@@ -1615,6 +1658,28 @@ export interface components {
             name: string;
         };
         /**
+         * PopupDevices
+         * @description Which screens a pop-up shows on.
+         *     | |
+         *     |---|
+         *     | `all` <br/> Phones and computers. |
+         *     | `desktop` <br/> Screens wider than 767 pixels. |
+         *     | `mobile` <br/> Screens 767 pixels wide or less. |
+         * @enum {string}
+         */
+        PopupDevices: "all" | "desktop" | "mobile";
+        /**
+         * PopupFrequency
+         * @description How often one visitor sees a pop-up (kept in their browser, no cookie).
+         *     | |
+         *     |---|
+         *     | `always` <br/> On every page view. |
+         *     | `once` <br/> Once, ever. |
+         *     | `days` <br/> At most once every `frequency_days` days. |
+         * @enum {string}
+         */
+        PopupFrequency: "always" | "once" | "days";
+        /**
          * PopupKind
          * @description How a pop-up sits on the client's page.
          *     | |
@@ -1627,6 +1692,17 @@ export interface components {
          * @enum {string}
          */
         PopupKind: "modal" | "slide_in" | "bar_top" | "bar_bottom" | "fullscreen";
+        /**
+         * PopupPages
+         * @description Which pages of the site a pop-up shows on.
+         *     | |
+         *     |---|
+         *     | `all` <br/> Every page. |
+         *     | `include` <br/> Only pages whose path matches one of `paths`. |
+         *     | `exclude` <br/> Every page but those whose path matches one of `paths`. |
+         * @enum {string}
+         */
+        PopupPages: "all" | "include" | "exclude";
         /** PopupResource */
         PopupResource: {
             id: number;
@@ -1636,6 +1712,25 @@ export interface components {
             data: {
                 [key: string]: unknown;
             };
+            rules: {
+                trigger: components["schemas"]["PopupTrigger"];
+                delay: number;
+                scroll: number;
+                pages: components["schemas"]["PopupPages"];
+                paths: string[];
+                devices: components["schemas"]["PopupDevices"];
+                frequency: components["schemas"]["PopupFrequency"];
+                frequency_days: number;
+                starts_at: string | null;
+                ends_at: string | null;
+            };
+            version: number;
+            published_at: string | null;
+            published_by: {
+                id: number;
+                name: string;
+            } | null;
+            has_unpublished_changes: boolean;
             created_at: string;
             updated_at: string;
         };
@@ -1651,9 +1746,23 @@ export interface components {
             name: string;
             kind: components["schemas"]["PopupKind"];
             status: components["schemas"]["PopupStatus"];
+            version: number;
+            published_at: string | null;
             created_at: string;
             updated_at: string;
         };
+        /**
+         * PopupTrigger
+         * @description When a published pop-up appears on a page.
+         *     | |
+         *     |---|
+         *     | `load` <br/> As the page loads. |
+         *     | `delay` <br/> After `delay` seconds on the page. |
+         *     | `scroll` <br/> Once the visitor has scrolled `scroll` percent of the page. |
+         *     | `exit` <br/> When the pointer leaves the top of the window (desktop; on touch screens, after 20 seconds). |
+         * @enum {string}
+         */
+        PopupTrigger: "load" | "delay" | "scroll" | "exit";
         /** ProjectResource */
         ProjectResource: {
             id: number;
@@ -1917,6 +2026,27 @@ export interface components {
             kind: components["schemas"]["PopupKind"];
             /** @description A Puck document ({root, content}); none sent is an empty pop-up. */
             data?: string[] | null;
+            /** @description The whole set, replaced; a key left out is its default. */
+            rules?: {
+                trigger?: components["schemas"]["PopupTrigger"];
+                /** @description Seconds on the page, for `delay`. */
+                delay?: number;
+                /** @description Percent of the page scrolled, for `scroll`. */
+                scroll?: number;
+                pages?: components["schemas"]["PopupPages"];
+                /** @description Paths for `include` / `exclude`: `/shop`, `/shop` (`*` is any run of characters). */
+                paths?: string[];
+                devices?: components["schemas"]["PopupDevices"];
+                frequency?: components["schemas"]["PopupFrequency"];
+                frequency_days?: number;
+                /**
+                 * Format: date-time
+                 * @description Optional dates it shows between (ISO 8601, with a time zone).
+                 */
+                starts_at?: string | null;
+                /** Format: date-time */
+                ends_at?: string | null;
+            };
         };
         /**
          * StoreProjectRequest
@@ -2206,6 +2336,27 @@ export interface components {
             kind?: components["schemas"]["PopupKind"];
             /** @description The whole document, replaced. */
             data?: string[];
+            /** @description The whole set, replaced; a key left out is its default. */
+            rules?: {
+                trigger?: components["schemas"]["PopupTrigger"];
+                /** @description Seconds on the page, for `delay`. */
+                delay?: number;
+                /** @description Percent of the page scrolled, for `scroll`. */
+                scroll?: number;
+                pages?: components["schemas"]["PopupPages"];
+                /** @description Paths for `include` / `exclude`: `/shop`, `/shop` (`*` is any run of characters). */
+                paths?: string[];
+                devices?: components["schemas"]["PopupDevices"];
+                frequency?: components["schemas"]["PopupFrequency"];
+                frequency_days?: number;
+                /**
+                 * Format: date-time
+                 * @description Optional dates it shows between (ISO 8601, with a time zone).
+                 */
+                starts_at?: string | null;
+                /** Format: date-time */
+                ends_at?: string | null;
+            };
         };
         /**
          * UpdatePreviewDataRequest
@@ -2351,6 +2502,11 @@ export interface components {
              *     `{image_base_url}/hero.png`. Null to unset.
              */
             image_base_url?: string | null;
+            /**
+             * @description The client's websites that may load its pop-ups: hostnames, no scheme or path.
+             *     `*.example.com` is the domain and every subdomain (not `*.com`).
+             */
+            embed_domains?: string[] | null;
         };
         /** UserResource */
         UserResource: {
@@ -2373,6 +2529,8 @@ export interface components {
             slug: string;
             member_ids: number[];
             image_base_url: string | null;
+            embed_key: string;
+            embed_domains: string[];
             preview_data: {
                 tag: string;
                 value: string;
@@ -3580,6 +3738,66 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "popups.publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The popup ID */
+                popup: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PopupResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopupResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "popups.pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The popup ID */
+                popup: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PopupResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopupResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "popup.index": {

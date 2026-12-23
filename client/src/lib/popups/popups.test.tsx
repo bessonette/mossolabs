@@ -1,16 +1,15 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { Render } from '@puckeditor/core/rsc'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { popupDocumentFixture } from '@/lib/fixtures'
 import { POPUP_KINDS } from '@/lib/constants'
 import { FALLBACK_DEFAULTS, POPUP_COMPONENTS, nodes, popupConfig, popupCss, popupDefaults, sameDocument, savedForm, starterDocument, type PopupDocument } from '.'
+import { renderPopup } from './render'
 import { color, font, href, idClass, imageSrc, size } from './sanitize'
+import type { PopupKind } from '@/lib/api-client/types'
 
 const config = popupConfig()
-// `as never`: the config's own Data type is narrower than a document off the API (which is the point of the test).
-const render = (data: PopupDocument, kind = 'modal') => renderToStaticMarkup(<Render config={config} data={data as never} metadata={{ kind }} />)
+const render = (data: PopupDocument, kind: PopupKind = 'modal') => renderPopup(data, kind).html
 const doc = (content: PopupDocument['content'], root: Record<string, unknown> = {}): PopupDocument => ({ root: { props: { close: true, ...root } }, content })
 
 describe('the component list', () => {

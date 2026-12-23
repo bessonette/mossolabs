@@ -5,15 +5,17 @@ import { toast } from 'sonner'
 import { WorkspaceMembersForm } from '@/components/agency/workspace-members-form'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { NameForm } from '@/components/name-form'
+import { WebsiteForm } from '@/components/popups/website-form'
 import { ErrorAlert, PageLoader } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useMembers } from '@/hooks/useMembers'
 import { useDeleteWorkspace, useSyncWorkspaceMembers, useUpdateWorkspace, useWorkspace } from '@/hooks/useWorkspaces'
+import { EMBED_URL } from '@/lib/api'
 import { fmtDate } from '@/lib/format'
 import { requireManager } from '@/lib/route-guards'
 
-// Owners and admins: rename, assign members, delete. Members are sent back to the agency.
+// Owners and admins: rename, assign members, the website pop-ups load on, delete. Members are sent back to the agency.
 export const Route = createFileRoute('/a/$agency/w/$workspace/settings')({
   loader: ({ context, params }) => requireManager(context.queryClient, params.agency),
   component: WorkspaceSettings,
@@ -25,6 +27,7 @@ function WorkspaceSettings() {
   const { data: workspace } = useWorkspace(agency, slug)
   const navigate = useNavigate()
   const rename = useUpdateWorkspace(agency, slug)
+  const website = useUpdateWorkspace(agency, slug)
   const assign = useSyncWorkspaceMembers(agency, slug)
   const remove = useDeleteWorkspace(agency)
   const members = useMembers(agency)
@@ -75,9 +78,26 @@ function WorkspaceSettings() {
       </Card>
       <Card>
         <CardHeader>
+          <CardTitle>Website</CardTitle>
+          <CardDescription>Where this client’s pop-ups and bars appear. Publishing needs at least one domain.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <WebsiteForm
+            key={workspace.embed_domains.join(',')}
+            embedKey={workspace.embed_key}
+            embedUrl={EMBED_URL}
+            domains={workspace.embed_domains}
+            error={website.error}
+            isPending={website.isPending}
+            onSubmit={(body) => website.mutate(body, { onSuccess: () => toast.success('Domains saved') })}
+          />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
           <CardTitle>Delete client</CardTitle>
           <CardDescription>
-            Created {fmtDate(workspace.created_at)}. Deleting it removes its emails, blocks and styles for everyone.
+            Created {fmtDate(workspace.created_at)}. Deleting it removes its emails, pop-ups, blocks and styles for everyone, and takes its pop-ups off its site.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -25,6 +25,7 @@ class StorePopupRequest extends FormRequest
             'kind' => ['required', Rule::enum(PopupKind::class)],
             // A Puck document ({root, content}); none sent is an empty pop-up.
             'data' => ['nullable', 'array', new PuckDocument],
+            ...PopupRules::display(),
         ];
     }
 }

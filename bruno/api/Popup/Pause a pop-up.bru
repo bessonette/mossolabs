@@ -1,0 +1,28 @@
+meta {
+  name: Pause a pop-up
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/popups/:popup/pause
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The popup ID')
+  popup: 
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Owners and admins. Takes a live pop-up off the client's website; publish to put it back.
+}

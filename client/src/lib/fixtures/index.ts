@@ -15,6 +15,7 @@ import type {
   InvitePreview,
   Member,
   Popup,
+  PopupRules,
   PopupSummary,
   Person,
   Project,
@@ -185,9 +186,9 @@ export const membersFixture: Member[] = [
 ]
 
 export const workspacesFixture: Workspace[] = [
-  { id: 1, name: 'Aurora Coffee', slug: 'aurora-coffee', member_ids: [4], image_base_url: null, preview_data: [], created_at: '2026-10-05T09:00:00.000000Z', updated_at: '2026-10-05T09:00:00.000000Z' },
-  { id: 2, name: 'Fjord Outdoor', slug: 'fjord-outdoor', member_ids: [], image_base_url: 'https://cdn.fjord-outdoor.example/email', preview_data: [{ tag: '{{ first_name }}', value: 'Ada' }], created_at: '2026-10-06T09:00:00.000000Z', updated_at: '2026-11-20T09:00:00.000000Z' },
-  { id: 3, name: 'Lumen Bank', slug: 'lumen-bank', member_ids: [4, 5], image_base_url: null, preview_data: [], created_at: '2026-10-07T09:00:00.000000Z', updated_at: '2026-10-07T09:00:00.000000Z' },
+  { id: 1, name: 'Aurora Coffee', slug: 'aurora-coffee', member_ids: [4], image_base_url: null, embed_key: 'k3x9aurora0coffee0embed1', embed_domains: ['auroracoffee.example', '*.auroracoffee.example'], preview_data: [], created_at: '2026-10-05T09:00:00.000000Z', updated_at: '2026-10-05T09:00:00.000000Z' },
+  { id: 2, name: 'Fjord Outdoor', slug: 'fjord-outdoor', member_ids: [], image_base_url: 'https://cdn.fjord-outdoor.example/email', embed_key: 'f7q2fjord0outdoor0embed2', embed_domains: [], preview_data: [{ tag: '{{ first_name }}', value: 'Ada' }], created_at: '2026-10-06T09:00:00.000000Z', updated_at: '2026-11-20T09:00:00.000000Z' },
+  { id: 3, name: 'Lumen Bank', slug: 'lumen-bank', member_ids: [4, 5], image_base_url: null, embed_key: 'b5m8lumen0bank0embed0003', embed_domains: [], preview_data: [], created_at: '2026-10-07T09:00:00.000000Z', updated_at: '2026-10-07T09:00:00.000000Z' },
 ]
 
 export const workspaceFixture: Workspace = workspacesFixture[0]
@@ -762,6 +763,19 @@ export const popupDocumentFixture: Popup['data'] = {
   ],
 }
 
+export const popupRulesFixture: PopupRules = {
+  trigger: 'delay',
+  delay: 5,
+  scroll: 50,
+  pages: 'all',
+  paths: [],
+  devices: 'all',
+  frequency: 'days',
+  frequency_days: 7,
+  starts_at: null,
+  ends_at: null,
+}
+
 export const popupFixture: Popup = {
   ...builderDates,
   id: 1,
@@ -769,10 +783,24 @@ export const popupFixture: Popup = {
   kind: 'modal',
   status: 'draft',
   data: popupDocumentFixture,
+  rules: popupRulesFixture,
+  version: 0,
+  published_at: null,
+  published_by: null,
+  has_unpublished_changes: true,
+}
+
+export const livePopupFixture: Popup = {
+  ...popupFixture,
+  status: 'live',
+  version: 3,
+  published_at: '2026-12-20T15:30:00.000000Z',
+  published_by: { id: 2, name: 'Admin User' },
+  has_unpublished_changes: false,
 }
 
 export const popupsFixture: PopupSummary[] = [
-  { ...builderDates, id: 1, name: 'Winter roast', kind: 'modal', status: 'draft' },
-  { ...builderDates, id: 2, name: 'Free shipping bar', kind: 'bar_top', status: 'live' },
-  { ...builderDates, id: 3, name: 'Newsletter nudge', kind: 'slide_in', status: 'paused' },
+  { ...builderDates, id: 1, name: 'Winter roast', kind: 'modal', status: 'draft', version: 0, published_at: null },
+  { ...builderDates, id: 2, name: 'Free shipping bar', kind: 'bar_top', status: 'live', version: 2, published_at: '2026-12-18T10:00:00.000000Z' },
+  { ...builderDates, id: 3, name: 'Newsletter nudge', kind: 'slide_in', status: 'paused', version: 1, published_at: '2026-12-01T10:00:00.000000Z' },
 ]

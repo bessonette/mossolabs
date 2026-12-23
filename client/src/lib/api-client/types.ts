@@ -26,6 +26,10 @@ export type InviteStatus = Schemas['InviteStatus']
 export type BillingStatus = Schemas['BillingStatus']
 export type PopupKind = Schemas['PopupKind']
 export type PopupStatus = Schemas['PopupStatus']
+export type PopupTrigger = Schemas['PopupTrigger']
+export type PopupPages = Schemas['PopupPages']
+export type PopupDevices = Schemas['PopupDevices']
+export type PopupFrequency = Schemas['PopupFrequency']
 
 // ---- Responses --------------------------------------------------------------------------
 export type User = Schemas['UserResource']
@@ -45,6 +49,7 @@ export type Asset = Schemas['AssetResource']
 // PuckDocument rule; its values by lib/popups/sanitize.ts.
 export type Popup = Omit<Schemas['PopupResource'], 'data'> & { data: PopupDocument }
 export type PopupSummary = Schemas['PopupSummaryResource']
+export type PopupRules = Schemas['PopupResource']['rules']
 export type LinkCheck = Schemas['LinkCheckResource']
 export type StyleSettings = Style['settings']
 export type Invite = Schemas['InviteResource']

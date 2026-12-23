@@ -1,9 +1,9 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch, jsonBody } from '@/lib/api'
-import type { Popup, PopupKind, PopupStatus, PopupSummary, StorePopupBody, UpdatePopupBody } from '@/lib/api-client/types'
+import type { Popup, PopupKind, PopupRules, PopupStatus, PopupSummary, StorePopupBody, UpdatePopupBody } from '@/lib/api-client/types'
 import { invalidateOwned, workspaceKeys, workspacePath } from './useWorkspaces'
 
-export type { Popup, PopupKind, PopupStatus, PopupSummary, StorePopupBody, UpdatePopupBody }
+export type { Popup, PopupKind, PopupRules, PopupStatus, PopupSummary, StorePopupBody, UpdatePopupBody }
 
 const base = (agency: string, workspace: string) => `${workspacePath(agency, workspace)}/popups`
 
@@ -41,6 +41,21 @@ export const useUpdatePopup = (agency: string, workspace: string, id: number) =>
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: UpdatePopupBody) => apiFetch<Popup>(`${base(agency, workspace)}/${id}`, { method: 'PATCH', ...jsonBody(body) }),
+    onSuccess: (p) => {
+      queryClient.setQueryData(popupKeys.detail(agency, workspace, id), p)
+      return invalidateOwned(queryClient, agency, workspace, popupKeys.detail(agency, workspace, id))
+    },
+  })
+}
+
+/**
+ * POST …/popups/{id}/publish (owners and admins) or …/pause: the saved draft goes on the client's
+ * site, or comes off it. 402 `not_on_trial` / `read_only`, 422 when the client has no website listed.
+ */
+export const usePopupAction = (agency: string, workspace: string, id: number, action: 'publish' | 'pause') => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => apiFetch<Popup>(`${base(agency, workspace)}/${id}/${action}`, { method: 'POST' }),
     onSuccess: (p) => {
       queryClient.setQueryData(popupKeys.detail(agency, workspace, id), p)
       return invalidateOwned(queryClient, agency, workspace, popupKeys.detail(agency, workspace, id))

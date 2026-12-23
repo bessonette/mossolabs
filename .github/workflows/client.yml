@@ -25,10 +25,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm test
-      # The server renders with a bundle of src/lib/mjml (server/resources/render/render.cjs).
-      # It is committed, so a change to the library must come with a rebuilt bundle.
+      # The server renders with bundles of src/lib/mjml and src/lib/popups (server/resources/render),
+      # and serves the embed script built from src/embed (server/resources/embed/loader.js).
+      # They are committed, so a change to the library must come with rebuilt bundles.
       - name: Render bundle is up to date
-        run: npm run build:render && git diff --exit-code -- ../server/resources/render
+        run: npm run build:render && git diff --exit-code -- ../server/resources/render ../server/resources/embed
       # `vite build && tsc -b`. Any URL works for a CI build; client/deploy/build.sh is what
       # validates VITE_API_URL for a real deploy.
       - run: npm run build

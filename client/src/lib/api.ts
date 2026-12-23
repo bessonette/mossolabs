@@ -15,6 +15,9 @@ export const BASE_URL = devProxyApiUrl() ?? (import.meta.env.VITE_API_URL || 'ht
 /** The MCP server an agent talks to with an API token: the API's origin + `/mcp` (not under `/api`). */
 export const MCP_URL = `${BASE_URL.replace(/\/+$/, '').replace(/\/api$/, '')}/mcp`
 
+/** Where clients' websites load pop-ups from (server/routes/embed.php): the API's origin + `/e`. */
+export const EMBED_URL = `${BASE_URL.replace(/\/+$/, '').replace(/\/api$/, '')}/e`
+
 // ---- Token management -----------------------------------------------------------
 // The API issues Sanctum bearer tokens (POST /login → access_token); the SPA is on another
 // origin, so no cookies. The token lives in localStorage `auth_token`.

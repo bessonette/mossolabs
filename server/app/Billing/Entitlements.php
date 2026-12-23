@@ -87,6 +87,12 @@ final readonly class Entitlements
         return $this->status !== BillingStatus::Lapsed;
     }
 
+    /** Whether run-time features work: a plan, not the trial (see ensureCanRun). */
+    public function canRun(): bool
+    {
+        return $this->canWrite() && $this->status !== BillingStatus::Trial;
+    }
+
     public function limit(string $key): ?int
     {
         return $this->limits[$key] ?? null;
@@ -97,6 +103,21 @@ final readonly class Entitlements
     {
         if (! $this->canWrite()) {
             throw new BillingException('This agency has no active plan, so it is read-only. An owner can choose a plan under Billing.', BillingException::READ_ONLY);
+        }
+    }
+
+    /**
+     * Run-time features (a pop-up live on a client's site; later, sending) are metered and
+     * never part of a trial: building and previewing are.
+     *
+     * @throws BillingException
+     */
+    public function ensureCanRun(string $what = 'Publishing to a website'): void
+    {
+        $this->ensureWritable();
+
+        if ($this->status === BillingStatus::Trial) {
+            throw new BillingException("{$what} starts when you choose a plan. On the trial you can build and preview. An owner can choose a plan under Billing.", BillingException::NOT_ON_TRIAL);
         }
     }
 

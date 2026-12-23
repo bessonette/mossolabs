@@ -8,6 +8,7 @@ use App\Models\Asset;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\AssetStore;
+use App\Services\PopupPublisher;
 use App\Services\ProjectBuilder;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
@@ -18,7 +19,7 @@ use Illuminate\Http\UploadedFile;
  *
  * One agency, Northwind Studio, with an owner, an admin and a member, and three client
  * workspaces; the member is assigned to the first only, and that one (Aurora Coffee) has a
- * brand style, a Holiday overlay, three blocks, an image (hero.jpg), two templates and two pop-ups (a modal and a top bar). The staff user belongs to
+ * brand style, a Holiday overlay, three blocks, an image (hero.jpg), two templates and two pop-ups (a draft modal and a live top bar), and its website is auroracoffee.example. The staff user belongs to
  * no agency.
  */
 class DatabaseSeeder extends Seeder
@@ -43,7 +44,8 @@ class DatabaseSeeder extends Seeder
         $agency->addMember($admin, AgencyRole::Admin);
         $agency->addMember($member, AgencyRole::Member);
 
-        $aurora = $agency->workspaces()->create(['name' => 'Aurora Coffee']);
+        // Its website, so its pop-ups can be published (the e2e fake site serves this host).
+        $aurora = $agency->workspaces()->create(['name' => 'Aurora Coffee', 'embed_domains' => ['auroracoffee.example']]);
         $agency->workspaces()->create(['name' => 'Fjord Outdoor']);
         $agency->workspaces()->create(['name' => 'Lumen Bank']);
 
@@ -51,6 +53,9 @@ class DatabaseSeeder extends Seeder
 
         $this->builder($aurora);
         $this->project($aurora, $admin, $member);
+
+        // The bar is live (rendered by the real pop-up render, like a publish from the editor).
+        app(PopupPublisher::class)->publish($aurora->popups()->where('kind', 'bar_top')->sole(), $admin);
     }
 
     /**

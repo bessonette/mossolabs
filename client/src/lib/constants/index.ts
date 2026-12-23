@@ -209,3 +209,26 @@ export const POPUP_STATUSES = ['draft', 'live', 'paused'] as const satisfies rea
 export type PopupStatus = (typeof POPUP_STATUSES)[number]
 export const POPUP_STATUS_LABELS: Record<PopupStatus, string> = { draft: 'Draft', live: 'Live', paused: 'Paused' }
 export const POPUP_STATUS_STYLES: Record<PopupStatus, BadgeVariant> = { draft: 'outline', live: 'default', paused: 'secondary' }
+
+// Display rules (Popup::DEFAULT_RULES; the embed script applies them, lib/embed/rules.ts).
+export const POPUP_TRIGGERS = ['load', 'delay', 'scroll', 'exit'] as const satisfies readonly Api.PopupTrigger[]
+export const POPUP_TRIGGER_LABELS: Record<Api.PopupTrigger, string> = {
+  load: 'As the page loads',
+  delay: 'After a delay',
+  scroll: 'After scrolling',
+  exit: 'When leaving the page',
+}
+export const POPUP_PAGES = ['all', 'include', 'exclude'] as const satisfies readonly Api.PopupPages[]
+export const POPUP_PAGES_LABELS: Record<Api.PopupPages, string> = {
+  all: 'Every page',
+  include: 'Only these pages',
+  exclude: 'Every page except these',
+}
+export const POPUP_DEVICES = ['all', 'desktop', 'mobile'] as const satisfies readonly Api.PopupDevices[]
+export const POPUP_DEVICES_LABELS: Record<Api.PopupDevices, string> = { all: 'Phones and desktops', desktop: 'Desktops only', mobile: 'Phones only' }
+export const POPUP_FREQUENCIES = ['always', 'once', 'days'] as const satisfies readonly Api.PopupFrequency[]
+export const POPUP_FREQUENCY_LABELS: Record<Api.PopupFrequency, string> = {
+  always: 'On every page view',
+  once: 'Once per visitor',
+  days: 'Again after some days',
+}

@@ -22,7 +22,8 @@ mossolabs/
 │       │   ├── schema.d.ts         GENERATED from api.json (never hand-edit)
 │       │   └── types.ts            short aliases over schema.d.ts (edit when adding resources)
 │       ├── lib/mjml/               assemble() + compile(): blocks, styles, variables → MJML → HTML
-│       ├── lib/popups/             the pop-up builder: Puck config, CSS, value guards (see "Pop-ups")
+│       ├── lib/popups/             the pop-up builder: Puck config, CSS, value guards, render (see "Pop-ups")
+│       ├── lib/embed/  embed/      the script on clients' sites (embed/loader.ts) and its rules + contract
 │       ├── hooks/                  React Query hooks, one file per resource
 │       ├── routes/                 TanStack Router file routes
 │       └── components/             shared UI (ui/ = shadcn primitives); every component has a story
@@ -155,9 +156,10 @@ navigates away).
   bundle of `client/src/lib/mjml` + `mjml-browser`, built by `npm run build:render` in `client/` (CI fails when it
   is stale). So the server renders exactly what the editor previews. One process per render (~300 ms), no file or
   network access from MJML. PHP still never parses or evaluates MJML itself. Needs `node` at runtime
-  (`NODE_BINARY`). A render also returns `text`, the plain-text version (`RenderResult::$text`).
+  (`NODE_BINARY`). A render also returns `text`, the plain-text version (`RenderResult::$text`). Pop-ups render the
+  same way (`PopupRenderer`, `resources/render/popup.cjs`), and the same build writes `resources/embed/loader.js`.
 - **CORS** is locked to `CORS_ALLOWED_ORIGINS` (defaults: `FRONTEND_URL`, the local Vite origins, the Zevo hostname).
-  Never `*`.
+  Never `*`. The one exception is `/e` (pop-up embeds), which answers each client's own listed domains itself.
 - **Tenancy:** an `Agency` is the tenant (and, later, the billable account). Users belong to it through a
   `Membership` (`agency_user`) whose `role` is an `App\Enums\AgencyRole`: `owner`, `admin` (both "managers") or
   `member`. A user can be in several agencies with a different role in each; nothing about roles lives on the user.
@@ -214,8 +216,22 @@ navigates away).
     renderer's to check (`lib/popups/sanitize.ts`).
   - It is stored exactly as sent: the popup routes skip `TrimStrings` and `ConvertEmptyStringsToNull`
     (`bootstrap/app.php`; `""` means "inherit"), and the model drops Puck's empty `zones`.
-  - `kind` (`PopupKind`) is how it sits on the page; `status` (`PopupStatus`) leaves `draft` only by publishing,
-    which needs a manager (not built yet: phase 2 adds the embed script, publishing and impression/click tracking).
+  - `kind` (`PopupKind`) is how it sits on the page; `rules` (`Popup::DEFAULT_RULES`, `PopupRules`: trigger,
+    pages, devices, frequency, dates) when it appears. Both are part of the draft, saved by anyone who builds.
+  - **Publishing** (`POST …/popups/{id}/publish`, `WorkspacePolicy::publish`: managers only) renders the saved draft
+    with `PopupRenderer` (`node resources/render/popup.cjs`, a bundle of `lib/popups/render.tsx`, built with the
+    email render) into a snapshot: `published_html`, `published_css`, `published_rules`, `published_kind`,
+    `version`+1. Edits after that change only the draft (`has_unpublished_changes`) until the next publish.
+    `PopupPublisher` does it and logs "published"/"paused" by hand. It needs `embed_domains` and content (422),
+    and `Entitlements::ensureCanRun()`: not on the trial (402 `not_on_trial`). Pausing is exempt from `writable`:
+    taking something off a client's site always works, like deleting.
+  - **The embed** (`routes/embed.php` under `/e`, outside `/api`, `EmbedController`, public): `GET /e/loader.js`
+    (built from `client/src/embed/loader.ts`) and `GET /e/{embed_key}/config`, the live snapshots for a site.
+    The config answers only an `Origin` on the workspace's `embed_domains` (`Workspace::allowsOrigin`; exact host or
+    `*.domain`), with its own CORS (that origin, `Vary: Origin`, never credentials; the app's CORS config does not
+    cover `/e`), a one-minute public cache, an ETag and `throttle:embed`. It serves nothing for a lapsed agency
+    or past `ends_at`. Its shape is `client/src/lib/embed/contract.ts` (a PHP test pins the keys). Each workspace
+    has a fixed random `embed_key` (in the snippet, so public; not a secret).
   - Pop-up images are hosted by the client (an https URL); we do not serve images to live sites.
 - **Projects** (a workspace owns `Project`s; routes `…/workspaces/{workspace}/projects/{project}` with
   `deliverables/{id}` and `tasks/{id}` bound through the project, all `Gate::authorize('build', $workspace)`;
@@ -367,7 +383,7 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 - **Pop-up builder** (`/a/$agency/w/$workspace_/popups/$popup`, `PopupEditor`): Puck (`@puckeditor/core`) laid out as
   one of our editors (elements and outline, canvas at phone or desktop width, settings), themed by mapping its
   `--puck-*` tokens to ours (`components/popups/puck-theme.css`). `lib/popups` is the one implementation of what a
-  pop-up looks like, for the editor now and the published render later:
+  pop-up looks like, in the editor and as published:
   - `config.tsx` (the Puck config): markup with **classes only, never `style=""`** (a client's CSP may forbid
     inline styles); every component `inline` with Puck's `dragRef`, so the editor adds no wrapper the published
     pop-up lacks; text is text; `data-mp-click` / `data-mp-close` are for the embed script.
@@ -380,6 +396,15 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
     New pop-ups start from the brand style (`popupDefaults`, `starterDocument`). Import `lib/popups/document`
     (not the index) outside the editor: the index brings Puck. Compare documents with `sameDocument` (Puck
     reorders keys).
+  - `render.tsx` (`renderPopup`, Puck's `Render` + `renderToStaticMarkup`) is the published HTML; the server runs it
+    (`client/render/popup.ts`). Not exported from the index.
+  - **The embed script** (`src/embed/loader.ts`, plain DOM, no React; `lib/embed/rules.ts` decides who sees what,
+    unit-tested): mounts each pop-up in an open shadow root of a `mosso-embed` element with a constructed
+    stylesheet (`adoptedStyleSheets`), so a site's CSS and CSP (no inline styles) do not touch it, one per slot
+    (box, top, bottom). It records what was shown in `localStorage` (`mosso:p{id}`) and nothing else; no
+    cookies. `e2e/embed.spec.ts` runs it on a fake client site served by Playwright.
+  - Publish, Pause and the display rules sit in the editor's toolbar (`PublishControls`, `DisplayRulesDialog`);
+    the domains and the snippet in the client's Settings (`WebsiteForm`).
 - **Guards:** `beforeLoad: requireAuth | requireGuest | requireStaff` (`lib/route-guards.ts`). After login, follow
   `?next=` with `consumeNextParam()`. The router context carries `queryClient` for `ensureQueryData` in loaders.
 - **Shared pieces — reuse, don't re-style:**
@@ -446,7 +471,7 @@ Seeded users (password `passwordpassword`): `staff@mossolabs.example` (staff, in
 Northwind Studio (`northwind-studio`), `owner@`, `admin@` and `member@mossolabs.example`. Its workspaces are Aurora
 Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee only. Aurora Coffee has a brand
 style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, an image `hero.jpg`, two templates
-("December offer" wears Holiday), two pop-ups ("Winter roast", a modal, and "Free shipping bar", a top bar), and a project "Winter roast launch" with four deliverables in different states.
+("December offer" wears Holiday), two pop-ups ("Winter roast", a draft modal, and "Free shipping bar", a live top bar; its website is `auroracoffee.example`), and a project "Winter roast launch" with four deliverables in different states.
 
 ## Running the app
 

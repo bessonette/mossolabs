@@ -42,6 +42,12 @@ class AppServiceProvider extends ServiceProvider
         // `throttle:auth` on login/register/forgot/reset (routes/api.php).
         RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
+        // `throttle:embed` on a site's pop-up config (routes/embed.php). Browsers cache it for a
+        // minute, so one visitor asks about once a minute; the limit is per IP and site, and an IP
+        // can be a whole office or a mobile carrier's NAT, so it is high: it stops a flood, not
+        // visitors. A CDN in front of /e is the answer to real volume.
+        RateLimiter::for('embed', fn (Request $request) => Limit::perMinute(600)->by($request->ip().'|'.$request->route('key')));
+
         // Reset links open the SPA (FRONTEND_URL/reset-password), which posts to /api/reset-password.
         // The API has no `password.reset` route, so Laravel's default link would throw.
         ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim((string) config('app.frontend_url'), '/')

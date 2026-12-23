@@ -2009,6 +2009,126 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/popups/{popup}/publish": {
+            "post": {
+                "operationId": "popups.publish",
+                "description": "Owners and admins, on a plan (402 `not_on_trial` on the trial). Renders the draft as it is\nsaved now (document, kind, rules) and puts it on the client's website: the embed serves\nthis snapshot until the next publish. 422 when the workspace lists no domains or the\npop-up is empty.",
+                "summary": "Publish a pop-up",
+                "tags": [
+                    "Popup"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "popup",
+                        "in": "path",
+                        "required": true,
+                        "description": "The popup ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PopupResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PopupResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/popups/{popup}/pause": {
+            "post": {
+                "operationId": "popups.pause",
+                "description": "Owners and admins. Takes a live pop-up off the client's website; publish to put it back.",
+                "summary": "Pause a pop-up",
+                "tags": [
+                    "Popup"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "popup",
+                        "in": "path",
+                        "required": true,
+                        "description": "The popup ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PopupResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PopupResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/agencies/{agency}/workspaces/{workspace}/popups": {
             "get": {
                 "operationId": "popup.index",
@@ -5606,6 +5726,26 @@
                 ],
                 "title": "PersonResource"
             },
+            "PopupDevices": {
+                "type": "string",
+                "description": "Which screens a pop-up shows on.\n| |\n|---|\n| `all` <br/> Phones and computers. |\n| `desktop` <br/> Screens wider than 767 pixels. |\n| `mobile` <br/> Screens 767 pixels wide or less. |",
+                "enum": [
+                    "all",
+                    "desktop",
+                    "mobile"
+                ],
+                "title": "PopupDevices"
+            },
+            "PopupFrequency": {
+                "type": "string",
+                "description": "How often one visitor sees a pop-up (kept in their browser, no cookie).\n| |\n|---|\n| `always` <br/> On every page view. |\n| `once` <br/> Once, ever. |\n| `days` <br/> At most once every `frequency_days` days. |",
+                "enum": [
+                    "always",
+                    "once",
+                    "days"
+                ],
+                "title": "PopupFrequency"
+            },
             "PopupKind": {
                 "type": "string",
                 "description": "How a pop-up sits on the client's page.\n| |\n|---|\n| `modal` <br/> Centred over the page, which is dimmed behind it. |\n| `slide_in` <br/> A box in the bottom corner; the page stays usable. |\n| `bar_top` <br/> A strip across the top of the page. |\n| `bar_bottom` <br/> A strip across the bottom of the page. |\n| `fullscreen` <br/> Covers the whole page. |",
@@ -5617,6 +5757,16 @@
                     "fullscreen"
                 ],
                 "title": "PopupKind"
+            },
+            "PopupPages": {
+                "type": "string",
+                "description": "Which pages of the site a pop-up shows on.\n| |\n|---|\n| `all` <br/> Every page. |\n| `include` <br/> Only pages whose path matches one of `paths`. |\n| `exclude` <br/> Every page but those whose path matches one of `paths`. |",
+                "enum": [
+                    "all",
+                    "include",
+                    "exclude"
+                ],
+                "title": "PopupPages"
             },
             "PopupResource": {
                 "type": "object",
@@ -5637,6 +5787,92 @@
                         "type": "object",
                         "additionalProperties": {}
                     },
+                    "rules": {
+                        "type": "object",
+                        "properties": {
+                            "trigger": {
+                                "$ref": "#/components/schemas/PopupTrigger"
+                            },
+                            "delay": {
+                                "type": "integer"
+                            },
+                            "scroll": {
+                                "type": "integer"
+                            },
+                            "pages": {
+                                "$ref": "#/components/schemas/PopupPages"
+                            },
+                            "paths": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "devices": {
+                                "$ref": "#/components/schemas/PopupDevices"
+                            },
+                            "frequency": {
+                                "$ref": "#/components/schemas/PopupFrequency"
+                            },
+                            "frequency_days": {
+                                "type": "integer"
+                            },
+                            "starts_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "ends_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "trigger",
+                            "delay",
+                            "scroll",
+                            "pages",
+                            "paths",
+                            "devices",
+                            "frequency",
+                            "frequency_days",
+                            "starts_at",
+                            "ends_at"
+                        ]
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "published_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "published_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "has_unpublished_changes": {
+                        "type": "boolean"
+                    },
                     "created_at": {
                         "type": "string"
                     },
@@ -5650,6 +5886,11 @@
                     "kind",
                     "status",
                     "data",
+                    "rules",
+                    "version",
+                    "published_at",
+                    "published_by",
+                    "has_unpublished_changes",
                     "created_at",
                     "updated_at"
                 ],
@@ -5680,6 +5921,15 @@
                     "status": {
                         "$ref": "#/components/schemas/PopupStatus"
                     },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "published_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "created_at": {
                         "type": "string"
                     },
@@ -5692,10 +5942,23 @@
                     "name",
                     "kind",
                     "status",
+                    "version",
+                    "published_at",
                     "created_at",
                     "updated_at"
                 ],
                 "title": "PopupSummaryResource"
+            },
+            "PopupTrigger": {
+                "type": "string",
+                "description": "When a published pop-up appears on a page.\n| |\n|---|\n| `load` <br/> As the page loads. |\n| `delay` <br/> After `delay` seconds on the page. |\n| `scroll` <br/> Once the visitor has scrolled `scroll` percent of the page. |\n| `exit` <br/> When the pointer leaves the top of the window (desktop; on touch screens, after 20 seconds). |",
+                "enum": [
+                    "load",
+                    "delay",
+                    "scroll",
+                    "exit"
+                ],
+                "title": "PopupTrigger"
             },
             "ProjectResource": {
                 "type": "object",
@@ -6557,6 +6820,66 @@
                         "description": "A Puck document ({root, content}); none sent is an empty pop-up.",
                         "items": {
                             "type": "string"
+                        }
+                    },
+                    "rules": {
+                        "type": "object",
+                        "description": "The whole set, replaced; a key left out is its default.",
+                        "properties": {
+                            "trigger": {
+                                "$ref": "#/components/schemas/PopupTrigger"
+                            },
+                            "delay": {
+                                "type": "integer",
+                                "description": "Seconds on the page, for `delay`.",
+                                "minimum": 0,
+                                "maximum": 300
+                            },
+                            "scroll": {
+                                "type": "integer",
+                                "description": "Percent of the page scrolled, for `scroll`.",
+                                "minimum": 1,
+                                "maximum": 100
+                            },
+                            "pages": {
+                                "$ref": "#/components/schemas/PopupPages"
+                            },
+                            "paths": {
+                                "type": "array",
+                                "description": "Paths for `include` / `exclude`: `/shop`, `/shop` (`*` is any run of characters).",
+                                "items": {
+                                    "type": "string",
+                                    "pattern": "#^/[^\\s<>\"'\\\\]*$#",
+                                    "maxLength": 200
+                                },
+                                "maxItems": 20
+                            },
+                            "devices": {
+                                "$ref": "#/components/schemas/PopupDevices"
+                            },
+                            "frequency": {
+                                "$ref": "#/components/schemas/PopupFrequency"
+                            },
+                            "frequency_days": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 365
+                            },
+                            "starts_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time",
+                                "description": "Optional dates it shows between (ISO 8601, with a time zone)."
+                            },
+                            "ends_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            }
                         }
                     }
                 },
@@ -7661,6 +7984,66 @@
                             "type": "string"
                         },
                         "minItems": 1
+                    },
+                    "rules": {
+                        "type": "object",
+                        "description": "The whole set, replaced; a key left out is its default.",
+                        "properties": {
+                            "trigger": {
+                                "$ref": "#/components/schemas/PopupTrigger"
+                            },
+                            "delay": {
+                                "type": "integer",
+                                "description": "Seconds on the page, for `delay`.",
+                                "minimum": 0,
+                                "maximum": 300
+                            },
+                            "scroll": {
+                                "type": "integer",
+                                "description": "Percent of the page scrolled, for `scroll`.",
+                                "minimum": 1,
+                                "maximum": 100
+                            },
+                            "pages": {
+                                "$ref": "#/components/schemas/PopupPages"
+                            },
+                            "paths": {
+                                "type": "array",
+                                "description": "Paths for `include` / `exclude`: `/shop`, `/shop` (`*` is any run of characters).",
+                                "items": {
+                                    "type": "string",
+                                    "pattern": "#^/[^\\s<>\"'\\\\]*$#",
+                                    "maxLength": 200
+                                },
+                                "maxItems": 20
+                            },
+                            "devices": {
+                                "$ref": "#/components/schemas/PopupDevices"
+                            },
+                            "frequency": {
+                                "$ref": "#/components/schemas/PopupFrequency"
+                            },
+                            "frequency_days": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 365
+                            },
+                            "starts_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time",
+                                "description": "Optional dates it shows between (ISO 8601, with a time zone)."
+                            },
+                            "ends_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            }
+                        }
                     }
                 },
                 "title": "UpdatePopupRequest"
@@ -8213,6 +8596,20 @@
                         "description": "Where the client really hosts its images: exports turn `asset:hero.png` into\n`{image_base_url}/hero.png`. Null to unset.",
                         "pattern": "^[^<>\"'\\s]*$",
                         "maxLength": 500
+                    },
+                    "embed_domains": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "description": "The client's websites that may load its pop-ups: hostnames, no scheme or path.\n`*.example.com` is the domain and every subdomain (not `*.com`).",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^(\\*\\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+                            "maxLength": 253
+                        },
+                        "maxItems": 20,
+                        "uniqueItems": true
                     }
                 },
                 "title": "UpdateWorkspaceRequest"
@@ -8280,6 +8677,15 @@
                             "null"
                         ]
                     },
+                    "embed_key": {
+                        "type": "string"
+                    },
+                    "embed_domains": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "preview_data": {
                         "type": "array",
                         "items": {
@@ -8311,6 +8717,8 @@
                     "slug",
                     "member_ids",
                     "image_base_url",
+                    "embed_key",
+                    "embed_domains",
                     "preview_data",
                     "created_at",
                     "updated_at"

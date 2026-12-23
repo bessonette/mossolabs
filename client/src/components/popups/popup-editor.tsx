@@ -6,6 +6,7 @@ import { Monitor, Palette, Smartphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { PopupKind } from '@/lib/api-client/types'
 import { popupConfig, type PopupDocument, type PopupDefaults, type PopupMetadata } from '@/lib/popups'
+import { EditorStyles } from '@/lib/popups/editor-styles'
 import { cn } from '@/lib/utils'
 import { ColorField } from './color-field'
 
@@ -44,7 +45,7 @@ export interface PopupEditorProps {
  * as a client's page will be.
  */
 export function PopupEditor({ data, kind, defaults, onChange, className }: PopupEditorProps) {
-  const config = useMemo(() => popupConfig({ defaults, colorField }), [defaults])
+  const config = useMemo(() => popupConfig({ defaults, colorField, editorStyles: EditorStyles }), [defaults])
   const metadata = useMemo<PopupMetadata>(() => ({ kind }), [kind])
   const [viewport, setViewport] = useState<PopupViewport>('desktop')
 

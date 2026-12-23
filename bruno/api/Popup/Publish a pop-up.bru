@@ -1,0 +1,31 @@
+meta {
+  name: Publish a pop-up
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/popups/:popup/publish
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The popup ID')
+  popup: 
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Owners and admins, on a plan (402 `not_on_trial` on the trial). Renders the draft as it is
+  saved now (document, kind, rules) and puts it on the client's website: the embed serves
+  this snapshot until the next publish. 422 when the workspace lists no domains or the
+  pop-up is empty.
+}

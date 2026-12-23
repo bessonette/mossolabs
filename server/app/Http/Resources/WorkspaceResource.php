@@ -10,6 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * A client workspace. `slug` is what the URLs use. `member_ids` are the user ids of the
  * `member`-role people assigned to it (owners and admins see it without being listed).
  * `preview_data` are sample values for ESP tags, shown in the editor's previews only.
+ * `embed_key` goes in the client's pop-up snippet; `embed_domains` are the sites allowed to load it.
  * Load `users`.
  *
  * @mixin Workspace
@@ -23,6 +24,8 @@ class WorkspaceResource extends JsonResource
      *   slug: string,
      *   member_ids: list<int>,
      *   image_base_url: ?string,
+     *   embed_key: string,
+     *   embed_domains: list<string>,
      *   preview_data: array<array{tag: string, value: string}>,
      *   created_at: string,
      *   updated_at: string,
@@ -36,6 +39,8 @@ class WorkspaceResource extends JsonResource
             'slug' => $this->slug,
             'member_ids' => $this->users->modelKeys(),
             'image_base_url' => $this->image_base_url,
+            'embed_key' => $this->embed_key,
+            'embed_domains' => $this->embed_domains,
             'preview_data' => $this->preview_data,
             'created_at' => $this->created_at?->toJSON(),
             'updated_at' => $this->updated_at?->toJSON(),

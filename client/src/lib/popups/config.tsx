@@ -1,8 +1,8 @@
+import type { ComponentType } from 'react'
 import type { Config, Field, Slot } from '@puckeditor/core'
 import type { PopupKind } from '@/lib/api-client/types'
 import { ALIGNS } from './css'
 import { FALLBACK_DEFAULTS, type PopupDefaults } from './document'
-import { EditorStyles } from './editor-styles'
 import { href, idClass, imageSrc, oneOf, text } from './sanitize'
 
 /**
@@ -48,6 +48,11 @@ export interface PopupConfigOptions {
   defaults?: PopupDefaults
   /** A colour control; the editor passes a picker. Without one it is a text field. */
   colorField?: (label: string) => Field<string>
+  /**
+   * The editor's stylesheet for the canvas (lib/popups/editor-styles.tsx), passed in so the
+   * config itself needs nothing of Puck's editor: the published render bundles only `Render`.
+   */
+  editorStyles?: ComponentType<{ kind: PopupKind }>
 }
 
 const alignField = (label = 'Align', withInherit = true) =>
@@ -60,7 +65,7 @@ const alignField = (label = 'Align', withInherit = true) =>
 const yesNo = (label: string) => ({ type: 'radio', label, options: [{ label: 'Yes', value: true }, { label: 'No', value: false }] }) as const
 const number = (label: string, min: number, max: number) => ({ type: 'number', label, min, max }) as const
 
-export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField }: PopupConfigOptions = {}): Config<{
+export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorStyles: EditorStyles }: PopupConfigOptions = {}): Config<{
   components: PopupProps
   root: PopupRootProps
 }> {
@@ -96,7 +101,7 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField }: PopupC
         const kind = oneOf((puck.metadata as Partial<PopupMetadata>).kind, ['modal', 'slide_in', 'bar_top', 'bar_bottom', 'fullscreen'] as const, 'modal')
         return (
           <div className={`mp-popup mp-kind-${kind}`}>
-            {puck.isEditing && <EditorStyles kind={kind} />}
+            {puck.isEditing && EditorStyles && <EditorStyles kind={kind} />}
             <div className="mp-panel" role="dialog" aria-modal={kind === 'modal' || kind === 'fullscreen' ? true : undefined}>
               <div className="mp-body">{children}</div>
               {close !== false && (

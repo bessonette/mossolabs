@@ -5,13 +5,19 @@ import { toast } from 'sonner'
 import { EditorToolbar } from '@/components/builder/editor-toolbar'
 import { EditorUnavailable } from '@/components/builder/editor-unavailable'
 import { UnsavedChangesDialog } from '@/components/builder/unsaved-changes-dialog'
+import { ConfirmDialog } from '@/components/confirm-dialog'
+import { DisplayRulesDialog } from '@/components/popups/display-rules-dialog'
 import { PopupEditor } from '@/components/popups/popup-editor'
+import { PublishControls } from '@/components/popups/publish-controls'
 import { NativeSelect } from '@/components/ui/native-select'
+import { useAgency } from '@/hooks/useAgencies'
 import { useSaveShortcut, useUnsavedChangesGuard } from '@/hooks/useEditorGuards'
-import { usePopup, useUpdatePopup, type Popup, type PopupKind, type UpdatePopupBody } from '@/hooks/usePopups'
+import { usePopup, usePopupAction, useUpdatePopup, type Popup, type PopupKind, type PopupRules, type UpdatePopupBody } from '@/hooks/usePopups'
 import { useStyles, type Style } from '@/hooks/useStyles'
+import { useWorkspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
-import { POPUP_KIND_LABELS, POPUP_KINDS, toOptions } from '@/lib/constants'
+import { canManage, POPUP_KIND_LABELS, POPUP_KINDS, toOptions } from '@/lib/constants'
+import { plural } from '@/lib/format'
 import { errorMessage } from '@/lib/errors'
 import { popupDefaults, sameDocument, savedForm, type PopupDocument } from '@/lib/popups'
 
@@ -37,20 +43,24 @@ function PopupEditorPage() {
   return <PopupEditorScreen key={popup.data.id} agency={agency} workspace={workspace} popup={popup.data} styles={styles.data} back={back} />
 }
 
-/** The pop-up as edited: name and kind here, the document from Puck's onChange. */
-type Draft = { name: string; kind: PopupKind; data: PopupDocument }
+/** The pop-up as edited: name, kind and display rules here, the document from Puck's onChange. */
+type Draft = { name: string; kind: PopupKind; rules: PopupRules; data: PopupDocument }
+
+const sameRules = (a: PopupRules, b: PopupRules) =>
+  (Object.keys(a) as (keyof PopupRules)[]).every((k) => JSON.stringify(a[k]) === JSON.stringify(b[k]))
 
 function changesOf(draft: Draft, saved: Popup): UpdatePopupBody {
   const out: UpdatePopupBody = {}
   // The server trims the name: compare what it will store, or a trailing space stays "unsaved" for ever.
   if (draft.name.trim() !== saved.name) out.name = draft.name.trim()
   if (draft.kind !== saved.kind) out.kind = draft.kind
+  if (!sameRules(draft.rules, saved.rules)) out.rules = draft.rules
   if (!sameDocument(draft.data, saved.data)) out.data = savedForm(draft.data)
   return out
 }
 
 function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency: string; workspace: string; popup: Popup; styles: Style[]; back: React.ReactNode }) {
-  const [draft, setDraft] = useState<Draft>(() => ({ name: popup.name, kind: popup.kind, data: popup.data }))
+  const [draft, setDraft] = useState<Draft>(() => ({ name: popup.name, kind: popup.kind, rules: popup.rules, data: popup.data }))
   // What Puck was given: it keeps its own working copy, so this must not change while it is mounted.
   const [initial] = useState(popup.data)
   const update = useUpdatePopup(agency, workspace, popup.id)
@@ -66,6 +76,14 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
   const blocker = useUnsavedChangesGuard(dirty)
   const fieldError = (f: string) => (isApiError(update.error) ? update.error.fieldError(f) : undefined)
 
+  const canPublish = canManage(useAgency(agency).data?.role)
+  const domains = useWorkspace(agency, workspace).data?.embed_domains ?? []
+  const publish = usePopupAction(agency, workspace, popup.id, 'publish')
+  const pause = usePopupAction(agency, workspace, popup.id, 'pause')
+  const [confirmPublish, setConfirmPublish] = useState(false)
+  const [rulesOpen, setRulesOpen] = useState(false)
+  const site = domains.length === 0 ? 'the client’s site' : domains.length === 1 ? domains[0] : `${domains[0]} and ${plural(domains.length - 1, 'other domain')}`
+
   return (
     <>
       <div className="flex min-h-0 flex-col bg-background lg:h-full lg:flex-1">
@@ -77,6 +95,22 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
           nameError={fieldError('name')}
           status={update.isPending ? 'saving' : dirty ? 'dirty' : 'saved'}
           onSave={save}
+          actions={
+            <PublishControls
+              popup={popup}
+              dirty={dirty}
+              canPublish={canPublish}
+              onRules={() => setRulesOpen(true)}
+              onPublish={() => setConfirmPublish(true)}
+              onPause={() =>
+                pause.mutate(undefined, {
+                  onSuccess: () => toast.success('Paused. It leaves the site within a minute.'),
+                  onError: (e) => toast.error(errorMessage(e)),
+                })
+              }
+              pending={publish.isPending ? 'publish' : pause.isPending ? 'pause' : undefined}
+            />
+          }
           controls={
             <NativeSelect
               size="sm"
@@ -90,6 +124,35 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
         />
         <PopupEditor data={initial} kind={draft.kind} defaults={defaults} onChange={(data) => setDraft((d) => ({ ...d, data }))} />
       </div>
+      <DisplayRulesDialog
+        open={rulesOpen}
+        onOpenChange={setRulesOpen}
+        rules={draft.rules}
+        onApply={(rules) => {
+          setDraft((d) => ({ ...d, rules }))
+          setRulesOpen(false)
+        }}
+      />
+      <ConfirmDialog
+        open={confirmPublish}
+        onOpenChange={(open) => {
+          setConfirmPublish(open)
+          if (!open) publish.reset()
+        }}
+        title={popup.status === 'live' ? 'Publish the changes?' : `Publish “${popup.name}”?`}
+        description={`It goes on ${site} within a minute, for every visitor its display rules match.`}
+        confirmLabel="Publish"
+        isPending={publish.isPending}
+        error={publish.error}
+        onConfirm={() =>
+          publish.mutate(undefined, {
+            onSuccess: (p) => {
+              setConfirmPublish(false)
+              toast.success(`Published version ${p.version}`)
+            },
+          })
+        }
+      />
       <UnsavedChangesDialog open={blocker.status === 'blocked'} onStay={() => blocker.reset?.()} onLeave={() => blocker.proceed?.()} />
     </>
   )

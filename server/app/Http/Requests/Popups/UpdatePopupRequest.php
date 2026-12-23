@@ -25,6 +25,7 @@ class UpdatePopupRequest extends FormRequest
             'kind' => ['sometimes', 'required', Rule::enum(PopupKind::class)],
             // The whole document, replaced.
             'data' => ['sometimes', 'required', 'array', new PuckDocument],
+            ...PopupRules::display(),
         ];
     }
 }
