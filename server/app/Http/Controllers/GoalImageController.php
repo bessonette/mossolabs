@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Goal;
 use App\Services\Goals\GoalImage;
 use App\Services\Goals\GoalOpens;
+use App\Support\DrawOnce;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * The goal image in emails (prefix /g, outside /api, public): `GET /g/{public_id}.png`, drawn
@@ -33,9 +33,8 @@ class GoalImageController extends Controller
 
         $terms = $goal->workspace->agency->entitlements();
         $banded = $request->boolean('preview') || ! $terms->canRun();
-        // Drawn once while the goal is unchanged (any change moves updated_at), kept a minute.
-        $key = "goal-png:{$goal->id}:{$goal->updated_at?->getTimestampMs()}:".(int) $banded;
-        $bytes = base64_decode(Cache::remember($key, 60, fn () => base64_encode($image->render($goal, $banded))));
+        // Drawn once while the goal is unchanged (a save clears it), by one request while the others wait.
+        $bytes = DrawOnce::remember(GoalImage::cacheKey($goal, $banded), 300, fn () => $image->render($goal, $banded));
         if (! $banded) {
             $opens->record($goal, $terms, $request->ip());
         }

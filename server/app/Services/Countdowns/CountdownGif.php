@@ -7,8 +7,11 @@ use App\Enums\CountdownMode;
 use App\Models\Countdown;
 use App\Services\Fonts\Fonts;
 use App\Services\ImageBander;
+use App\Support\DrawOnce;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use GdImage;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Draws a countdown as an animated GIF for an email: the time left now, then a frame a second
@@ -55,6 +58,44 @@ class CountdownGif
     private const UNIT_SECONDS = ['d' => 86_400, 'h' => 3600, 'm' => 60, 's' => 1];
 
     public function __construct(private readonly ImageBander $bander, private readonly Fonts $fonts) {}
+
+    /**
+     * The start of the window `$now` falls in (`countdowns.gif_window` seconds, aligned to the
+     * clock so every app instance asks for the same copy). One drawing serves the window.
+     */
+    public static function windowStart(CarbonInterface $now): CarbonImmutable
+    {
+        $window = (int) config('countdowns.gif_window');
+
+        return CarbonImmutable::createFromTimestampUTC(intdiv($now->getTimestamp(), $window) * $window);
+    }
+
+    /**
+     * Where a window's drawing is kept: the countdown as it is stored (`DrawOnce::fingerprint`, so a
+     * drawing of the old timing or look finished after a save is never served), banded or not, and
+     * the window.
+     *
+     * @param  array<string, mixed>|null  $stored  raw attributes to key on instead of the current ones
+     */
+    public static function cacheKey(Countdown $countdown, bool $banded, CarbonInterface $windowStart, ?array $stored = null): string
+    {
+        $fingerprint = DrawOnce::fingerprint($stored ?? $countdown->getAttributes());
+
+        return "countdown-gif:{$countdown->id}:{$fingerprint}:".(int) $banded.':'.$windowStart->getTimestamp();
+    }
+
+    /**
+     * Clears the current window's drawings (banded and live) of the countdown as `$stored` holds it.
+     *
+     * @param  array<string, mixed>  $stored
+     */
+    public static function forget(Countdown $countdown, array $stored): void
+    {
+        $start = self::windowStart(now());
+        foreach ([true, false] as $banded) {
+            Cache::forget(self::cacheKey($countdown, $banded, $start, $stored));
+        }
+    }
 
     /**
      * The GIF's bytes at $now. With $banded every frame carries the "preview" band (a preview,

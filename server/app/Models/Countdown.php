@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CountdownAfter;
 use App\Enums\CountdownMode;
 use App\Models\Concerns\BelongsToWorkspace;
+use App\Services\Countdowns\CountdownGif;
 use Database\Factories\CountdownFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -105,6 +106,9 @@ class Countdown extends Model
             $countdown->slug ??= self::uniqueSlug($countdown->workspace_id, $countdown->name);
             $countdown->public_id ??= Str::lower(Str::random(24));
         });
+        // A save or a delete clears the email image's kept drawing (the next open draws afresh).
+        static::updated(fn (Countdown $countdown) => CountdownGif::forget($countdown, $countdown->getRawOriginal()));
+        static::deleted(fn (Countdown $countdown) => CountdownGif::forget($countdown, $countdown->getAttributes()));
     }
 
     public static function uniqueSlug(int $workspaceId, string $name): string

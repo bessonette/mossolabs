@@ -6,7 +6,9 @@ use App\Models\Goal;
 use App\Services\Countdowns\CountdownGif;
 use App\Services\Fonts\Fonts;
 use App\Services\ImageBander;
+use App\Support\DrawOnce;
 use GdImage;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Draws a goal as a PNG for an email: the bar (or segments, a thermometer, a ring) filled as far
@@ -20,6 +22,31 @@ use GdImage;
  */
 class GoalImage
 {
+    /**
+     * Where a drawing is kept: the goal as it is stored (`DrawOnce::fingerprint`, so a drawing of
+     * the old numbers finished after a save is never served), banded or not.
+     *
+     * @param  array<string, mixed>|null  $stored  raw attributes to key on instead of the current ones
+     */
+    public static function cacheKey(Goal $goal, bool $banded, ?array $stored = null): string
+    {
+        $fingerprint = DrawOnce::fingerprint($stored ?? $goal->getAttributes());
+
+        return "goal-png:{$goal->id}:{$fingerprint}:".(int) $banded;
+    }
+
+    /**
+     * Clears the drawings (banded and live) of the goal as `$stored` holds it.
+     *
+     * @param  array<string, mixed>  $stored
+     */
+    public static function forget(Goal $goal, array $stored): void
+    {
+        foreach ([true, false] as $banded) {
+            Cache::forget(self::cacheKey($goal, $banded, $stored));
+        }
+    }
+
     public const SCALE = CountdownGif::SCALE;
 
     /** How much larger the shapes are drawn before they are shrunk. */

@@ -293,7 +293,7 @@ navigates away).
     a `start` (where the bar begins, below the target), an optional `supporters` count, `milestones`
     (`[{amount, label}]`, at most 10) and `stretch` targets (above the target, at most 5): past one target the bar
     measures to the next (`goalTarget`), and `{target}` / `{left}` follow it.
-  - **Countdowns in emails:** a deadline countdown is also an animated GIF, drawn at each open by
+  - **Countdowns in emails:** a deadline countdown is also an animated GIF, drawn by
     `CountdownGif` (GD + `GifEncoder`, fonts bundled in `resources/fonts`): the time left, then a frame a second
     for a minute (only the changed digits), drawn at twice its `gif.width`. MJML names it by its fixed `slug`
     (`<mj-image src="countdown:slug" />`, resolved like `asset:` by `assemble()`); `gif` is its whole look
@@ -303,19 +303,24 @@ navigates away).
     client's upload (`u:{id}`, below).
     Later frames are cut from the first with the new digit drawn in, so tiles, shadow and split are drawn once;
     a byte-budget test holds the heaviest look under 200 KB. The image is public at `GET /c/{public_id}.gif` (`routes/countdowns.php`,
-    `CountdownImageController`, `throttle:countdown-image`): never cached, `Cross-Origin-Resource-Policy:
-    cross-origin`, other query parameters ignored. `?preview=1` (the editor, a server render, test sends) and an
+    `CountdownImageController`, `throttle:countdown-image`): never cached by the reader, `Cross-Origin-Resource-Policy:
+    cross-origin`, other query parameters ignored. **Drawn once a window, never per open** (decided with the user
+    2026-12-24; a drawing costs 80–280 ms): every open in the same clock-aligned window
+    (`countdowns.gif_window`, `COUNTDOWN_GIF_WINDOW`, 60 s) gets the GIF of the window's start, so a reader may
+    see a time up to a minute behind (mail clients cache images anyway). `DrawOnce` keeps it in the cache and
+    lets one request draw while the others wait (no stampede when a copy expires mid-send); a save or delete
+    clears the window's copies (`CountdownGif::forget`, model events; the key also holds a hash of the stored row, `DrawOnce::fingerprint`, so a drawing of the old values finished after a save is never served; a stuck drawing is waited on 2 s at most). `?preview=1` (the editor, a server render, test sends) and an
     agency not on a plan get the "preview" band and count nothing; otherwise each open adds to `countdown_stats`
     (`CountdownOpens`) and, once per visitor per countdown per UTC day (`Visitors`, shared with pop-up views),
     to the `views` meter. Proxied mail clients (Gmail, Apple) fold many readers into one address, so billed
     opens err low. Evergreen countdowns cannot be in an email (a blank image, and a warning in the editor).
     While a countdown was opened in the last 30 days (`opens_30d`), changing its timing or look or deleting it
     is a manager's. `POST …/countdowns/preview` draws a draft (unbanded, uncounted) for the look dialog.
-  - **Goals in emails** work the same way: a PNG drawn at each open with the numbers of that moment
+  - **Goals in emails** work the same way: a PNG with the numbers as last saved
     (`GoalImage`, GD, the countdown image's fonts; numbers from `GoalNumbers`, the PHP twin of `lib/embed/live.ts`,
     held to the same cases), named by its fixed `slug` (`<mj-image src="goal:slug" />`), public at
-    `GET /g/{public_id}.png` (`routes/goals.php`, `GoalImageController`, `throttle:goal-image`; drawn once per
-    `updated_at`, cached a minute). `image` is its look (`Goal::IMAGE_DEFAULTS`: shape `bar|segments|thermometer|ring`,
+    `GET /g/{public_id}.png` (`routes/goals.php`, `GoalImageController`, `throttle:goal-image`; drawn once through
+    `DrawOnce` and kept until the goal is saved or deleted, which clears it: `GoalImage::forget`). `image` is its look (`Goal::IMAGE_DEFAULTS`: shape `bar|segments|thermometer|ring`,
     colours, font, `text` / `supporters_text` with the element's tokens, milestones, sizes). `?preview=1` and an
     agency not on a plan get the band; otherwise opens go to `goal_stats` and the `views` meter (`GoalOpens`).
     The numbers stay anyone's to move; while it was opened in the last 30 days, changing the look or deleting it

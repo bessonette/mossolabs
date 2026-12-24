@@ -284,6 +284,26 @@ class GoalImageTest extends TestCase
         $this->assertSame(0, GoalStat::count());
     }
 
+    public function test_a_change_to_the_goal_clears_its_drawing(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $goal = $this->goal();
+        $open = fn () => $this->get("/g/{$goal->public_id}.png")->assertOk()->getContent();
+        $before = $open();
+        $this->assertSame($before, $open());
+
+        // New numbers in the same second as the last save: the next open draws them, even when
+        // a drawing of the old numbers, begun before the save, is kept after it.
+        $stale = GoalImage::cacheKey($goal->refresh(), false);
+        $goal->update(['current' => 4800]);
+        cache()->put($stale, base64_encode($before), 300);
+        $this->assertNotSame($before, $open());
+        $key = GoalImage::cacheKey($goal->refresh(), false);
+        $this->assertTrue(cache()->has($key));
+        $goal->delete();
+        $this->assertFalse(cache()->has($key));
+    }
+
     public function test_a_server_render_shows_the_preview_image(): void
     {
         $goal = $this->goal(['slug' => 'food-bank']);

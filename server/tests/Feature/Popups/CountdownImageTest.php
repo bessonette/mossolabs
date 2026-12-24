@@ -8,6 +8,7 @@ use App\Models\CountdownStat;
 use App\Models\Workspace;
 use App\Services\Countdowns\CountdownGif;
 use App\Services\EmailRenderer;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
@@ -162,12 +163,57 @@ class CountdownImageTest extends TestCase
 
     public function test_the_last_seconds_end_on_its_text(): void
     {
+        // At the start of a window, so the GIF starts now.
+        $this->travelTo(now()->startOfMinute());
         $countdown = $this->countdown(['ends_at' => now()->addSeconds(5), 'after' => 'text', 'ended_text' => 'Over']);
 
         // 5, 4, 3, 2, 1, then the text, whole.
         $frames = self::frames($this->get("/c/{$countdown->public_id}.gif")->getContent());
         $this->assertCount(6, $frames);
         $this->assertSame(960, $frames[5]['w']);
+    }
+
+    public function test_one_drawing_serves_a_window_and_a_save_clears_it(): void
+    {
+        $this->travelTo(now()->setTime(12, 0));
+        $countdown = $this->countdown();
+        $draws = 0;
+        $this->app->extend(CountdownGif::class, function (CountdownGif $gif) use (&$draws) {
+            return new class($gif, $draws) extends CountdownGif
+            {
+                public function __construct(private CountdownGif $inner, private int &$draws) {}
+
+                public function render(Countdown $countdown, CarbonInterface $now, bool $banded = false, ?array $look = null): string
+                {
+                    $this->draws++;
+
+                    return $this->inner->render($countdown, $now, $banded, $look);
+                }
+            };
+        });
+        $open = fn () => $this->get("/c/{$countdown->public_id}.gif")->assertOk()->getContent();
+
+        // Every open in the minute gets the GIF of its start, drawn once.
+        $first = $open();
+        $this->travelTo(now()->setTime(12, 0, 40));
+        $this->assertSame($first, $open());
+        $this->assertSame(1, $draws);
+        // The next minute is drawn afresh, from its start.
+        $this->travelTo(now()->setTime(12, 1, 5));
+        $this->assertNotSame($first, $next = $open());
+        $this->assertSame(2, $draws);
+
+        // A save clears the window's copy, even one in the same second as the last save.
+        $this->travelTo(now()->setTime(12, 1, 6));
+        $countdown->update(['ends_at' => $countdown->ends_at->addHour()]);
+        $countdown->update(['ends_at' => $countdown->ends_at->addHour()]);
+        $this->assertNotSame($next, $open());
+        $this->assertSame(3, $draws);
+        // A delete clears it too.
+        $key = CountdownGif::cacheKey($countdown->refresh(), false, CountdownGif::windowStart(now()));
+        $this->assertTrue(cache()->has($key));
+        $countdown->delete();
+        $this->assertFalse(cache()->has($key));
     }
 
     public function test_without_seconds_it_is_one_frame(): void

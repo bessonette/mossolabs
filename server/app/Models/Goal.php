@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\GoalFormat;
 use App\Models\Concerns\BelongsToWorkspace;
+use App\Services\Goals\GoalImage;
 use Database\Factories\GoalFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -103,6 +104,9 @@ class Goal extends Model
             $goal->slug ??= self::uniqueSlug($goal->workspace_id, $goal->name);
             $goal->public_id ??= Str::lower(Str::random(24));
         });
+        // A save (its numbers or its look) or a delete clears the email image's kept drawing.
+        static::updated(fn (Goal $goal) => GoalImage::forget($goal, $goal->getRawOriginal()));
+        static::deleted(fn (Goal $goal) => GoalImage::forget($goal, $goal->getAttributes()));
     }
 
     public static function uniqueSlug(int $workspaceId, string $name): string

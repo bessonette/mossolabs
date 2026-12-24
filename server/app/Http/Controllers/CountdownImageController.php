@@ -5,15 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Countdown;
 use App\Services\Countdowns\CountdownGif;
 use App\Services\Countdowns\CountdownOpens;
+use App\Support\DrawOnce;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Cache;
 
 /**
- * The countdown image in emails (prefix /c, outside /api, public): `GET /c/{public_id}.gif`,
- * drawn at each request, so whoever opens the email sees the time left then.
+ * The countdown image in emails (prefix /c, outside /api, public): `GET /c/{public_id}.gif`, the
+ * time left as of the current window (`countdowns.gif_window`, a minute): one drawing serves every
+ * open in it, drawn by one request while the others wait (DrawOnce). A save clears it.
  *
- * Never cached (a mail client or its proxy that keeps a copy shows an old time), and loadable
+ * Never cached by the reader (a mail client or its proxy that keeps a copy shows an old time), and loadable
  * from any page or mail client. `?preview=1` is a preview (the app, a test send): it carries
  * the "preview" band and is not counted, so it is no use in a real email. An agency not on a
  * plan (the trial, or lapsed) gets the band too, and nothing is counted. Any other query
@@ -36,13 +37,10 @@ class CountdownImageController extends Controller
         $terms = $countdown->workspace->agency->entitlements();
         $preview = $request->boolean('preview');
         $banded = $preview || ! $terms->canRun();
-        // Readers in the same second get the same image: drawn once, kept a few seconds. Keyed by
-        // the seconds left (what the image shows), so a flood costs one drawing a second.
-        $now = now();
-        $left = $gif->secondsLeft($countdown, $now) ?? 'none';
-        $key = "countdown-gif:{$countdown->id}:{$countdown->updated_at?->getTimestampMs()}:".(int) $banded.":$left";
-        $bytes = base64_decode(Cache::remember($key, $left === 0 || $left === 'none' ? 60 : 5,
-            fn () => base64_encode($gif->render($countdown, $now, $banded))));
+        // Every open in the window gets the GIF of its start: a flood costs one drawing a window.
+        $start = CountdownGif::windowStart(now());
+        $bytes = DrawOnce::remember(CountdownGif::cacheKey($countdown, $banded, $start), (int) config('countdowns.gif_window') + 5,
+            fn () => $gif->render($countdown, $start, $banded));
         if (! $banded) {
             $opens->record($countdown, $terms, $request->ip());
         }
