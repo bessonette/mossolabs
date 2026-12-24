@@ -508,9 +508,12 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
     stylesheet (`adoptedStyleSheets`), so a site's CSS and CSP (no inline styles) do not touch it, one per slot
     (box, top, bottom). It records what was shown in `localStorage` (`mosso:p{id}`), an evergreen countdown's start
     (`mosso:c{id}`) and a sign-up (`mosso:s{id}`: that pop-up never shows to them again), and nothing else; no
-    cookies. `e2e/embed.spec.ts` runs it on a fake client site served by Playwright.
+    cookies. It loads nothing from anyone else, with one exception: Cloudflare's Turnstile script, only for a
+    form whose client turned it on (`humanCheck`; its own rules live in `TURNSTILE_CSS`, not the snapshot).
+    `e2e/embed.spec.ts` runs it on a fake client site served by Playwright.
   - Publish, Pause, the display rules and Stats sit in the editor's toolbar (`PublishControls`,
-    `DisplayRulesDialog`, `PopupStatsPanel`); the domains and the snippet in the client's Settings (`WebsiteForm`).
+    `DisplayRulesDialog`, `PopupStatsPanel`); the domains and the snippet in the client's Settings (`WebsiteForm`),
+    and below them the Turnstile keys (`TurnstileForm`, the "Spam check" card).
 - **Guards:** `beforeLoad: requireAuth | requireGuest | requireStaff` (`lib/route-guards.ts`). After login, follow
   `?next=` with `consumeNextParam()`. The router context carries `queryClient` for `ensureQueryData` in loaders.
 - **Shared pieces — reuse, don't re-style:**
