@@ -25,7 +25,8 @@ import { useStyles, type Style } from '@/hooks/useStyles'
 import { useVisualBuilder } from '@/hooks/useVisualBuilder'
 import { useUpdatePreviewData, useWorkspace, type Workspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
-import { previewAssetUrls, withBuildMarks } from '@/lib/builder'
+import { previewAssetUrls, previewCountdownUrls, withBuildMarks, type CountdownLinks } from '@/lib/builder'
+import { useCountdowns } from '@/hooks/useLiveElements'
 import { errorMessage } from '@/lib/errors'
 import { applyPreviewData, detectTags, includedSlugs, resolveSettings, toVariables, unsetVariables, variableUses } from '@/lib/mjml'
 
@@ -41,6 +42,8 @@ function BlockEditorPage() {
   const styles = useStyles(agency, workspace)
   const assets = useAssets(agency, workspace)
   const ws = useWorkspace(agency, workspace)
+  // Not waited for: without them a countdown in the block is only a warning.
+  const countdowns = useCountdowns(agency, workspace)
 
   const back = (
     <Link to="/a/$agency/w/$workspace/blocks" params={{ agency, workspace }} className="inline-flex items-center gap-1 hover:text-foreground">
@@ -60,12 +63,16 @@ function BlockEditorPage() {
       blocks={blocks.data}
       styles={styles.data}
       assets={assets.data}
+      countdowns={countdowns.data ?? NO_COUNTDOWNS}
+      countdownsLoaded={!!countdowns.data}
       imageBaseUrl={ws.data.image_base_url}
       previewData={ws.data.preview_data}
       back={back}
     />
   )
 }
+
+const NO_COUNTDOWNS: readonly CountdownLinks[] = []
 
 /** The block's fields as edited; its MJML lives in useVisualBuilder (with its undo history). */
 type Draft = { name: string; description: string }
@@ -85,6 +92,8 @@ function BlockEditor({
   blocks,
   styles,
   assets,
+  countdowns,
+  countdownsLoaded,
   imageBaseUrl,
   previewData,
   back,
@@ -95,6 +104,9 @@ function BlockEditor({
   blocks: Block[]
   styles: Style[]
   assets: Asset[]
+  countdowns: readonly CountdownLinks[]
+  /** False while they load (or failed): exports that show one wait for them. */
+  countdownsLoaded: boolean
   imageBaseUrl: Workspace['image_base_url']
   previewData: Workspace['preview_data']
   back: React.ReactNode
@@ -124,9 +136,10 @@ function BlockEditor({
   const usedBy = useMemo(() => blocks.filter((b) => b.id !== block.id && includedSlugs(b.mjml).includes(block.slug)), [blocks, block])
   // In the editor, images are the clean signed links; the export picks its own URLs.
   const images = useMemo(() => previewAssetUrls(assets), [assets])
+  const countdownUrls = useMemo(() => previewCountdownUrls(countdowns), [countdowns])
   const source = useMemo(
-    () => ({ mjml: builder.mjml, blocks: withDraft, brand, overlay, assets: images }),
-    [builder.mjml, withDraft, brand, overlay, images],
+    () => ({ mjml: builder.mjml, blocks: withDraft, brand, overlay, assets: images, countdowns: countdownUrls }),
+    [builder.mjml, withDraft, brand, overlay, images, countdownUrls],
   )
   const variables = useMemo(() => toVariables(resolveSettings(brand?.settings, overlay?.settings)), [brand, overlay])
   const otherBlocks = useMemo(() => blocks.filter((b) => b.id !== block.id), [blocks, block.id])
@@ -163,7 +176,7 @@ function BlockEditor({
               <>
                 <InsertBlockMenu blocks={otherBlocks} onInsert={builder.insertSnippet} />
                 <InsertImageMenu assets={assets} agency={agency} workspace={workspace} onInsert={builder.insertSnippet} />
-                <ExportMenu source={source} name={draft.name} assets={assets} imageBaseUrl={imageBaseUrl} onSetImageHost={setImageHost} />
+                <ExportMenu source={source} name={draft.name} assets={assets} imageBaseUrl={imageBaseUrl} countdowns={countdownsLoaded ? countdowns : null} onSetImageHost={setImageHost} />
               </>
             }
           />

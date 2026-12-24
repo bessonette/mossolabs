@@ -6,6 +6,8 @@ use App\Billing\Usage;
 use App\Enums\AgencyRole;
 use App\Models\Agency;
 use App\Models\Asset;
+use App\Models\Countdown;
+use App\Models\CountdownStat;
 use App\Models\PopupStat;
 use App\Models\User;
 use App\Models\Workspace;
@@ -212,7 +214,12 @@ class DatabaseSeeder extends Seeder
         $countdown = $workspace->countdowns()->create([
             'name' => 'Winter roast ends', 'mode' => 'deadline', 'ends_at' => now()->setTimezone('America/New_York')->addDays(10)->setTime(23, 59)->utc(),
             'timezone' => 'America/New_York', 'after' => 'hide_popup',
+            // Its email image in the brand's colours, opened in emails for the past week.
+            'gif' => [...Countdown::GIF_DEFAULTS, 'background' => '#FFFFFF', 'color' => '#2B211B', 'label_color' => '#7A6A5E', 'font' => 'serif'],
         ]);
+        foreach (range(1, 7) as $daysAgo) {
+            CountdownStat::create(['countdown_id' => $countdown->id, 'day' => now()->utc()->subDays($daysAgo)->toDateString(), 'opens' => 900 - $daysAgo * 110]);
+        }
         $workspace->countdowns()->create(['name' => 'First-visit offer', 'mode' => 'evergreen', 'duration' => 900, 'after' => 'text', 'ended_text' => 'The offer has ended.']);
         $goal = $workspace->goals()->create(['name' => 'Coffee for the food bank', 'current' => 3120, 'target' => 5000, 'format' => 'currency', 'currency' => 'USD']);
 

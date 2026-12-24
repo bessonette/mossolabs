@@ -1,17 +1,20 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Plus, Timer } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { CountdownDialog } from '@/components/popups/countdown-dialog'
+import { CountdownEmailDialog } from '@/components/popups/countdown-email-dialog'
 import { CountdownTable } from '@/components/popups/countdown-table'
 import { EmptyState, ErrorAlert, PageLoader } from '@/components/query-state'
 import { SectionHeader } from '@/components/section-header'
 import { Button } from '@/components/ui/button'
 import { useCanWrite } from '@/hooks/useAgencies'
-import { useCountdowns, useDeleteLiveElement, useSaveCountdown, type Countdown } from '@/hooks/useLiveElements'
+import { previewCountdownImage, useCountdowns, useDeleteLiveElement, useSaveCountdown, type Countdown, type CountdownLook } from '@/hooks/useLiveElements'
 import { plural } from '@/lib/format'
-import { usedByText } from '@/lib/live-elements'
+import { gifBrandColours, usedByText } from '@/lib/live-elements'
+import { resolveSettings } from '@/lib/mjml/settings'
+import { useStyles } from '@/hooks/useStyles'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace/countdowns')({
   component: CountdownsPage,
@@ -26,12 +29,27 @@ function CountdownsPage() {
   // `null`: a new one; a countdown: editing it; undefined: closed.
   const [editing, setEditing] = useState<Countdown | null | undefined>(undefined)
   const [deleting, setDeleting] = useState<Countdown | null>(null)
+  const [emailing, setEmailing] = useState<Countdown | null>(null)
+  const saveLook = useSaveCountdown(agency, workspace)
+  const styles = useStyles(agency, workspace)
+  const brand = useMemo(() => {
+    const base = styles.data?.find((s) => s.is_base)
+    return base ? gifBrandColours(resolveSettings(base.settings).colors) : undefined
+  }, [styles.data])
+  // The image for a look, with the countdown's timing as saved.
+  const preview = useCallback(
+    (look: CountdownLook) =>
+      emailing
+        ? previewCountdownImage(agency, workspace, { mode: emailing.mode, ends_at: emailing.ends_at, after: emailing.after, ended_text: emailing.ended_text, gif: look })
+        : Promise.reject(new Error('No countdown')),
+    [agency, workspace, emailing],
+  )
 
   return (
     <>
       <SectionHeader
         title="Countdowns"
-        description={countdowns.data ? plural(countdowns.data.length, 'countdown') : 'Countdowns this client’s pop-ups show.'}
+        description={countdowns.data ? plural(countdowns.data.length, 'countdown') : 'Countdowns this client’s pop-ups and emails show.'}
         actions={
           <Button variant="brand" onClick={() => setEditing(null)} disabled={!canWrite}>
             <Plus />
@@ -47,10 +65,10 @@ function CountdownsPage() {
         <EmptyState
           icon={Timer}
           title="No countdowns yet"
-          description="A countdown to the end of a sale, or a few minutes for each visitor. Make one here, then add it to a pop-up."
+          description="A countdown to the end of a sale, or a few minutes for each visitor. Make one here, then add it to a pop-up or, for a deadline, an email."
         />
       ) : (
-        <CountdownTable countdowns={countdowns.data} onEdit={setEditing} onDelete={setDeleting} />
+        <CountdownTable countdowns={countdowns.data} onEdit={setEditing} onEmail={setEmailing} onDelete={setDeleting} />
       )}
 
       <CountdownDialog
@@ -71,6 +89,32 @@ function CountdownsPage() {
               onSuccess: (c) => {
                 toast.success(editing ? `Saved “${c.name}”` : `Created “${c.name}”`)
                 setEditing(undefined)
+              },
+            },
+          )
+        }
+      />
+      <CountdownEmailDialog
+        open={!!emailing}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEmailing(null)
+            saveLook.reset()
+          }
+        }}
+        countdown={emailing}
+        preview={preview}
+        brand={brand}
+        error={saveLook.error}
+        isPending={saveLook.isPending}
+        onSave={(gif) =>
+          emailing &&
+          saveLook.mutate(
+            { id: emailing.id, body: { gif } },
+            {
+              onSuccess: (c) => {
+                toast.success(`Saved the email image of “${c.name}”`)
+                setEmailing(null)
               },
             },
           )

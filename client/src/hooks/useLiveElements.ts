@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiFetch, jsonBody } from '@/lib/api'
+import { apiBlob, apiFetch, jsonBody } from '@/lib/api'
 import type {
   Countdown,
   CountdownAfter,
+  CountdownLook,
   CountdownMode,
   Goal,
   GoalFormat,
@@ -14,7 +15,7 @@ import type {
 } from '@/lib/api-client/types'
 import { invalidateOwned, workspaceKeys, workspacePath } from './useWorkspaces'
 
-export type { Countdown, CountdownAfter, CountdownMode, Goal, GoalFormat, LiveElementUse, StoreCountdownBody, StoreGoalBody, UpdateCountdownBody, UpdateGoalBody }
+export type { Countdown, CountdownAfter, CountdownLook, CountdownMode, Goal, GoalFormat, LiveElementUse, StoreCountdownBody, StoreGoalBody, UpdateCountdownBody, UpdateGoalBody }
 
 /** Countdowns and goals: a workspace's live elements, shown by its pop-ups. */
 type Kind = 'countdowns' | 'goals'
@@ -29,6 +30,13 @@ export const liveElementKeys = {
 /** GET …/countdowns: by name, each with the pop-ups that use it. */
 export const useCountdowns = (agency: string, workspace: string) =>
   useQuery({ queryKey: liveElementKeys.list(agency, workspace, 'countdowns'), queryFn: () => apiFetch<Countdown[]>(base(agency, workspace, 'countdowns')) })
+
+/** The body of a countdown image preview: a countdown's timing and look, saved or not (no name). */
+export type PreviewCountdownBody = Omit<StoreCountdownBody, 'name' | 'slug'>
+
+/** POST …/countdowns/preview: the email image of a draft, as a GIF. Nothing is counted. */
+export const previewCountdownImage = (agency: string, workspace: string, body: PreviewCountdownBody): Promise<Blob> =>
+  apiBlob(`${base(agency, workspace, 'countdowns')}/preview`, { method: 'POST', ...jsonBody(body) }).then((r) => r.blob)
 
 /** GET …/goals: by name, each with the pop-ups that use it. */
 export const useGoals = (agency: string, workspace: string) =>

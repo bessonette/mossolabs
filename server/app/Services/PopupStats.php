@@ -8,9 +8,7 @@ use App\Models\Popup;
 use App\Models\PopupStat;
 use App\Models\Workspace;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Counts what visitors do with published pop-ups (popup_stats, a row per pop-up per UTC day)
@@ -21,14 +19,11 @@ use Illuminate\Support\Str;
  * a paused one's snapshot is kept, but nobody is shown it.
  *
  * Views also go on the agency's `views` meter (Usage), which is billed. There a pop-up counts
- * once per visitor per UTC day (an IPv4 address, or an IPv6 /64, which one machine usually
- * holds whole), so sending fake views from one machine costs the client nothing past the
- * first. The address is never stored: a hash with a salt that changes every day, kept in the
- * cache until the day is over. Stats still count every showing.
+ * once per visitor per UTC day (Visitors). Stats still count every showing.
  */
 class PopupStats
 {
-    public function __construct(private readonly Usage $usage) {}
+    public function __construct(private readonly Usage $usage, private readonly Visitors $visitors) {}
 
     /** Days a stats request may ask for. */
     public const RANGES = [7, 30, 90];
@@ -59,7 +54,7 @@ class PopupStats
             if (! in_array($id, $ids, true)) {
                 continue;
             }
-            if ($event === PopupEvent::View && $this->firstViewToday($visitor, $id)) {
+            if ($event === PopupEvent::View && $this->visitors->firstToday($visitor, (string) $id)) {
                 $billable++;
             }
             $rows[$id] ??= ['popup_id' => $id, 'workspace_id' => $workspace->id, 'day' => now()->utc()->toDateString(), 'views' => 0, 'clicks' => 0, 'closes' => 0];
@@ -79,35 +74,6 @@ class PopupStats
         $this->usage->add($agency, Usage::VIEWS, $billable, $terms);
 
         return $counted;
-    }
-
-    /** Whether this visitor has not been counted for this pop-up today (and now is). */
-    private function firstViewToday(?string $visitor, int $popupId): bool
-    {
-        if ($visitor === null) {
-            return true;
-        }
-        $day = now()->utc()->toDateString();
-        $salt = Cache::remember("views:salt:$day", now()->addDays(2), fn () => Str::random(40));
-        $key = 'views:seen:'.$day.':'.substr(hash_hmac('sha256', self::visitor($visitor).'|'.$popupId, $salt), 0, 40);
-
-        // Atomic: of two requests at once, one wins. Gone once the day is over.
-        return Cache::add($key, 1, now()->utc()->endOfDay()->addHour());
-    }
-
-    /** Who a visitor is, for the dedupe: an IPv4 address, or the /64 an IPv6 one is in. */
-    public static function visitor(string $ip): string
-    {
-        $bytes = @inet_pton($ip);
-        if ($bytes === false || strlen($bytes) !== 16) {
-            return $ip;
-        }
-        // IPv4 written as IPv6 (::ffff:a.b.c.d) is one IPv4 address, not a /64.
-        if (str_starts_with($bytes, str_repeat("\0", 10)."\xff\xff")) {
-            return inet_ntop(substr($bytes, 12));
-        }
-
-        return bin2hex(substr($bytes, 0, 8)).'::/64';
     }
 
     /**

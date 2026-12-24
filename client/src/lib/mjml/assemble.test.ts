@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assemble, includedSlugs, referencedAssets, wrapFragment } from './assemble'
+import { assemble, includedSlugs, referencedAssets, referencedCountdowns, wrapFragment } from './assemble'
 import { splitCss } from './css'
 import { mergeSettings, resolveSettings, resolveVars, toVariables } from './settings'
 import { blockParameters, unsetVariables, variableUses } from './variables'
@@ -297,6 +297,39 @@ describe('assets', () => {
 
   it('lists the images a source refers to', () => {
     expect(referencedAssets('<a src="asset:a.png" b=\'asset:b.jpg\' /> asset:c.png url( asset:a.png)')).toEqual(['a.png', 'b.jpg'])
+  })
+})
+
+describe('countdowns', () => {
+  const countdowns = [
+    { slug: 'winter-sale', url: 'https://api.example/c/abc.gif?preview=1' },
+    { slug: 'welcome', url: null },
+  ]
+
+  it('resolves countdown: in attributes and blocks, and nowhere else', () => {
+    const { mjml, warnings } = assemble({
+      mjml: doc('<mj-image src="countdown:winter-sale" />\n<mj-include path="b" /><mj-text>See countdown:winter-sale.</mj-text>'),
+      blocks: [block('b', "<mj-section background-url='countdown:winter-sale' />")],
+      countdowns,
+    })
+    expect(warnings).toEqual([])
+    expect(mjml).toContain('<mj-image src="https://api.example/c/abc.gif?preview=1" />')
+    expect(mjml).toContain("background-url='https://api.example/c/abc.gif?preview=1'")
+    expect(mjml).toContain('See countdown:winter-sale.')
+  })
+
+  it('reports an unknown countdown and an evergreen one, with their lines', () => {
+    const { mjml, warnings } = assemble({ mjml: doc('\n<mj-image src="countdown:nope" />\n<mj-image src="countdown:welcome" />'), countdowns })
+    expect(warnings).toEqual([
+      { line: 2, message: 'Countdown "nope" is not among this client\'s countdowns.' },
+      { line: 3, message: 'Countdown "welcome" counts from each visitor\'s first view, which an email cannot know. Use a countdown to a deadline.' },
+    ])
+    expect(mjml).toContain('src="countdown:nope"')
+    expect(mjml).toContain('src="countdown:welcome"')
+  })
+
+  it('lists the countdowns a source refers to', () => {
+    expect(referencedCountdowns('<a src="countdown:a" b=\'countdown:b-2\' /> countdown:c src="countdown:a"')).toEqual(['a', 'b-2'])
   })
 })
 

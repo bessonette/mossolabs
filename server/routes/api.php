@@ -122,6 +122,7 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
             Route::post('popups/{popup}/publish', [PopupController::class, 'publish'])->name('popups.publish');
             Route::post('popups/{popup}/pause', [PopupController::class, 'pause'])->name('popups.pause');
             Route::get('popups/{popup}/stats', [PopupController::class, 'stats'])->name('popups.stats');
+            Route::post('countdowns/preview', [CountdownController::class, 'preview'])->name('countdowns.preview');
 
             foreach (['templates' => TemplateController::class, 'blocks' => BlockController::class, 'styles' => StyleController::class, 'popups' => PopupController::class, 'countdowns' => CountdownController::class, 'goals' => GoalController::class] as $name => $controller) {
                 $key = '{'.rtrim($name, 's').'}';

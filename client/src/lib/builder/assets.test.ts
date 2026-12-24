@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fmtBytes } from '@/lib/format'
-import { assembleForExport, exportAssetUrls, hostedImageUrl, imageTag, keepFreshUrls, previewAssetUrls } from '.'
+import { assembleForExport, countdownTag, exportAssetUrls, hostedImageUrl, imageTag, keepFreshUrls, previewAssetUrls, previewCountdownUrls } from '.'
 
 const hero = {
   id: 1,
@@ -82,6 +82,21 @@ describe('assembleForExport', () => {
     expect(out).toMatchObject({ images: [], banded: false })
     expect(out.mjml).toContain('asset:nope.jpg')
     expect(out.warnings[0].message).toContain('"nope.jpg" is not among this client')
+  })
+})
+
+describe('countdowns', () => {
+  const sale = { slug: 'sale', name: 'Sale "ends"', gif: { width: 320 }, gif_url: 'https://api.example/c/abc.gif', preview_gif_url: 'https://api.example/c/abc.gif?preview=1' }
+
+  it('writes the tag at the width the image is drawn for, its name as the alt text', () => {
+    expect(countdownTag(sale as never)).toBe('<mj-image src="countdown:sale" width="320px" alt="Sale &quot;ends&quot;" />')
+  })
+  it('previews the banded image and exports the live one', () => {
+    expect(previewCountdownUrls([sale])).toEqual([{ slug: 'sale', url: sale.preview_gif_url }])
+    const source = { mjml: doc('<mj-image src="countdown:sale" />'), countdowns: previewCountdownUrls([sale]) }
+    const out = assembleForExport(source, [], null, [sale])
+    expect(out.mjml).toContain('src="https://api.example/c/abc.gif"')
+    expect(out.warnings).toEqual([])
   })
 })
 

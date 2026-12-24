@@ -77,6 +77,8 @@ export type UsageInvoiceStatus = Schemas['UsageInvoiceStatus']
 export type Countdown = Schemas['CountdownResource']
 export type CountdownMode = Schemas['CountdownMode']
 export type CountdownAfter = Schemas['CountdownAfter']
+/** A countdown's email image: its look (`labels` null draws none). */
+export type CountdownLook = Countdown['gif']
 export type Goal = Schemas['GoalResource']
 export type GoalFormat = Schemas['GoalFormat']
 /** A pop-up that uses a countdown or goal (`live`: a live pop-up shows it). */
@@ -103,8 +105,9 @@ export type CheckLinksBody = Schemas['CheckLinksRequest']
 export type UpdatePreviewDataBody = Schemas['UpdatePreviewDataRequest']
 export type StorePopupBody = Omit<Schemas['StorePopupRequest'], 'data'> & { data?: PopupDocument | null }
 export type UpdatePopupBody = Omit<Schemas['UpdatePopupRequest'], 'data'> & { data?: PopupDocument }
-export type StoreCountdownBody = Schemas['StoreCountdownRequest']
-export type UpdateCountdownBody = Schemas['UpdateCountdownRequest']
+// Scramble drops `nullable` inside the `gif` array: `gif.labels` may be null (no labels).
+export type StoreCountdownBody = Omit<Schemas['StoreCountdownRequest'], 'gif'> & { gif?: Partial<CountdownLook> | null }
+export type UpdateCountdownBody = Omit<Schemas['UpdateCountdownRequest'], 'gif'> & { gif?: Partial<CountdownLook> | null }
 export type StoreGoalBody = Schemas['StoreGoalRequest']
 export type UpdateGoalBody = Schemas['UpdateGoalRequest']
 export type StoreBlockBody = Schemas['StoreBlockRequest']

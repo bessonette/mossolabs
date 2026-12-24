@@ -1,5 +1,5 @@
-import type { Countdown, CountdownAfter, CountdownMode, Goal, GoalFormat, LiveElementUse } from '@/lib/api-client/types'
-import { goalAmount, goalShare } from '@/lib/embed/live'
+import type { Countdown, CountdownAfter, CountdownLook, CountdownMode, Goal, GoalFormat, LiveElementUse } from '@/lib/api-client/types'
+import { goalAmount, goalShare, type CountdownUnits } from '@/lib/embed/live'
 import { plural } from '@/lib/format'
 
 /**
@@ -17,6 +17,29 @@ export const COUNTDOWN_AFTER_LABELS: Record<CountdownAfter, string> = {
   text: 'Show a message',
   hide: 'Hide the countdown',
   hide_popup: 'Hide the pop-up',
+}
+export const COUNTDOWN_UNIT_LABELS: Record<CountdownUnits, string> = {
+  dhms: 'Days, hours, minutes, seconds',
+  dhm: 'Days, hours, minutes',
+  hms: 'Hours, minutes, seconds',
+  ms: 'Minutes, seconds',
+}
+/** The fonts the email image is drawn in (bundled with the API: CountdownGif::FONTS). */
+export const GIF_FONTS = ['sans', 'serif', 'mono'] as const satisfies readonly CountdownLook['font'][]
+export const GIF_FONT_LABELS: Record<CountdownLook['font'], string> = { sans: 'Sans serif', serif: 'Serif', mono: 'Monospace' }
+/**
+ * A countdown image's colours from the client's brand: its surface, text and muted colours (the
+ * image usually sits in the email's content). Only those written as hex; #abc becomes #AABBCC.
+ */
+export function gifBrandColours(colors: { surface?: string; text?: string; muted?: string }): Partial<Pick<CountdownLook, 'background' | 'color' | 'label_color'>> {
+  const hex = (v?: string) => {
+    const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v?.trim() ?? '')
+    if (!m) return undefined
+    const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1]
+    return `#${h.toUpperCase()}`
+  }
+  const out = { background: hex(colors.surface), color: hex(colors.text), label_color: hex(colors.muted) }
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined))
 }
 export const GOAL_FORMAT_LABELS: Record<GoalFormat, string> = { number: 'Number (1,240)', currency: 'Money ($1,240)' }
 

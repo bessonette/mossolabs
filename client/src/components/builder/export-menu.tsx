@@ -11,8 +11,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Asset } from '@/lib/api-client/types'
-import { assembleForExport, downloadFile, fileName, type ExportAssembly } from '@/lib/builder'
-import { compile, htmlFragment, htmlToText, type AssembleInput } from '@/lib/mjml'
+import { assembleForExport, downloadFile, fileName, type CountdownLinks, type ExportAssembly } from '@/lib/builder'
+import { compile, htmlFragment, htmlToText, referencedCountdowns, type AssembleInput } from '@/lib/mjml'
 import { plural } from '@/lib/format'
 
 export interface ExportMenuProps {
@@ -24,11 +24,14 @@ export interface ExportMenuProps {
   assets?: readonly Pick<Asset, 'name' | 'public_url'>[]
   /** The workspace's `image_base_url`: where exported images point. Unset, they are the banded copies. */
   imageBaseUrl?: string | null
+  /** The workspace's countdowns: an export points `countdown:slug` at the live image. Null: not loaded yet. */
+  countdowns?: readonly CountdownLinks[] | null
   /** Go to where the image host is set (offered when an export's images carry the band). */
   onSetImageHost?: () => void
 }
 
 const NO_ASSETS: ExportMenuProps['assets'] = []
+const NO_COUNTDOWNS: readonly CountdownLinks[] = []
 const BANDED = 'They carry the preview band until the client’s image host is set.'
 
 /**
@@ -36,11 +39,19 @@ const BANDED = 'They carry the preview band until the client’s image host is s
  * compiled HTML, that HTML without its <html>, <head> and <body> tags (for a provider that takes
  * custom HTML but owns the page), or the plain-text version.
  */
-export function ExportMenu({ source, name, assets = NO_ASSETS, imageBaseUrl = null, onSetImageHost }: ExportMenuProps) {
+export function ExportMenu({ source, name, assets = NO_ASSETS, imageBaseUrl = null, countdowns = NO_COUNTDOWNS, onSetImageHost }: ExportMenuProps) {
   const [open, setOpen] = useState(false)
-  const assembled = () => assembleForExport(source, assets ?? [], imageBaseUrl)
+  // Without the countdowns an email that shows one would go out with a broken image: refuse until they load.
+  const assembled = (): ExportAssembly | null => {
+    const out = assembleForExport(source, assets ?? [], imageBaseUrl, countdowns ?? [])
+    if (countdowns === null && referencedCountdowns(out.mjml).length > 0) {
+      toast.error('The client’s countdowns have not loaded yet. Try again in a moment.')
+      return null
+    }
+    return out
+  }
   // Only while the menu is open: it says whether this export's images carry the band.
-  const current = useMemo(() => (open ? assembleForExport(source, assets ?? [], imageBaseUrl) : null), [open, source, assets, imageBaseUrl])
+  const current = useMemo(() => (open ? assembleForExport(source, assets ?? [], imageBaseUrl, countdowns ?? []) : null), [open, source, assets, imageBaseUrl, countdowns])
 
   const notify = (done: string, out: ExportAssembly, extra?: string) => {
     const lines = [extra, out.banded ? `${plural(out.images.length, 'image')} in it. ${BANDED}` : undefined].filter(Boolean)
@@ -54,6 +65,7 @@ export function ExportMenu({ source, name, assets = NO_ASSETS, imageBaseUrl = nu
 
   const copyMjml = async () => {
     const out = assembled()
+    if (!out) return
     try {
       await navigator.clipboard.writeText(out.mjml)
       notify('Copied the assembled MJML', out)
@@ -64,6 +76,7 @@ export function ExportMenu({ source, name, assets = NO_ASSETS, imageBaseUrl = nu
 
   const downloadMjml = () => {
     const out = assembled()
+    if (!out) return
     downloadFile(fileName(name, 'mjml'), out.mjml, 'text/plain')
     if (out.banded) notify('Downloaded the MJML', out)
   }
@@ -71,6 +84,7 @@ export function ExportMenu({ source, name, assets = NO_ASSETS, imageBaseUrl = nu
   /** Compile, turn the HTML into what is wanted, then copy or download it. */
   const html = async (what: 'full' | 'fragment' | 'text', how: 'copy' | 'download') => {
     const out = assembled()
+    if (!out) return
     const compiled = await compile(out.mjml)
     if (!compiled.html) {
       toast.error('The MJML could not be compiled. Fix the issues first.')

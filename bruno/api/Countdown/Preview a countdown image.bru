@@ -1,0 +1,28 @@
+meta {
+  name: Preview a countdown image
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/countdowns/preview
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  The email image for a countdown as the dialog has it (saved or not): the same body as a
+  save, without the name. Returns an animated GIF, without the preview band; nothing is
+  counted. 422 when the timing or the look is not valid.
+}

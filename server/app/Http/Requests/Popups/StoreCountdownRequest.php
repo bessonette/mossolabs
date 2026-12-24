@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 /**
  * POST …/countdowns (and, through UpdateCountdownRequest, PATCH …/countdowns/{countdown}). A PATCH sends only what changes; it is
  * checked as the countdown would be after it (a deadline needs `ends_at`, an evergreen one a
- * `duration`, `after: text` an `ended_text`).
+ * `duration`, `after: text` an `ended_text`). `gif`, the email image's look, is replaced whole.
  */
 class StoreCountdownRequest extends FormRequest
 {
@@ -58,7 +58,57 @@ class StoreCountdownRequest extends FormRequest
             'after' => ['required', Rule::enum(CountdownAfter::class)],
             // Shown in place of the numbers when `after` is `text`.
             'ended_text' => ['nullable', 'required_if:after,text', 'string', 'max:120'],
+            // How MJML names it (`countdown:slug`): made from the name when not given; fixed.
+            'slug' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                Rule::unique('countdowns', 'slug')->where('workspace_id', $this->route('workspace')->id)],
+            ...self::gifRules(),
         ];
+    }
+
+    /**
+     * The email image's look. Every key is optional (a missing one is the default); `labels`
+     * null draws none, and an empty label draws nothing under its unit.
+     *
+     * @return array<string, mixed>
+     */
+    public static function gifRules(): array
+    {
+        $colour = ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'];
+
+        return [
+            'gif' => ['sometimes', 'nullable', 'array:width,font,units,background,color,label_color,labels'],
+            // The width the email shows it at, in pixels (drawn at twice that).
+            'gif.width' => ['sometimes', 'integer', 'between:240,600'],
+            // The bundled fonts (CountdownGif::FONTS).
+            'gif.font' => ['sometimes', Rule::in(['sans', 'serif', 'mono'])],
+            'gif.units' => ['sometimes', Rule::in(['dhms', 'dhm', 'hms', 'ms'])],
+            'gif.background' => $colour,
+            'gif.color' => $colour,
+            'gif.label_color' => $colour,
+            'gif.labels' => ['sometimes', 'nullable', 'array:d,h,m,s'],
+            'gif.labels.d' => ['sometimes', 'nullable', 'string', 'max:16'],
+            'gif.labels.h' => ['sometimes', 'nullable', 'string', 'max:16'],
+            'gif.labels.m' => ['sometimes', 'nullable', 'string', 'max:16'],
+            'gif.labels.s' => ['sometimes', 'nullable', 'string', 'max:16'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $gif
+     * @return array<string, mixed>
+     */
+    public static function normalLook(array $gif): array
+    {
+        $look = Countdown::gifLook($gif);
+        if ($look['labels'] !== null) {
+            // An emptied label arrives as null (ConvertEmptyStringsToNull): it is no label.
+            $look['labels'] = array_map(fn ($l) => (string) $l, $look['labels']);
+        }
+        foreach (['background', 'color', 'label_color'] as $key) {
+            $look[$key] = strtoupper($look[$key]);
+        }
+
+        return $look;
     }
 
     /** Names in error messages. */
@@ -76,6 +126,11 @@ class StoreCountdownRequest extends FormRequest
     {
         $data = $this->validated();
         $deadline = $data['mode'] === CountdownMode::Deadline->value;
+
+        if (array_key_exists('gif', $data)) {
+            // Stored whole and in one key order, so an unchanged look is not a change.
+            $data['gif'] = $data['gif'] === null ? null : self::normalLook($data['gif']);
+        }
 
         return [
             ...$data,

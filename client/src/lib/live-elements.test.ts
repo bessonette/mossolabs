@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countdownEnded, countdownSummary, durationText, goalSummary, splitDuration, usedByText, utcToZoned, zonedToUtc } from './live-elements'
+import { countdownEnded, countdownSummary, durationText, goalSummary, splitDuration, usedByText, utcToZoned, zonedToUtc, gifBrandColours } from './live-elements'
 
 describe('deadlines in a time zone', () => {
   it('turns a wall-clock time in a zone into the instant, and back', () => {
@@ -43,5 +43,14 @@ describe('summaries', () => {
     expect(goalSummary({ current: 1240, target: 5000, format: 'currency', currency: 'USD' })).toMatch(/^\$1,240 of \$5,000 \(24%\)$/)
     expect(usedByText([])).toBe('Not used')
     expect(usedByText([{ id: 1, name: 'A', live: true }, { id: 2, name: 'B', live: false }])).toBe('2 pop-ups, 1 live')
+  })
+})
+
+describe('gifBrandColours', () => {
+  it('takes the surface, text and muted colours as six-digit hex', () => {
+    expect(gifBrandColours({ surface: '#fff', text: '#2b211b', muted: '#7A6A5E' })).toEqual({ background: '#FFFFFF', color: '#2B211B', label_color: '#7A6A5E' })
+  })
+  it('leaves out a colour that is not hex', () => {
+    expect(gifBrandColours({ surface: 'white', text: '#2B211B' })).toEqual({ color: '#2B211B' })
   })
 })

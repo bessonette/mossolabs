@@ -3,7 +3,8 @@ import type { Config, Field, Slot } from '@puckeditor/core'
 import type { PopupKind } from '@/lib/api-client/types'
 import { ALIGNS } from './css'
 import { FALLBACK_DEFAULTS, type PopupDefaults } from './document'
-import type { CountdownUnits } from '@/lib/embed/live'
+import { COUNTDOWN_UNITS, type CountdownUnits } from '@/lib/embed/live'
+import { COUNTDOWN_UNIT_LABELS } from '@/lib/live-elements'
 import { CountdownView, GoalView } from './live'
 import { DEFAULT_GOAL_TEXT } from './live-context'
 import { href, idClass, imageSrc, oneOf, text } from './sanitize'
@@ -86,12 +87,7 @@ const alignField = (label = 'Align', withInherit = true) =>
 const yesNo = (label: string) => ({ type: 'radio', label, options: [{ label: 'Yes', value: true }, { label: 'No', value: false }] }) as const
 const number = (label: string, min: number, max: number) => ({ type: 'number', label, min, max }) as const
 
-const UNIT_OPTIONS: { label: string; value: CountdownUnits }[] = [
-  { label: 'Days, hours, minutes, seconds', value: 'dhms' },
-  { label: 'Days, hours, minutes', value: 'dhm' },
-  { label: 'Hours, minutes, seconds', value: 'hms' },
-  { label: 'Minutes, seconds', value: 'ms' },
-]
+const UNIT_OPTIONS: { label: string; value: CountdownUnits }[] = COUNTDOWN_UNITS.map((value) => ({ label: COUNTDOWN_UNIT_LABELS[value], value }))
 
 export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorStyles: EditorStyles, countdownField, goalField }: PopupConfigOptions = {}): Config<{
   components: PopupProps

@@ -22,6 +22,8 @@ import { hasUtm, tagLinks, type Utm } from './utm'
  *   6. `asset:hero.png` (in an attribute or a CSS url()) becomes the URL the caller gives for
  *      that image: a signed clean link in the editor, the public banded one in a server
  *      render, the client's own host in an export.
+ *      `countdown:slug` the same way becomes that countdown's image (lib/builder/countdowns.ts:
+ *      the banded preview in the editor and a server render, the live, counted one in an export).
  *   7. with `utm`, every http(s) link in the body gets the campaign's utm_ parameters (one
  *      a link already carries is kept).
  *
@@ -45,6 +47,11 @@ export type AssembleInput = {
   utm?: Utm | null
   /** The workspace's images and the URL each `asset:{name}` resolves to in this render. */
   assets?: { name: string; url: string }[]
+  /**
+   * The workspace's countdowns and the URL each `countdown:{slug}` resolves to in this render;
+   * null for an evergreen one, which an email cannot show.
+   */
+  countdowns?: { slug: string; url: string | null }[]
   keepLines?: boolean
 }
 
@@ -54,6 +61,14 @@ export const MAX_INCLUDE_DEPTH = 10
 
 /** `asset:name` right after a quote or `url(`: an attribute value or a CSS url, not body copy. */
 const ASSET_REF = /(["'(]\s*)asset:([A-Za-z0-9][A-Za-z0-9._-]*)/g
+
+/** `countdown:slug`, in the same places. */
+const COUNTDOWN_REF = /(["'(]\s*)countdown:([a-z0-9]+(?:-[a-z0-9]+)*)/g
+
+/** The countdown slugs a piece of MJML refers to. */
+export function referencedCountdowns(text: string): string[] {
+  return [...new Set([...text.matchAll(COUNTDOWN_REF)].map((m) => m[2]))]
+}
 
 /** The image names a piece of MJML (or CSS) refers to. */
 export function referencedAssets(text: string): string[] {
@@ -287,6 +302,31 @@ export function assemble(input: AssembleInput): AssembleResult {
     const index = input.mjml.indexOf(`asset:${name}`)
     warnings.push({
       message: `Image "${name}" is not among this client's images.`,
+      line: index === -1 ? undefined : lineAt(input.mjml, index),
+    })
+  }
+
+  const countdowns = new Map((input.countdowns ?? []).map((c) => [c.slug, c.url]))
+  const unknownCountdowns = new Set<string>()
+  const evergreen = new Set<string>()
+  doc = doc.replace(COUNTDOWN_REF, (whole, before: string, slug: string) => {
+    const url = countdowns.get(slug)
+    if (url === undefined) unknownCountdowns.add(slug)
+    else if (url === null) evergreen.add(slug)
+    else return before + escapeAttr(url)
+    return whole
+  })
+  for (const slug of unknownCountdowns) {
+    const index = input.mjml.indexOf(`countdown:${slug}`)
+    warnings.push({
+      message: `Countdown "${slug}" is not among this client's countdowns.`,
+      line: index === -1 ? undefined : lineAt(input.mjml, index),
+    })
+  }
+  for (const slug of evergreen) {
+    const index = input.mjml.indexOf(`countdown:${slug}`)
+    warnings.push({
+      message: `Countdown "${slug}" counts from each visitor's first view, which an email cannot know. Use a countdown to a deadline.`,
       line: index === -1 ? undefined : lineAt(input.mjml, index),
     })
   }

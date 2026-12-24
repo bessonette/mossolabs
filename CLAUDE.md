@@ -157,7 +157,8 @@ navigates away).
   is stale). So the server renders exactly what the editor previews. One process per render (~300 ms), no file or
   network access from MJML. PHP still never parses or evaluates MJML itself. Needs `node` at runtime
   (`NODE_BINARY`). A render also returns `text`, the plain-text version (`RenderResult::$text`). Pop-ups render the
-  same way (`PopupRenderer`, `resources/render/popup.cjs`), and the same build writes `resources/embed/loader.js`.
+  same way (`PopupRenderer`, `resources/render/popup.cjs`), and the same build writes `resources/embed/loader.js`. A server render resolves `countdown:slug` to the
+  banded preview image.
 - **CORS** is locked to `CORS_ALLOWED_ORIGINS` (defaults: `FRONTEND_URL`, the local Vite origins, the Zevo hostname).
   Never `*`. The one exception is `/e` (pop-up embeds), which answers each client's own listed domains itself.
 - **Tenancy:** an `Agency` is the tenant (and, later, the billable account). Users belong to it through a
@@ -248,6 +249,19 @@ navigates away).
     browser); `after` is what happens at zero (`zero`, `text`, `hide`, `hide_popup`). Anyone who builds edits a
     goal's numbers; while a live pop-up shows one, changing a countdown's timing or deleting either is a
     manager's (403 with its own message). `used_by` lists the pop-ups (draft or live) that use each.
+  - **Countdowns in emails:** a deadline countdown is also an animated GIF, drawn at each open by
+    `CountdownGif` (GD + `GifEncoder`, fonts bundled in `resources/fonts`): the time left, then a frame a second
+    for a minute (only the changed digits), drawn at twice its `gif.width`. MJML names it by its fixed `slug`
+    (`<mj-image src="countdown:slug" />`, resolved like `asset:` by `assemble()`); `gif` is its whole look
+    (`Countdown::GIF_DEFAULTS`). The image is public at `GET /c/{public_id}.gif` (`routes/countdowns.php`,
+    `CountdownImageController`, `throttle:countdown-image`): never cached, `Cross-Origin-Resource-Policy:
+    cross-origin`, other query parameters ignored. `?preview=1` (the editor, a server render, test sends) and an
+    agency not on a plan get the "preview" band and count nothing; otherwise each open adds to `countdown_stats`
+    (`CountdownOpens`) and, once per visitor per countdown per UTC day (`Visitors`, shared with pop-up views),
+    to the `views` meter. Proxied mail clients (Gmail, Apple) fold many readers into one address, so billed
+    opens err low. Evergreen countdowns cannot be in an email (a blank image, and a warning in the editor).
+    While a countdown was opened in the last 30 days (`opens_30d`), changing its timing or look or deleting it
+    is a manager's. `POST …/countdowns/preview` draws a draft (unbanded, uncounted) for the look dialog.
 - **Projects** (a workspace owns `Project`s; routes `…/workspaces/{workspace}/projects/{project}` with
   `deliverables/{id}` and `tasks/{id}` bound through the project, all `Gate::authorize('build', $workspace)`;
   `GET agencies/{agency}/projects` lists across the workspaces the user can open):
@@ -284,7 +298,7 @@ navigates away).
     Tests bind a fake gateway and insert subscription rows (`FakesBilling`); never call Stripe in a test.
   - Staff grants (`/staff/agencies/{agency}/grants`): a plan and/or raised limits, a required note, an optional end.
     A new grant replaces the current one. This is comping, custom deals and trial extensions.
-  - **Metered use** (`config('billing.meters')`; today one meter, `views`): a plan's `limits` hold what a calendar
+  - **Metered use** (`config('billing.meters')`; today one meter, `views`: pop-up views and countdown image opens): a plan's `limits` hold what a calendar
     month (UTC) includes; past that, each started `per` costs the meter's price, billed in arrears on its own
     invoice. Never cut off mid-campaign, never on a trial, never for a comped (grant) plan. The allowances and the
     price are PLACEHOLDERS until decided (`STRIPE_PRICE_VIEWS_OVERAGE`).
@@ -381,7 +395,9 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   at the start of `<mj-head>` (the email's own head wins), adds subject/preheader, resolves `var(--name)`
   (email clients have no custom properties; the email's own `variables` win over the styles' and reach its blocks;
   an unset one is a warning that names the block that needs it, `variableUses()` lists what an email asks for) and replaces `asset:name` with the URLs the caller passes (clean in
-  the editor, the client's host or the banded public URL in an export). `keepLines: true` keeps inserted content on one line so MJML's error
+  the editor, the client's host or the banded public URL in an export), and `countdown:slug` the same way
+  (`lib/builder/countdowns.ts`: the banded preview image in the editor and QA's preview, the live, counted one
+  in an export). `keepLines: true` keeps inserted content on one line so MJML's error
   lines are the editor's lines; exports use `false`. `compile()` lazy-loads `mjml-browser`.
   `html.ts` reads compiled HTML without a DOM: `htmlFragment()` (no `<html>`, `<head>`, `<body>`; the head's
   styles come along), `htmlToText()` (the text version, laid out like Mailchimp's converter), `extractLinks()`,
@@ -514,7 +530,7 @@ Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee on
 style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, an image `hero.jpg`, two templates
 ("December offer" wears Holiday), two pop-ups ("Winter roast", a draft modal, and "Free shipping bar", a live top bar with a month of stats; its website is `auroracoffee.example`), two
 countdowns ("Winter roast ends", shown in "Winter roast", and an evergreen "First-visit offer") and a goal "Coffee for
-the food bank", and a project "Winter roast launch" with four deliverables in different states.
+the food bank" ("Winter roast ends" has an email image look and a week of opens), and a project "Winter roast launch" with four deliverables in different states.
 
 ## Running the app
 
@@ -575,9 +591,9 @@ the client's website (Puck), whose source of truth is its Puck document.
 - **Planned, not built:** client-side approval of a deliverable (clients have no accounts); task dependencies;
   agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
-  (Passport), so an agent connects without a pasted token; MCP tools for styles; animated GIF
-  countdowns in emails (on the `views` meter); goal values from an API or an integration (set by hand today); MCP
-  tools for countdowns and goals; ESP sending.
+  (Passport), so an agent connects without a pasted token; MCP tools for styles; goal values from an API or an integration (set by hand today); MCP
+  tools for countdowns and goals; countdown images in the visual builder's palette (today: the tag from the
+  Countdowns page); ESP sending.
   `legacy-platform/` (gitignored) is the previous prototype: take
   ideas from it, not code. It evaluates user MJML as Blade (remote code execution) and never enforces tenancy.
 

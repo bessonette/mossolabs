@@ -870,20 +870,32 @@ export const popupsFixture: PopupSummary[] = [
 ]
 
 // ---- Countdowns and goals ---------------------------------------------------------------
+export const gifLookFixture: Countdown['gif'] = {
+  width: 480, font: 'sans', units: 'dhms', background: '#FFFFFF', color: '#16171A', label_color: '#6B6F76',
+  labels: { d: 'Days', h: 'Hours', m: 'Minutes', s: 'Seconds' },
+}
+const gifLinks = (publicId: string) => ({
+  gif_url: `https://api.mossolabs.example/c/${publicId}.gif`,
+  preview_gif_url: `https://api.mossolabs.example/c/${publicId}.gif?preview=1`,
+})
+
 export const countdownsFixture: Countdown[] = [
   {
     id: 3, name: 'Winter sale ends', mode: 'deadline', ends_at: '2027-02-01T04:59:00.000000Z', timezone: 'America/New_York', duration: null,
     after: 'hide_popup', ended_text: null, used_by: [{ id: 2, name: 'Free shipping bar', live: true }, { id: 1, name: 'Winter roast', live: false }],
+    slug: 'winter-sale-ends', gif: gifLookFixture, ...gifLinks('k3j9x2m4p7q1w8e5r6t0y2u4'), opens_30d: 18420,
     created_at: '2026-12-01T10:00:00.000000Z', updated_at: '2026-12-10T10:00:00.000000Z',
   },
   {
     id: 4, name: 'First-visit offer', mode: 'evergreen', ends_at: null, timezone: 'UTC', duration: 900,
     after: 'text', ended_text: 'The offer has ended.', used_by: [],
+    slug: 'first-visit-offer', gif: gifLookFixture, gif_url: null, preview_gif_url: null, opens_30d: 0,
     created_at: '2026-12-02T10:00:00.000000Z', updated_at: '2026-12-02T10:00:00.000000Z',
   },
   {
     id: 5, name: 'Black Friday', mode: 'deadline', ends_at: '2026-11-28T05:00:00.000000Z', timezone: 'America/New_York', duration: null,
     after: 'zero', ended_text: null, used_by: [],
+    slug: 'black-friday', gif: { ...gifLookFixture, background: '#16171A', color: '#FFFFFF', label_color: '#C8102E' }, ...gifLinks('b2n8v4c6x0z1a3s5d7f9g1h3'), opens_30d: 0,
     created_at: '2026-11-01T10:00:00.000000Z', updated_at: '2026-11-01T10:00:00.000000Z',
   },
 ]

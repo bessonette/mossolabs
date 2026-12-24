@@ -1,7 +1,7 @@
 meta {
   name: Update a countdown
   type: http
-  seq: 4
+  seq: 5
 }
 
 patch {
@@ -27,7 +27,22 @@ body:json {
     "timezone": "",
     "duration": "",
     "after": "zero",
-    "ended_text": ""
+    "ended_text": "",
+    "slug": "",
+    "gif": {
+      "width": 0,
+      "font": "sans",
+      "units": "dhms",
+      "background": "",
+      "color": "",
+      "label_color": "",
+      "labels": {
+        "d": "",
+        "h": "",
+        "m": "",
+        "s": ""
+      }
+    }
   }
 }
 
@@ -36,6 +51,7 @@ assert {
 }
 
 docs {
-  Send only what changes. While a live pop-up shows it, changing anything but the name is
-  an owner's or an admin's (403 for a member): it changes the client's site at once.
+  Send only what changes. While a live pop-up shows it, changing its timing is an owner's
+  or an admin's (403 for a member): it changes the client's site at once. While it is in
+  emails (opened in the last 30 days), so is changing its timing or its look.
 }

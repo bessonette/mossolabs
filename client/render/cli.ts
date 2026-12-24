@@ -4,7 +4,7 @@
  * with mjml-browser into server/resources/render/render.cjs by `npm run build:render`.
  * App\Services\EmailRenderer is the only caller.
  *
- *   {"op":"render","mjml":…,"blocks":[{slug,mjml}],"brand":{settings,css},"overlay":…,"subject":…,"preheader":…,"variables":[{name,value}],"assets":[{name,url}]}
+ *   {"op":"render","mjml":…,"blocks":[{slug,mjml}],"brand":{settings,css},"overlay":…,"subject":…,"preheader":…,"variables":[{name,value}],"assets":[{name,url}],"countdowns":[{slug,url}]}
  *     -> {"html":…,"text":…,"warnings":[{message,line?,variable?}],"issues":[{message,line?,tagName?}]}
  *   {"op":"describe","brand":…,"overlay":…}
  *     -> {"variables":{name:value},"classes":[…]}

@@ -27,9 +27,32 @@ class ImageBander
         imagealphablending($image, true);
         imagesavealpha($image, true);
 
+        $this->drawBand($image);
+
+        ob_start();
+        match ($mime) {
+            'image/jpeg' => imagejpeg($image, null, 88),
+            'image/png' => imagepng($image),
+            'image/gif' => imagegif($image),
+            'image/webp' => imagewebp($image, null, 88),
+            default => throw new RuntimeException("Unsupported image type: $mime"),
+        };
+
+        return (string) ob_get_clean();
+    }
+
+    /** How tall the band is on an image $height pixels tall. */
+    public static function bandHeight(int $height): int
+    {
+        return min($height, max(20, min(64, (int) round($height * 0.12))));
+    }
+
+    /** Draws the band across the bottom of $image (a countdown GIF's frames get it too). */
+    public function drawBand(GdImage $image): void
+    {
         $width = imagesx($image);
         $height = imagesy($image);
-        $bandHeight = min($height, max(20, min(64, (int) round($height * 0.12))));
+        $bandHeight = self::bandHeight($height);
         $top = $height - $bandHeight;
 
         imagefilledrectangle($image, 0, $top, $width, $height, imagecolorallocate($image, 0x16, 0x17, 0x1A));
@@ -44,17 +67,6 @@ class ImageBander
                 break;
             }
         }
-
-        ob_start();
-        match ($mime) {
-            'image/jpeg' => imagejpeg($image, null, 88),
-            'image/png' => imagepng($image),
-            'image/gif' => imagegif($image),
-            'image/webp' => imagewebp($image, null, 88),
-            default => throw new RuntimeException("Unsupported image type: $mime"),
-        };
-
-        return (string) ob_get_clean();
     }
 
     private function drawLabel(GdImage $image, string $label, int $scale, int $width, int $top, int $bandHeight): void

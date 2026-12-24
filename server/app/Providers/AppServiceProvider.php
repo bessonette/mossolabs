@@ -49,6 +49,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('embed', fn (Request $request) => Limit::perMinute(600)->by($request->ip().'|'.$request->route('key')));
         // `throttle:embed-events`: a visitor sends a few events per pop-up shown. Same reasoning.
         RateLimiter::for('embed-events', fn (Request $request) => Limit::perMinute(600)->by($request->ip().'|'.$request->route('key')));
+        // `throttle:countdown-image`: an email's countdown, fetched at each open. Gmail and Apple
+        // Mail fetch through proxies, many readers from one address, so this is per IP and high:
+        // it stops a flood, not a send. Drawing is cached by the second (CountdownImageController).
+        RateLimiter::for('countdown-image', fn (Request $request) => Limit::perMinute(1200)->by($request->ip()));
 
         // Reset links open the SPA (FRONTEND_URL/reset-password), which posts to /api/reset-password.
         // The API has no `password.reset` route, so Laravel's default link would throw.

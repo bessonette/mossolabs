@@ -546,6 +546,28 @@ export interface paths {
         patch: operations["block.update"];
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/countdowns/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a countdown image
+         * @description The email image for a countdown as the dialog has it (saved or not): the same body as a
+         *     save, without the name. Returns an animated GIF, without the preview band; nothing is
+         *     counted. 422 when the timing or the look is not valid.
+         */
+        post: operations["countdowns.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agencies/{agency}/workspaces/{workspace}/countdowns": {
         parameters: {
             query?: never;
@@ -564,6 +586,8 @@ export interface paths {
          * @description `mode: deadline` counts down to `ends_at` (ISO 8601 with a zone); `mode: evergreen` runs for
          *     `duration` seconds from each visitor's first view (pop-ups only). `after` says what happens
          *     at zero: `zero`, `text` (shows `ended_text`), `hide` (the countdown), `hide_popup`.
+         *     `slug` (made from the name if not given, then fixed) is how MJML names it:
+         *     `<mj-image src="countdown:slug" />`. `gif` is the email image's look.
          */
         post: operations["countdown.store"];
         delete?: never;
@@ -593,8 +617,9 @@ export interface paths {
         head?: never;
         /**
          * Update a countdown
-         * @description Send only what changes. While a live pop-up shows it, changing anything but the name is
-         *     an owner's or an admin's (403 for a member): it changes the client's site at once.
+         * @description Send only what changes. While a live pop-up shows it, changing its timing is an owner's
+         *     or an admin's (403 for a member): it changes the client's site at once. While it is in
+         *     emails (opened in the last 30 days), so is changing its timing or its look.
          */
         patch: operations["countdown.update"];
         trace?: never;
@@ -1764,6 +1789,26 @@ export interface components {
             duration: number | null;
             after: components["schemas"]["CountdownAfter"];
             ended_text: string | null;
+            slug: string;
+            gif: {
+                width: number;
+                /** @enum {string} */
+                font: "sans" | "serif" | "mono";
+                /** @enum {string} */
+                units: "dhms" | "dhm" | "hms" | "ms";
+                background: string;
+                color: string;
+                label_color: string;
+                labels: {
+                    d: string;
+                    h: string;
+                    m: string;
+                    s: string;
+                } | null;
+            };
+            gif_url: string | null;
+            preview_gif_url: string | null;
+            opens_30d: number;
             used_by: {
                 id: number;
                 name: string;
@@ -2272,7 +2317,7 @@ export interface components {
          * StoreCountdownRequest
          * @description POST …/countdowns (and, through UpdateCountdownRequest, PATCH …/countdowns/{countdown}). A PATCH sends only what changes; it is
          *     checked as the countdown would be after it (a deadline needs `ends_at`, an evergreen one a
-         *     `duration`, `after: text` an `ended_text`).
+         *     `duration`, `after: text` an `ended_text`). `gif`, the email image's look, is replaced whole.
          */
         StoreCountdownRequest: {
             name: string;
@@ -2289,6 +2334,28 @@ export interface components {
             after: components["schemas"]["CountdownAfter"];
             /** @description Shown in place of the numbers when `after` is `text`. */
             ended_text?: string | null;
+            /** @description How MJML names it (`countdown:slug`): made from the name when not given; fixed. */
+            slug?: string;
+            gif?: {
+                /** @description The width the email shows it at, in pixels (drawn at twice that). */
+                width?: number;
+                /**
+                 * @description The bundled fonts (CountdownGif::FONTS).
+                 * @enum {string}
+                 */
+                font?: "sans" | "serif" | "mono";
+                /** @enum {string} */
+                units?: "dhms" | "dhm" | "hms" | "ms";
+                background?: string;
+                color?: string;
+                label_color?: string;
+                labels?: {
+                    d?: string;
+                    h?: string;
+                    m?: string;
+                    s?: string;
+                };
+            };
         };
         /**
          * StoreDeliverableRequest
@@ -2639,7 +2706,7 @@ export interface components {
         };
         /**
          * UpdateCountdownRequest
-         * @description PATCH …/countdowns/{countdown}: send only what changes (the rest is filled in from the countdown).
+         * @description PATCH …/countdowns/{countdown}: send only what changes (the rest is filled in from the countdown). The slug is fixed.
          */
         UpdateCountdownRequest: {
             name?: string;
@@ -2650,6 +2717,27 @@ export interface components {
             duration?: number | null;
             after?: components["schemas"]["CountdownAfter"];
             ended_text?: string | null;
+            slug?: string;
+            gif?: {
+                /** @description The width the email shows it at, in pixels (drawn at twice that). */
+                width?: number;
+                /**
+                 * @description The bundled fonts (CountdownGif::FONTS).
+                 * @enum {string}
+                 */
+                font?: "sans" | "serif" | "mono";
+                /** @enum {string} */
+                units?: "dhms" | "dhm" | "hms" | "ms";
+                background?: string;
+                color?: string;
+                label_color?: string;
+                labels?: {
+                    d?: string;
+                    h?: string;
+                    m?: string;
+                    s?: string;
+                };
+            };
         };
         /**
          * UpdateDeliverableRequest
@@ -3928,6 +4016,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BlockResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "countdowns.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/gif": string;
                 };
             };
             401: components["responses"]["AuthenticationException"];

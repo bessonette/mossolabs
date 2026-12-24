@@ -1584,6 +1584,68 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/countdowns/preview": {
+            "post": {
+                "operationId": "countdowns.preview",
+                "description": "The email image for a countdown as the dialog has it (saved or not): the same body as a\nsave, without the name. Returns an animated GIF, without the preview band; nothing is\ncounted. 422 when the timing or the look is not valid.",
+                "summary": "Preview a countdown image",
+                "tags": [
+                    "Countdown"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "image/gif": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "no-store"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/agencies/{agency}/workspaces/{workspace}/countdowns": {
             "get": {
                 "operationId": "countdown.index",
@@ -1639,7 +1701,7 @@
             },
             "post": {
                 "operationId": "countdown.store",
-                "description": "`mode: deadline` counts down to `ends_at` (ISO 8601 with a zone); `mode: evergreen` runs for\n`duration` seconds from each visitor's first view (pop-ups only). `after` says what happens\nat zero: `zero`, `text` (shows `ended_text`), `hide` (the countdown), `hide_popup`.",
+                "description": "`mode: deadline` counts down to `ends_at` (ISO 8601 with a zone); `mode: evergreen` runs for\n`duration` seconds from each visitor's first view (pop-ups only). `after` says what happens\nat zero: `zero`, `text` (shows `ended_text`), `hide` (the countdown), `hide_popup`.\n`slug` (made from the name if not given, then fixed) is how MJML names it:\n`<mj-image src=\"countdown:slug\" />`. `gif` is the email image's look.",
                 "summary": "Create a countdown",
                 "tags": [
                     "Countdown"
@@ -1760,7 +1822,7 @@
             },
             "patch": {
                 "operationId": "countdown.update",
-                "description": "Send only what changes. While a live pop-up shows it, changing anything but the name is\nan owner's or an admin's (403 for a member): it changes the client's site at once.",
+                "description": "Send only what changes. While a live pop-up shows it, changing its timing is an owner's\nor an admin's (403 for a member): it changes the client's site at once. While it is in\nemails (opened in the last 30 days), so is changing its timing or its look.",
                 "summary": "Update a countdown",
                 "tags": [
                     "Countdown"
@@ -6216,6 +6278,93 @@
                             "null"
                         ]
                     },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "gif": {
+                        "type": "object",
+                        "properties": {
+                            "width": {
+                                "type": "integer"
+                            },
+                            "font": {
+                                "type": "string",
+                                "enum": [
+                                    "sans",
+                                    "serif",
+                                    "mono"
+                                ]
+                            },
+                            "units": {
+                                "type": "string",
+                                "enum": [
+                                    "dhms",
+                                    "dhm",
+                                    "hms",
+                                    "ms"
+                                ]
+                            },
+                            "background": {
+                                "type": "string"
+                            },
+                            "color": {
+                                "type": "string"
+                            },
+                            "label_color": {
+                                "type": "string"
+                            },
+                            "labels": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "d": {
+                                        "type": "string"
+                                    },
+                                    "h": {
+                                        "type": "string"
+                                    },
+                                    "m": {
+                                        "type": "string"
+                                    },
+                                    "s": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "d",
+                                    "h",
+                                    "m",
+                                    "s"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "width",
+                            "font",
+                            "units",
+                            "background",
+                            "color",
+                            "label_color",
+                            "labels"
+                        ]
+                    },
+                    "gif_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "preview_gif_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "opens_30d": {
+                        "type": "integer"
+                    },
                     "used_by": {
                         "type": "array",
                         "items": {
@@ -6254,6 +6403,11 @@
                     "duration",
                     "after",
                     "ended_text",
+                    "slug",
+                    "gif",
+                    "gif_url",
+                    "preview_gif_url",
+                    "opens_30d",
                     "used_by",
                     "created_at",
                     "updated_at"
@@ -7849,7 +8003,7 @@
             },
             "StoreCountdownRequest": {
                 "type": "object",
-                "description": "POST \u2026/countdowns (and, through UpdateCountdownRequest, PATCH \u2026/countdowns/{countdown}). A PATCH sends only what changes; it is\nchecked as the countdown would be after it (a deadline needs `ends_at`, an evergreen one a\n`duration`, `after: text` an `ended_text`).",
+                "description": "POST \u2026/countdowns (and, through UpdateCountdownRequest, PATCH \u2026/countdowns/{countdown}). A PATCH sends only what changes; it is\nchecked as the countdown would be after it (a deadline needs `ends_at`, an evergreen one a\n`duration`, `after: text` an `ended_text`). `gif`, the email image's look, is replaced whole.",
                 "properties": {
                     "name": {
                         "type": "string",
@@ -7889,6 +8043,74 @@
                         ],
                         "description": "Shown in place of the numbers when `after` is `text`.",
                         "maxLength": 120
+                    },
+                    "slug": {
+                        "type": "string",
+                        "description": "How MJML names it (`countdown:slug`): made from the name when not given; fixed.",
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                        "maxLength": 100
+                    },
+                    "gif": {
+                        "type": "object",
+                        "properties": {
+                            "width": {
+                                "type": "integer",
+                                "description": "The width the email shows it at, in pixels (drawn at twice that).",
+                                "minimum": 240,
+                                "maximum": 600
+                            },
+                            "font": {
+                                "type": "string",
+                                "description": "The bundled fonts (CountdownGif::FONTS).",
+                                "enum": [
+                                    "sans",
+                                    "serif",
+                                    "mono"
+                                ]
+                            },
+                            "units": {
+                                "type": "string",
+                                "enum": [
+                                    "dhms",
+                                    "dhm",
+                                    "hms",
+                                    "ms"
+                                ]
+                            },
+                            "background": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "color": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "label_color": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "labels": {
+                                "type": "object",
+                                "properties": {
+                                    "d": {
+                                        "type": "string",
+                                        "maxLength": 16
+                                    },
+                                    "h": {
+                                        "type": "string",
+                                        "maxLength": 16
+                                    },
+                                    "m": {
+                                        "type": "string",
+                                        "maxLength": 16
+                                    },
+                                    "s": {
+                                        "type": "string",
+                                        "maxLength": 16
+                                    }
+                                }
+                            }
+                        }
                     }
                 },
                 "required": [
@@ -9174,7 +9396,7 @@
             },
             "UpdateCountdownRequest": {
                 "type": "object",
-                "description": "PATCH \u2026/countdowns/{countdown}: send only what changes (the rest is filled in from the countdown).",
+                "description": "PATCH \u2026/countdowns/{countdown}: send only what changes (the rest is filled in from the countdown). The slug is fixed.",
                 "properties": {
                     "name": {
                         "type": "string",
@@ -9210,6 +9432,71 @@
                             "null"
                         ],
                         "maxLength": 120
+                    },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "gif": {
+                        "type": "object",
+                        "properties": {
+                            "width": {
+                                "type": "integer",
+                                "description": "The width the email shows it at, in pixels (drawn at twice that).",
+                                "minimum": 240,
+                                "maximum": 600
+                            },
+                            "font": {
+                                "type": "string",
+                                "description": "The bundled fonts (CountdownGif::FONTS).",
+                                "enum": [
+                                    "sans",
+                                    "serif",
+                                    "mono"
+                                ]
+                            },
+                            "units": {
+                                "type": "string",
+                                "enum": [
+                                    "dhms",
+                                    "dhm",
+                                    "hms",
+                                    "ms"
+                                ]
+                            },
+                            "background": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "color": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "label_color": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "labels": {
+                                "type": "object",
+                                "properties": {
+                                    "d": {
+                                        "type": "string",
+                                        "maxLength": 16
+                                    },
+                                    "h": {
+                                        "type": "string",
+                                        "maxLength": 16
+                                    },
+                                    "m": {
+                                        "type": "string",
+                                        "maxLength": 16
+                                    },
+                                    "s": {
+                                        "type": "string",
+                                        "maxLength": 16
+                                    }
+                                }
+                            }
+                        }
                     }
                 },
                 "title": "UpdateCountdownRequest"

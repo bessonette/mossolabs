@@ -1,7 +1,7 @@
 meta {
   name: Create a countdown
   type: http
-  seq: 2
+  seq: 3
 }
 
 post {
@@ -25,7 +25,22 @@ body:json {
     "timezone": "",
     "duration": "",
     "after": "zero",
-    "ended_text": ""
+    "ended_text": "",
+    "slug": "",
+    "gif": {
+      "width": 0,
+      "font": "sans",
+      "units": "dhms",
+      "background": "",
+      "color": "",
+      "label_color": "",
+      "labels": {
+        "d": "",
+        "h": "",
+        "m": "",
+        "s": ""
+      }
+    }
   }
 }
 
@@ -37,4 +52,6 @@ docs {
   `mode: deadline` counts down to `ends_at` (ISO 8601 with a zone); `mode: evergreen` runs for
   `duration` seconds from each visitor's first view (pop-ups only). `after` says what happens
   at zero: `zero`, `text` (shows `ended_text`), `hide` (the countdown), `hide_popup`.
+  `slug` (made from the name if not given, then fixed) is how MJML names it:
+  `<mj-image src="countdown:slug" />`. `gif` is the email image's look.
 }

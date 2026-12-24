@@ -16,8 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
-        // Pop-up embeds for clients' websites: public, outside /api (EmbedController).
-        then: fn () => Route::middleware('api')->prefix('e')->group(base_path('routes/embed.php')),
+        // Pop-up embeds for clients' websites (EmbedController) and countdown images in emails
+        // (CountdownImageController): public, outside /api.
+        then: function () {
+            Route::middleware('api')->prefix('e')->group(base_path('routes/embed.php'));
+            Route::middleware('api')->prefix('c')->group(base_path('routes/countdowns.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // NB: do NOT call $middleware->use([...]) here — it REPLACES the whole

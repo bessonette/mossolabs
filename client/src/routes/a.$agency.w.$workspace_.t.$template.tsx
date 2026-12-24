@@ -33,7 +33,8 @@ import { useTemplate, useUpdateTemplate, type Template, type UpdateTemplateBody 
 import { useVisualBuilder } from '@/hooks/useVisualBuilder'
 import { useUpdatePreviewData, useWorkspace, type Workspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
-import { checkSpelling, downloadFile, fileName, previewAssetUrls, withBuildMarks } from '@/lib/builder'
+import { checkSpelling, downloadFile, fileName, previewAssetUrls, previewCountdownUrls, withBuildMarks, type CountdownLinks } from '@/lib/builder'
+import { useCountdowns } from '@/hooks/useLiveElements'
 import { errorMessage } from '@/lib/errors'
 import { plural } from '@/lib/format'
 import { resolveSettings, toVariables, UTM_KEYS, applyPreviewData, detectTags, unsetVariables, variableProblem, variableUses, withEmailVariables, type AssembleInput, type EmailVariable, type Utm } from '@/lib/mjml'
@@ -50,6 +51,8 @@ function TemplateEditorPage() {
   const styles = useStyles(agency, workspace)
   const assets = useAssets(agency, workspace)
   const ws = useWorkspace(agency, workspace)
+  // Not waited for: without them a countdown in the email is only a warning.
+  const countdowns = useCountdowns(agency, workspace)
 
   const back = (
     <Link to="/a/$agency/w/$workspace" params={{ agency, workspace }} className="inline-flex items-center gap-1 hover:text-foreground">
@@ -69,12 +72,16 @@ function TemplateEditorPage() {
       blocks={blocks.data}
       styles={styles.data}
       assets={assets.data}
+      countdowns={countdowns.data ?? NO_COUNTDOWNS}
+      countdownsLoaded={!!countdowns.data}
       imageBaseUrl={ws.data.image_base_url}
       previewData={ws.data.preview_data}
       back={back}
     />
   )
 }
+
+const NO_COUNTDOWNS: readonly CountdownLinks[] = []
 
 /** The template's fields as edited; its MJML lives in useVisualBuilder (with its undo history). */
 type Draft = { name: string; subject: string; preheader: string; style_id: number | null; variables: readonly EmailVariable[]; utm: Utm }
@@ -117,6 +124,8 @@ function TemplateEditor({
   blocks,
   styles,
   assets,
+  countdowns,
+  countdownsLoaded,
   imageBaseUrl,
   previewData,
   back,
@@ -127,6 +136,9 @@ function TemplateEditor({
   blocks: Block[]
   styles: Style[]
   assets: Asset[]
+  countdowns: readonly CountdownLinks[]
+  /** False while they load (or failed): exports that show one wait for them. */
+  countdownsLoaded: boolean
   imageBaseUrl: Workspace['image_base_url']
   previewData: Workspace['preview_data']
   back: React.ReactNode
@@ -154,14 +166,15 @@ function TemplateEditor({
   const overlay = useMemo(() => overlays.find((s) => s.id === draft.style_id) ?? null, [overlays, draft.style_id])
   // In the editor, images are the clean signed links; the export picks its own URLs.
   const images = useMemo(() => previewAssetUrls(assets), [assets])
+  const countdownUrls = useMemo(() => previewCountdownUrls(countdowns), [countdowns])
   // Rows that would be refused (a bad name, a twin) are left out of the render until they are fixed.
   const emailVariables = useMemo(
     () => named(draft.variables).filter((v) => !variableProblem(v, draft.variables.indexOf(v), draft.variables).name),
     [draft.variables],
   )
   const source = useMemo(
-    () => ({ mjml: builder.mjml, blocks, brand, overlay, subject: draft.subject, preheader: draft.preheader, variables: emailVariables, utm: draft.utm, assets: images }),
-    [builder.mjml, draft.subject, draft.preheader, emailVariables, draft.utm, blocks, brand, overlay, images],
+    () => ({ mjml: builder.mjml, blocks, brand, overlay, subject: draft.subject, preheader: draft.preheader, variables: emailVariables, utm: draft.utm, assets: images, countdowns: countdownUrls }),
+    [builder.mjml, draft.subject, draft.preheader, emailVariables, draft.utm, blocks, brand, overlay, images, countdownUrls],
   )
   const styleVariables = useMemo(() => toVariables(resolveSettings(brand?.settings, overlay?.settings)), [brand, overlay])
   // What Build's fields offer: the styles' variables with the email's own on top.
@@ -213,7 +226,7 @@ function TemplateEditor({
               <>
                 <InsertBlockMenu blocks={blocks} onInsert={builder.insertSnippet} />
                 <InsertImageMenu assets={assets} agency={agency} workspace={workspace} onInsert={builder.insertSnippet} />
-                <ExportMenu source={source} name={draft.name} assets={assets} imageBaseUrl={imageBaseUrl} onSetImageHost={setImageHost} />
+                <ExportMenu source={source} name={draft.name} assets={assets} imageBaseUrl={imageBaseUrl} countdowns={countdownsLoaded ? countdowns : null} onSetImageHost={setImageHost} />
               </>
             }
           />
@@ -287,7 +300,7 @@ function TemplateEditor({
                 error={savePreviewData.error}
               />
             }
-            qa={<TemplateQa agency={agency} workspace={workspace} source={source} assets={assets} imageBaseUrl={imageBaseUrl} name={draft.name} />}
+            qa={<TemplateQa agency={agency} workspace={workspace} source={source} assets={assets} countdowns={countdowns} imageBaseUrl={imageBaseUrl} name={draft.name} />}
           />
         }
       />
@@ -302,6 +315,7 @@ function TemplateQa({
   workspace,
   source,
   assets,
+  countdowns,
   imageBaseUrl,
   name,
 }: {
@@ -309,10 +323,11 @@ function TemplateQa({
   workspace: string
   source: Omit<AssembleInput, 'keepLines'>
   assets: Asset[]
+  countdowns: readonly CountdownLinks[]
   imageBaseUrl: Workspace['image_base_url']
   name: string
 }) {
-  const { report } = useQaReport(source, assets, imageBaseUrl)
+  const { report } = useQaReport(source, assets, imageBaseUrl, countdowns)
   const checkLinks = useCheckLinks(agency, workspace)
   const [ignored, ignore] = useIgnoredWords(agency, workspace)
   // By address: an answer stays beside its link while the email changes around it.
