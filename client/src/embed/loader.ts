@@ -16,6 +16,11 @@
  * `mosso:s{id}` keeps that visitor from being asked again. What the visitor typed goes only to
  * our server, and the server's messages are shown as text.
  *
+ * When the client turned on Cloudflare Turnstile (the token's answer names its site key), the
+ * form also gets Cloudflare's widget: its script is loaded from challenges.cloudflare.com once
+ * per page, the widget drawn in our shadow root (seen only when Cloudflare wants the visitor to
+ * tick it), and its token sent with the answers. Nothing loads from Cloudflare otherwise.
+ *
  * Countdowns and goals are filled in from the config (their values as they are now) before a
  * pop-up shows; a countdown ticks every second and, at zero, does what its `after` says. An
  * evergreen countdown starts on this visitor's first view of it (`mosso:c{id}` in localStorage).
@@ -40,6 +45,12 @@ const EXIT_FALLBACK_MS = 20_000
 const HOST_CSS = ':host{all:initial!important;display:contents!important;font-family:inherit!important}'
 /** Above the page's own fixed headers and banners. After the pop-up's CSS, whose base rule sets z-index 1. */
 const TOP_CSS = '.mp-popup{z-index:2147483646!important}'
+/**
+ * The Turnstile widget's place, after the form's button. Hidden, it has no height: its negative
+ * margin takes back the form's 10px gap. Shown (Cloudflare wants a tick), it gets the gap back.
+ * Here, not in the pop-up's CSS, because it is the client's setting, not part of the snapshot.
+ */
+const TURNSTILE_CSS = '.mp-turnstile{margin-top:-10px;max-width:100%}.mp-turnstile-shown{margin-top:0}.mp-form-inline .mp-turnstile{flex:1 0 100%}'
 
 type Slot = ReturnType<typeof slotOf>
 
@@ -168,6 +179,126 @@ let report: (p: EmbedPopup, t: EmbedEvent['t']) => void = () => undefined
 let site = ''
 
 const NOT_SENT = 'This form could not be sent. Try again in a moment.'
+const CHECK = 'Complete the security check, then send it again.'
+const CHECK_PROMPT = 'Complete the security check to send the form.'
+const CHECK_BLOCKED = 'The security check could not load. Turn off any blocker for this site, or try another browser.'
+
+const TURNSTILE_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+/** How long a sign-up waits for the check's answer: the visitor may have to tick it first. */
+const CHECK_WAIT_MS = 60_000
+
+/** The part of Cloudflare's `window.turnstile` we use. */
+interface TurnstileApi {
+  render(el: HTMLElement, options: Record<string, unknown>): string | null | undefined
+  reset(widget: string): void
+}
+
+let turnstileApi: Promise<TurnstileApi | null> | undefined
+
+/** Cloudflare's script, once per page (the page's own copy if it has one), or null when it cannot load. */
+function loadTurnstile(): Promise<TurnstileApi | null> {
+  const loaded = () => (window as unknown as { turnstile?: TurnstileApi }).turnstile ?? null
+  turnstileApi ??= loaded()
+    ? Promise.resolve(loaded())
+    : new Promise((resolve) => {
+        const script = document.createElement('script')
+        script.src = TURNSTILE_SRC
+        script.async = true
+        script.onload = () => resolve(loaded())
+        script.onerror = () => resolve(null)
+        document.head.append(script)
+      })
+  return turnstileApi
+}
+
+interface HumanCheck {
+  /** A token for one sign-up, or null: the check could not load, or was not done in time. */
+  answer(onPrompt: () => void): Promise<string | null>
+  /** A fresh check, after a refusal: Cloudflare takes each token once. */
+  reset(): void
+  blocked(): boolean
+}
+
+/** Cloudflare Turnstile in the form, placed after `after` (its button). */
+function humanCheck(form: HTMLFormElement, after: Element | null, siteKey: string): HumanCheck {
+  const box = document.createElement('div')
+  box.className = 'mp-turnstile'
+  form.insertBefore(box, after ? after.nextSibling : null)
+
+  let token: string | null = null
+  let failed = false
+  let widget: string | null | undefined
+  let waiting: ((t: string | null) => void) | null = null
+  let prompt: (() => void) | null = null
+  const give = (t: string | null) => {
+    token = t
+    if (waiting && (t || failed)) waiting(t)
+  }
+  const api = loadTurnstile().then((ts) => {
+    try {
+      widget = ts?.render(box, {
+        sitekey: siteKey,
+        appearance: 'interaction-only',
+        size: 'flexible',
+        // No hidden input in the form: the token goes into the sign-up's body.
+        'response-field': false,
+        callback: (t: string) => {
+          failed = false
+          give(t)
+        },
+        'expired-callback': () => (token = null),
+        'error-callback': () => {
+          failed = true
+          give(null)
+        },
+        'before-interactive-callback': () => {
+          box.classList.add('mp-turnstile-shown')
+          prompt?.()
+        },
+        'after-interactive-callback': () => box.classList.remove('mp-turnstile-shown'),
+      })
+    } catch {
+      widget = undefined
+    }
+    if (widget == null) {
+      failed = true
+      give(null)
+    }
+    return ts
+  })
+
+  return {
+    blocked: () => failed,
+    answer(onPrompt) {
+      const ready = token
+      token = null
+      if (ready) return Promise.resolve(ready)
+      if (failed) return Promise.resolve(null)
+      prompt = onPrompt
+      if (box.classList.contains('mp-turnstile-shown')) onPrompt()
+      return new Promise((resolve) => {
+        const timer = window.setTimeout(() => finish(null), CHECK_WAIT_MS)
+        const finish = (t: string | null) => {
+          window.clearTimeout(timer)
+          waiting = prompt = null
+          token = null
+          resolve(t)
+        }
+        waiting = finish
+      })
+    },
+    reset() {
+      token = null
+      void api.then((ts) => {
+        try {
+          if (ts && widget) ts.reset(widget)
+        } catch {
+          // Cloudflare's widget is gone: the next send says so.
+        }
+      })
+    },
+  }
+}
 
 /** Wires the pop-up's sign-up form, if it has one: a token now, the answers on submit. */
 function wireForm(root: ShadowRoot, p: EmbedPopup): void {
@@ -177,10 +308,15 @@ function wireForm(root: ShadowRoot, p: EmbedPopup): void {
   const error = form.querySelector<HTMLElement>('[data-mp-form-error]')
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')
 
+  let check: HumanCheck | null = null
   const fetchToken = (): Promise<string | null> =>
     fetch(`${site}/forms/${p.id}/token`, { credentials: 'omit', mode: 'cors' })
       .then((r) => (r.ok ? (r.json() as Promise<EmbedFormToken>) : null))
-      .then((d) => (d && typeof d.token === 'string' ? d.token : null))
+      .then((d) => {
+        if (!d || typeof d.token !== 'string') return null
+        if (typeof d.turnstile === 'string' && d.turnstile && !check && form.isConnected) check = humanCheck(form, button, d.turnstile)
+        return d.token
+      })
       .catch(() => null)
   let token = fetchToken()
   const say = (message: string) => {
@@ -201,7 +337,7 @@ function wireForm(root: ShadowRoot, p: EmbedPopup): void {
     const fields: EmbedSignUp['fields'] = {}
     let hp = ''
     for (const el of Array.from(form.elements)) {
-      if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement) || !el.name) continue
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement) || !el.name || el.name.startsWith('cf-')) continue
       if (el.name === 'mp_hp') hp = el.value
       else fields[el.name] = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : el.value
     }
@@ -212,7 +348,17 @@ function wireForm(root: ShadowRoot, p: EmbedPopup): void {
         token = fetchToken()
         return say(NOT_SENT)
       }
-      const body: EmbedSignUp = { token: t, fields, hp, page: window.location.pathname }
+      let human: string | undefined
+      if (check) {
+        const answer = await check.answer(() => say(CHECK_PROMPT))
+        if (!answer) {
+          check.reset()
+          return say(check.blocked() ? CHECK_BLOCKED : CHECK)
+        }
+        human = answer
+        say('')
+      }
+      const body: EmbedSignUp = { token: t, fields, hp, page: window.location.pathname, ...(human ? { turnstile: human } : {}) }
       const res = await fetch(`${site}/forms/${p.id}`, { method: 'POST', body: JSON.stringify(body), credentials: 'omit', mode: 'cors', headers: { 'Content-Type': 'text/plain' } })
       const answer = (await res.json().catch(() => ({}))) as EmbedSignUpAnswer
       // 409: this token already signed someone up (a second click): that is a sign-up too.
@@ -222,6 +368,8 @@ function wireForm(root: ShadowRoot, p: EmbedPopup): void {
         storage.set(`s${p.id}`, String(Date.now()))
         return
       }
+      // Refused, for any reason: the check's token may have been spent.
+      check?.reset()
       if (res.status === 422 && answer.errors) {
         const ids = Object.keys(answer.errors)
         ids.forEach((id) => {
@@ -233,11 +381,17 @@ function wireForm(root: ShadowRoot, p: EmbedPopup): void {
         return say(typeof answer.errors[ids[0]] === 'string' ? answer.errors[ids[0]] : NOT_SENT)
       }
       // The token was refused (expired, not this pop-up's) or the form is gone: a new one for a retry.
-      if (res.status === 403 || res.status === 404) token = fetchToken()
+      // A check refused with no widget here: the client turned Turnstile on since this page asked; the
+      // new token's answer brings the widget.
+      if (res.status === 403 || res.status === 404 || (res.status === 422 && !check)) token = fetchToken()
       say(typeof answer.message === 'string' ? answer.message : NOT_SENT)
     }
     send()
-      .catch(() => say(NOT_SENT))
+      .catch(() => {
+        // Not sent (the network): the check's token may be spent, so a fresh one for the retry.
+        check?.reset()
+        say(NOT_SENT)
+      })
       .finally(() => {
         busy = false
         if (button) button.disabled = false
@@ -258,7 +412,7 @@ function mount(p: EmbedPopup): void {
   host.setAttribute('data-popup', String(p.id))
   const root = host.attachShadow({ mode: 'open' })
   const sheet = new CSSStyleSheet()
-  sheet.replaceSync(`${HOST_CSS}\n${p.css}\n${TOP_CSS}`)
+  sheet.replaceSync(`${HOST_CSS}\n${p.css}\n${TOP_CSS}\n${TURNSTILE_CSS}`)
   root.adoptedStyleSheets = [sheet]
   const wrap = document.createElement('div')
   wrap.innerHTML = p.html // our own server render: see the header

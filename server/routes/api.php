@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StyleController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TemplateController;
+use App\Http\Controllers\Api\TurnstileController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -94,6 +95,8 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
         Route::delete('workspaces/{workspace}', [WorkspaceController::class, 'destroy']);
         Route::put('workspaces/{workspace}/members', [WorkspaceController::class, 'syncMembers']);
         Route::put('workspaces/{workspace}/preview-data', [WorkspaceController::class, 'previewData']);
+        Route::put('workspaces/{workspace}/turnstile', [TurnstileController::class, 'update']);
+        Route::delete('workspaces/{workspace}/turnstile', [TurnstileController::class, 'destroy']);
 
         // The email builder: everything a workspace owns, bound through it (by id).
         Route::prefix('workspaces/{workspace}')->group(function () {

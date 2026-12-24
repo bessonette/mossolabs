@@ -19,13 +19,14 @@ use Illuminate\Http\Request;
  */
 class EmbedFormController extends Controller
 {
-    /** The largest sign-up body taken, in bytes: ten fields of 500 characters fit. */
+    /** The largest sign-up body taken, in bytes: ten fields of 500 characters and a Turnstile token fit. */
     public const MAX_BODY = 16_384;
 
     /**
      * A form token
      *
-     * `{token}`: fetched when the pop-up shows, sent with its sign-up (FormTokens).
+     * `{token, turnstile}`: fetched when the pop-up shows, sent with its sign-up (FormTokens).
+     * `turnstile` is the client's Turnstile site key when it turned the check on, else null.
      */
     public function token(Request $request, string $key, int $popup, FormTokens $tokens): JsonResponse
     {
@@ -33,15 +34,19 @@ class EmbedFormController extends Controller
         if ($refused !== null) {
             return $refused;
         }
+        $workspace = $popup->workspace;
 
-        return $this->answer(['token' => $tokens->issue($popup)], 200, $origin);
+        return $this->answer([
+            'token' => $tokens->issue($popup),
+            'turnstile' => $workspace->hasTurnstile() ? $workspace->turnstile_site_key : null,
+        ], 200, $origin);
     }
 
     /**
      * Send a sign-up
      *
-     * `{"token", "fields": {"field id": value}, "hp", "page"}` as text/plain JSON (a simple
-     * request, no preflight). 200 `{ok: true}` when it is taken; otherwise `{message}`, with
+     * `{"token", "fields": {"field id": value}, "hp", "page", "turnstile"}` as text/plain JSON
+     * (a simple request, no preflight); `turnstile` is the widget's token when the check is on. 200 `{ok: true}` when it is taken; otherwise `{message}`, with
      * `errors` by field id for a 422.
      */
     public function submit(Request $request, string $key, int $popup, FormIntake $intake): JsonResponse
@@ -58,7 +63,7 @@ class EmbedFormController extends Controller
         }
 
         try {
-            $intake->accept($popup, $body, $popup->workspace->agency->entitlements());
+            $intake->accept($popup, $body, $popup->workspace->agency->entitlements(), $request->ip());
         } catch (FormRefused $e) {
             return $this->answer(['message' => $e->getMessage(), ...($e->errors !== [] ? ['errors' => $e->errors] : [])], $e->status, $origin);
         }
@@ -82,7 +87,7 @@ class EmbedFormController extends Controller
         }
 
         $popup = $workspace->agency->entitlements()->canRun()
-            ? $workspace->popups()->servable()->whereKey($id)->whereNotNull('published_form')->first()
+            ? $workspace->popups()->servable()->whereKey($id)->whereNotNull('published_form')->first()?->setRelation('workspace', $workspace)
             : null;
         if ($popup === null || $popup->hasEnded()) {
             return [null, null, $this->answer(['message' => 'This form is no longer on the site.'], 404, $origin)];

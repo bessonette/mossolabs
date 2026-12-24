@@ -1,0 +1,35 @@
+meta {
+  name: Turn on Turnstile
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/turnstile
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "site_key": "",
+    "secret": ""
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Saves the widget's site key and secret key, replacing any before. The secret is checked
+  with Cloudflare first: 422 when Cloudflare does not know it, 503 when Cloudflare cannot
+  be reached. Cloudflare cannot say whether the site key belongs to the same widget.
+}

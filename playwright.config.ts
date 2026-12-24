@@ -21,6 +21,8 @@ const port = (name: string, fallback: number) => {
 }
 export const E2E_API_PORT = port('E2E_API_PORT', 8010)
 export const E2E_CLIENT_PORT = port('E2E_CLIENT_PORT', 5174)
+/** e2e/turnstile-stand-in.mjs: answers for Cloudflare Turnstile, so the suite never calls Cloudflare. */
+export const E2E_TURNSTILE_PORT = port('E2E_TURNSTILE_PORT', 8012)
 export const E2E_DB = resolve(__dirname, 'server/database/e2e.sqlite')
 export const API_URL = `http://127.0.0.1:${E2E_API_PORT}/api`
 
@@ -44,6 +46,14 @@ export default defineConfig({
   ],
   webServer: [
     {
+      command: 'node e2e/turnstile-stand-in.mjs',
+      cwd: __dirname,
+      url: `http://127.0.0.1:${E2E_TURNSTILE_PORT}/`,
+      reuseExistingServer: !process.env.CI,
+      env: { E2E_TURNSTILE_PORT: String(E2E_TURNSTILE_PORT) },
+      timeout: 10_000,
+    },
+    {
       command: `php artisan serve --no-reload --host=127.0.0.1 --port=${E2E_API_PORT}`,
       cwd: resolve(__dirname, 'server'),
       url: `http://127.0.0.1:${E2E_API_PORT}/up`,
@@ -66,6 +76,8 @@ export default defineConfig({
         QUEUE_CONNECTION: 'sync',
         // Never send real mail from the suite, whatever .env says.
         MAIL_MAILER: 'log',
+        // Turnstile checks go to the stand-in, never to Cloudflare.
+        TURNSTILE_URL: `http://127.0.0.1:${E2E_TURNSTILE_PORT}/siteverify`,
       },
       timeout: 30_000,
     },

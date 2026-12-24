@@ -5,17 +5,18 @@ import { toast } from 'sonner'
 import { WorkspaceMembersForm } from '@/components/agency/workspace-members-form'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { NameForm } from '@/components/name-form'
+import { TurnstileForm } from '@/components/popups/turnstile-form'
 import { WebsiteForm } from '@/components/popups/website-form'
 import { ErrorAlert, PageLoader } from '@/components/query-state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useMembers } from '@/hooks/useMembers'
-import { useDeleteWorkspace, useSyncWorkspaceMembers, useUpdateWorkspace, useWorkspace } from '@/hooks/useWorkspaces'
+import { useDeleteWorkspace, useRemoveTurnstile, useSetTurnstile, useSyncWorkspaceMembers, useUpdateWorkspace, useWorkspace } from '@/hooks/useWorkspaces'
 import { EMBED_URL } from '@/lib/api'
 import { fmtDate } from '@/lib/format'
 import { requireManager } from '@/lib/route-guards'
 
-// Owners and admins: rename, assign members, the website pop-ups load on, delete. Members are sent back to the agency.
+// Owners and admins: rename, assign members, the website pop-ups load on, its spam check, delete. Members are sent back to the agency.
 export const Route = createFileRoute('/a/$agency/w/$workspace/settings')({
   loader: ({ context, params }) => requireManager(context.queryClient, params.agency),
   component: WorkspaceSettings,
@@ -28,6 +29,8 @@ function WorkspaceSettings() {
   const navigate = useNavigate()
   const rename = useUpdateWorkspace(agency, slug)
   const website = useUpdateWorkspace(agency, slug)
+  const setTurnstile = useSetTurnstile(agency, slug)
+  const removeTurnstile = useRemoveTurnstile(agency, slug)
   const assign = useSyncWorkspaceMembers(agency, slug)
   const remove = useDeleteWorkspace(agency)
   const members = useMembers(agency)
@@ -90,6 +93,29 @@ function WorkspaceSettings() {
             error={website.error}
             isPending={website.isPending}
             onSubmit={(body) => website.mutate(body, { onSuccess: () => toast.success('Domains saved') })}
+          />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Spam check</CardTitle>
+          <CardDescription>Optional: Cloudflare Turnstile on this client’s sign-up forms, with the client’s own Cloudflare widget.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <TurnstileForm
+            key={`${workspace.turnstile_site_key ?? 'off'}-${workspace.updated_at}`}
+            siteKey={workspace.turnstile_site_key}
+            error={setTurnstile.error ?? removeTurnstile.error}
+            isPending={setTurnstile.isPending}
+            isRemoving={removeTurnstile.isPending}
+            onSubmit={(body) => {
+              removeTurnstile.reset()
+              setTurnstile.mutate(body, { onSuccess: () => toast.success('Turnstile is on for this client’s sign-up forms') })
+            }}
+            onRemove={() => {
+              setTurnstile.reset()
+              removeTurnstile.mutate(undefined, { onSuccess: () => toast.success('Turnstile is off') })
+            }}
           />
         </CardContent>
       </Card>

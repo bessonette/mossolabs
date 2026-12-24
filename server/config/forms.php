@@ -24,4 +24,8 @@ return [
     'max_fields' => 10,
     'max_text' => 500,
     'max_options' => 30,
+
+    // Cloudflare Turnstile, when a client turns it on with its own widget's keys (Settings).
+    // Where its answers are checked; the e2e stack points this at a stand-in.
+    'turnstile_url' => env('TURNSTILE_URL', 'https://challenges.cloudflare.com/turnstile/v0/siteverify'),
 ];

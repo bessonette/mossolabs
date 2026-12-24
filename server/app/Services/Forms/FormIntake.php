@@ -6,6 +6,8 @@ use App\Billing\Entitlements;
 use App\Models\Agency;
 use App\Models\FormSubmission;
 use App\Models\Popup;
+use App\Models\Workspace;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,6 +20,8 @@ use Illuminate\Support\Facades\DB;
  * - the answers: only the published form's fields (FormSchema), each its type, text only,
  *   within its length;
  * - ceilings far above any campaign, per pop-up a day and per agency a month (config/forms.php);
+ * - Cloudflare Turnstile, when the client turned it on (Turnstile): last before the form token is
+ *   used up, because Cloudflare takes each of its tokens once, so a mistake above costs none;
  * - the same email on the same pop-up the same UTC day updates that sign-up.
  *
  * Every sign-up that gets through is kept, over the plan's limit too: one over it is held back
@@ -26,14 +30,15 @@ use Illuminate\Support\Facades\DB;
  */
 class FormIntake
 {
-    public function __construct(private readonly FormTokens $tokens) {}
+    public function __construct(private readonly FormTokens $tokens, private readonly Turnstile $turnstile) {}
 
     /**
-     * @param  array<string, mixed>  $body  `{token, fields: {id: value}, hp?, page?}`
+     * @param  array<string, mixed>  $body  `{token, fields: {id: value}, hp?, page?, turnstile?}`
+     * @param  string|null  $ip  The visitor's, passed on to Cloudflare only.
      *
      * @throws FormRefused
      */
-    public function accept(Popup $popup, array $body, Entitlements $terms): void
+    public function accept(Popup $popup, array $body, Entitlements $terms, ?string $ip = null): void
     {
         $schema = FormSchema::from($popup->published_form);
         if ($schema === null) {
@@ -48,6 +53,7 @@ class FormIntake
         $this->checkToken($body['token'] ?? null, $popup, false);
         $answers = $this->answers($schema, $body['fields'] ?? null);
         $this->checkCeilings($popup, $terms);
+        $this->checkTurnstile($popup->workspace, $body['turnstile'] ?? null, $ip);
         $this->checkToken($body['token'], $popup, true);
 
         $this->store($popup, $answers, $this->page($body['page'] ?? null), $terms);
@@ -63,6 +69,24 @@ class FormIntake
             'used' => throw new FormRefused(409, 'This form has already been sent.'),
             default => throw new FormRefused(403, 'This form could not be sent. Reload the page and try again.'),
         };
+    }
+
+    private function checkTurnstile(Workspace $workspace, mixed $token, ?string $ip): void
+    {
+        if (! $workspace->hasTurnstile()) {
+            return;
+        }
+        try {
+            $secret = $workspace->turnstile_secret;
+        } catch (DecryptException $e) {
+            // Saved under another app key: ours to fix (save the keys again), never the visitor's.
+            report($e);
+
+            return;
+        }
+        if ($this->turnstile->verify($secret, $token, $ip) === Turnstile::REFUSED) {
+            throw new FormRefused(422, 'Complete the security check, then send it again.');
+        }
     }
 
     /**

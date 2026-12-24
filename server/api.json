@@ -5346,6 +5346,141 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/turnstile": {
+            "put": {
+                "operationId": "turnstile.update",
+                "description": "Saves the widget's site key and secret key, replacing any before. The secret is checked\nwith Cloudflare first: 422 when Cloudflare does not know it, 503 when Cloudflare cannot\nbe reached. Cloudflare cannot say whether the site key belongs to the same widget.",
+                "summary": "Turn on Turnstile",
+                "tags": [
+                    "Turnstile"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateTurnstileRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`WorkspaceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkspaceResource"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                "Cloudflare could not be reached to check the secret key. Try again in a minute."
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "turnstile.destroy",
+                "description": "Forgets both keys. Sign-up forms go back to the checks every form has.",
+                "summary": "Turn off Turnstile",
+                "tags": [
+                    "Turnstile"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`WorkspaceResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkspaceResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/user": {
             "get": {
                 "operationId": "user.show",
@@ -10793,6 +10928,29 @@
                 },
                 "title": "UpdateTemplateRequest"
             },
+            "UpdateTurnstileRequest": {
+                "type": "object",
+                "description": "PUT /agencies/{agency}/workspaces/{workspace}/turnstile: the client's own Turnstile widget's keys.",
+                "properties": {
+                    "site_key": {
+                        "type": "string",
+                        "description": "Public: it goes to the client's page. Cloudflare's keys are letters, digits, - and _.",
+                        "pattern": "^[A-Za-z0-9_-]+$",
+                        "maxLength": 100
+                    },
+                    "secret": {
+                        "type": "string",
+                        "description": "Kept encrypted, never returned. Checked with Cloudflare before it is saved.",
+                        "pattern": "^[A-Za-z0-9_-]+$",
+                        "maxLength": 200
+                    }
+                },
+                "required": [
+                    "site_key",
+                    "secret"
+                ],
+                "title": "UpdateTurnstileRequest"
+            },
             "UpdateWorkspaceRequest": {
                 "type": "object",
                 "description": "PATCH /agencies/{agency}/workspaces/{workspace}. The slug never changes.",
@@ -11053,6 +11211,12 @@
                             "type": "string"
                         }
                     },
+                    "turnstile_site_key": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "preview_data": {
                         "type": "array",
                         "items": {
@@ -11086,6 +11250,7 @@
                     "image_base_url",
                     "embed_key",
                     "embed_domains",
+                    "turnstile_site_key",
                     "preview_data",
                     "created_at",
                     "updated_at"

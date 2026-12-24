@@ -67,6 +67,8 @@ export interface EmbedEvent {
  */
 export interface EmbedFormToken {
   token: string
+  /** The client's Cloudflare Turnstile site key when it turned the check on: the form shows the widget. */
+  turnstile: string | null
 }
 
 export interface EmbedSignUp {
@@ -77,9 +79,14 @@ export interface EmbedSignUp {
   hp: string
   /** The page's path (no query string). */
   page: string
+  /** The Turnstile widget's token, when the client turned the check on. */
+  turnstile?: string
 }
 
-/** 200 `{ok: true}`; otherwise a message for the visitor and, for a 422, one per field id. 409: already sent. */
+/**
+ * 200 `{ok: true}`; otherwise a message for the visitor and, for a 422 about the answers, one per
+ * field id (a 422 with no `errors` is a failed Turnstile check: the form token is still good). 409: already sent.
+ */
 export interface EmbedSignUpAnswer {
   ok?: true
   message?: string

@@ -107,6 +107,7 @@ export type StoreTemplateBody = Schemas['StoreTemplateRequest']
 export type UpdateTemplateBody = Schemas['UpdateTemplateRequest']
 export type CheckLinksBody = Schemas['CheckLinksRequest']
 export type UpdatePreviewDataBody = Schemas['UpdatePreviewDataRequest']
+export type UpdateTurnstileBody = Schemas['UpdateTurnstileRequest']
 /**
  * A list endpoint with `?per_page=` (Laravel's paginator envelope). Scramble documents such a
  * route by its plain array, so the envelope is declared here; `meta` is what we read of it.

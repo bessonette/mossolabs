@@ -1496,6 +1496,32 @@ export interface paths {
         patch: operations["template.update"];
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/turnstile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn on Turnstile
+         * @description Saves the widget's site key and secret key, replacing any before. The secret is checked
+         *     with Cloudflare first: 422 when Cloudflare does not know it, 503 when Cloudflare cannot
+         *     be reached. Cloudflare cannot say whether the site key belongs to the same widget.
+         */
+        put: operations["turnstile.update"];
+        post?: never;
+        /**
+         * Turn off Turnstile
+         * @description Forgets both keys. Sign-up forms go back to the checks every form has.
+         */
+        delete: operations["turnstile.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/user": {
         parameters: {
             query?: never;
@@ -3078,6 +3104,16 @@ export interface components {
             style_id?: number | null;
         };
         /**
+         * UpdateTurnstileRequest
+         * @description PUT /agencies/{agency}/workspaces/{workspace}/turnstile: the client's own Turnstile widget's keys.
+         */
+        UpdateTurnstileRequest: {
+            /** @description Public: it goes to the client's page. Cloudflare's keys are letters, digits, - and _. */
+            site_key: string;
+            /** @description Kept encrypted, never returned. Checked with Cloudflare before it is saved. */
+            secret: string;
+        };
+        /**
          * UpdateWorkspaceRequest
          * @description PATCH /agencies/{agency}/workspaces/{workspace}. The slug never changes.
          */
@@ -3173,6 +3209,7 @@ export interface components {
             image_base_url: string | null;
             embed_key: string;
             embed_domains: string[];
+            turnstile_site_key: string | null;
             preview_data: {
                 tag: string;
                 value: string;
@@ -6131,6 +6168,82 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "turnstile.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTurnstileRequest"];
+            };
+        };
+        responses: {
+            /** @description `WorkspaceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description An error */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Error overview.
+                         * @example Cloudflare could not be reached to check the secret key. Try again in a minute.
+                         */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "turnstile.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `WorkspaceResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "user.show": {

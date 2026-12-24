@@ -238,9 +238,9 @@ export const membersFixture: Member[] = [
 ]
 
 export const workspacesFixture: Workspace[] = [
-  { id: 1, name: 'Aurora Coffee', slug: 'aurora-coffee', member_ids: [4], image_base_url: null, embed_key: 'k3x9aurora0coffee0embed1', embed_domains: ['auroracoffee.example', '*.auroracoffee.example'], preview_data: [], created_at: '2026-10-05T09:00:00.000000Z', updated_at: '2026-10-05T09:00:00.000000Z' },
-  { id: 2, name: 'Fjord Outdoor', slug: 'fjord-outdoor', member_ids: [], image_base_url: 'https://cdn.fjord-outdoor.example/email', embed_key: 'f7q2fjord0outdoor0embed2', embed_domains: [], preview_data: [{ tag: '{{ first_name }}', value: 'Ada' }], created_at: '2026-10-06T09:00:00.000000Z', updated_at: '2026-11-20T09:00:00.000000Z' },
-  { id: 3, name: 'Lumen Bank', slug: 'lumen-bank', member_ids: [4, 5], image_base_url: null, embed_key: 'b5m8lumen0bank0embed0003', embed_domains: [], preview_data: [], created_at: '2026-10-07T09:00:00.000000Z', updated_at: '2026-10-07T09:00:00.000000Z' },
+  { id: 1, name: 'Aurora Coffee', slug: 'aurora-coffee', member_ids: [4], image_base_url: null, embed_key: 'k3x9aurora0coffee0embed1', embed_domains: ['auroracoffee.example', '*.auroracoffee.example'], turnstile_site_key: null, preview_data: [], created_at: '2026-10-05T09:00:00.000000Z', updated_at: '2026-10-05T09:00:00.000000Z' },
+  { id: 2, name: 'Fjord Outdoor', slug: 'fjord-outdoor', member_ids: [], image_base_url: 'https://cdn.fjord-outdoor.example/email', embed_key: 'f7q2fjord0outdoor0embed2', embed_domains: [], turnstile_site_key: null, preview_data: [{ tag: '{{ first_name }}', value: 'Ada' }], created_at: '2026-10-06T09:00:00.000000Z', updated_at: '2026-11-20T09:00:00.000000Z' },
+  { id: 3, name: 'Lumen Bank', slug: 'lumen-bank', member_ids: [4, 5], image_base_url: null, embed_key: 'b5m8lumen0bank0embed0003', embed_domains: [], turnstile_site_key: null, preview_data: [], created_at: '2026-10-07T09:00:00.000000Z', updated_at: '2026-10-07T09:00:00.000000Z' },
 ]
 
 export const workspaceFixture: Workspace = workspacesFixture[0]

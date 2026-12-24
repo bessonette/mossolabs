@@ -4,7 +4,8 @@
 # Starts the e2e stack in the foreground and leaves it up (Ctrl+C stops it):
 #   API     http://127.0.0.1:8010   (DB_DATABASE=server/database/e2e.sqlite)
 #   Client  http://127.0.0.1:5174   (VITE_API_URL -> the API above)
-# E2E_API_PORT / E2E_CLIENT_PORT override the ports (same variables as playwright.config.ts).
+#   Turnstile stand-in http://127.0.0.1:8012 (e2e/turnstile-stand-in.mjs; the API's TURNSTILE_URL)
+# E2E_API_PORT / E2E_CLIENT_PORT / E2E_TURNSTILE_PORT override the ports (same variables as playwright.config.ts).
 # so `npm run shot:live -- /path` (and `npm run e2e`, which reuses running
 # servers outside CI) can screenshot it, many at once, in a few seconds.
 #
@@ -17,10 +18,11 @@ cd "$(dirname "$0")/.."
 ROOT=$PWD
 API_PORT=${E2E_API_PORT:-8010}
 CLIENT_PORT=${E2E_CLIENT_PORT:-5174}
+TURNSTILE_PORT=${E2E_TURNSTILE_PORT:-8012}
 E2E_DB=$ROOT/server/database/e2e.sqlite
 LOCK=$E2E_DB.lock
 
-for port in $API_PORT $CLIENT_PORT; do
+for port in $API_PORT $CLIENT_PORT $TURNSTILE_PORT; do
   if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
     echo "port $port is already in use (an e2e stack already up?) -- npm run shot:live can use it as is" >&2
     exit 1
@@ -49,6 +51,9 @@ pids=()
 cleanup() { kill -TERM "${pids[@]}" 2>/dev/null || true; wait 2>/dev/null || true; }
 trap cleanup EXIT INT TERM
 
+E2E_TURNSTILE_PORT=$TURNSTILE_PORT node e2e/turnstile-stand-in.mjs &
+pids+=($!)
+
 (cd server && exec env \
   DB_DATABASE="$E2E_DB" \
   ASSETS_PREFIX=e2e-assets \
@@ -60,6 +65,7 @@ trap cleanup EXIT INT TERM
   CACHE_STORE=array \
   QUEUE_CONNECTION=sync \
   MAIL_MAILER=log \
+  TURNSTILE_URL="http://127.0.0.1:$TURNSTILE_PORT/siteverify" \
   php artisan serve --no-reload --host=127.0.0.1 --port=$API_PORT) &
 pids+=($!)
 
@@ -70,5 +76,5 @@ pids+=($!)
   npx vite --host 127.0.0.1 --port $CLIENT_PORT --strictPort) &
 pids+=($!)
 
-echo "e2e stack: api http://127.0.0.1:$API_PORT  web http://127.0.0.1:$CLIENT_PORT  (Ctrl+C to stop)"
+echo "e2e stack: api http://127.0.0.1:$API_PORT  web http://127.0.0.1:$CLIENT_PORT  turnstile stand-in :$TURNSTILE_PORT  (Ctrl+C to stop)"
 wait -n "${pids[@]}"

@@ -1,0 +1,26 @@
+meta {
+  name: Turn off Turnstile
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/turnstile
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Forgets both keys. Sign-up forms go back to the checks every form has.
+}

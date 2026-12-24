@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AgencyRole;
 use Database\Factories\WorkspaceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -33,12 +34,31 @@ use Spatie\Activitylog\Support\LogOptions;
  * @property string $embed_key
  * @property list<string> $embed_domains
  * @property list<array{tag: string, value: string}> $preview_data
+ * @property string|null $turnstile_site_key
+ * @property string|null $turnstile_secret
  */
 #[Fillable(['name', 'image_base_url', 'preview_data', 'embed_domains'])]
+#[Hidden(['turnstile_secret'])]
 class Workspace extends Model
 {
     /** @use HasFactory<WorkspaceFactory> */
     use HasFactory, LogsActivity;
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        // The client's Turnstile secret: encrypted with the app key, never returned (TurnstileController).
+        return ['turnstile_secret' => 'encrypted'];
+    }
+
+    /**
+     * Whether its sign-up forms ask Cloudflare Turnstile (both keys set). Reads the stored column,
+     * so a list of workspaces decrypts nothing (and a secret that no longer decrypts breaks nothing).
+     */
+    public function hasTurnstile(): bool
+    {
+        return $this->turnstile_site_key !== null && ($this->getAttributes()['turnstile_secret'] ?? null) !== null;
+    }
 
     protected static function booted(): void
     {

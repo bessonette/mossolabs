@@ -328,3 +328,121 @@ test('a sign-up form: published, filled in on the site, read, exported and delet
   await expect(page.getByText('Deleted 1 sign-up from maya@example.com')).toBeVisible()
   await expect(page.getByText('No sign-ups yet')).toBeVisible()
 })
+
+test('Turnstile: turned on in Settings with the client’s keys, then checked with each sign-up', async ({ page, browser }) => {
+  const token = await apiLogin('admin')
+  const domain = `guarded-${uid()}.example`
+  const agency = '/agencies/northwind-studio'
+  const ws = await api(token, 'POST', `${agency}/workspaces`, { name: `Guarded ${uid()}` })
+  const base = `${agency}/workspaces/${ws.slug}`
+  await api(token, 'PATCH', base, { embed_domains: [domain] })
+
+  // Settings: the API asks the Turnstile stand-in (e2e/turnstile-stand-in.mjs) about the secret.
+  await injectToken(page, token)
+  await page.goto(`/a/northwind-studio/w/${ws.slug}/settings`)
+  await expect(page.getByText('Off. Forms still have rate limits')).toBeVisible()
+  await page.getByLabel('Site key').fill('e2e-site-key')
+  await page.getByLabel('Secret key').fill('bad-secret')
+  await page.getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByText('Cloudflare does not recognise this secret key.')).toBeVisible()
+  await page.getByLabel('Secret key').fill('e2e-secret')
+  await page.getByRole('button', { name: 'Turn on' }).click()
+  await expect(page.getByText('On, with site key')).toBeVisible()
+  await expect(page.getByText('e2e-site-key')).toBeVisible()
+  await expect(page.getByLabel('Secret key')).toHaveValue('')
+
+  const popup = await api(token, 'POST', `${base}/popups`, {
+    name: 'Guarded list',
+    kind: 'modal',
+    rules: { trigger: 'load', frequency: 'always' },
+    data: {
+      root: { props: { close: true } },
+      content: [
+        {
+          type: 'Form',
+          props: { id: 'Form-1', button: 'Join', done: 'Welcome aboard.', fields: [{ type: 'EmailField', props: { id: 'EmailField-1', label: 'Email' } }] },
+        },
+      ],
+    },
+  })
+  await api(token, 'POST', `${base}/popups/${popup.id}/publish`)
+
+  // The site: Cloudflare's script is a stub whose first token is bad and whose next is good.
+  const visitor = await browser.newContext()
+  await serveSite(visitor, domain, ws.embed_key)
+  let scriptLoads = 0
+  await visitor.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', (route) => {
+    scriptLoads++
+    return route.fulfill({
+      contentType: 'text/javascript',
+      body: `window.turnstile = { n: 0, render(el, o) {
+          if (o.sitekey !== 'e2e-site-key' || o['response-field'] !== false) throw new Error('unexpected options')
+          this.o = o; setTimeout(() => o.callback('fail-' + (++this.n)), 50); return 'w1' },
+        reset() { setTimeout(() => this.o.callback('pass-' + (++this.n)), 50) } }`,
+    })
+  })
+  const site = await visitor.newPage()
+  const tokenFetched = site.waitForResponse((r) => r.url().includes(`/forms/${popup.id}/token`))
+  await site.goto(`http://${domain}/`)
+  const embed = site.locator('mosso-embed')
+  expect(await (await tokenFetched).json()).toMatchObject({ turnstile: 'e2e-site-key' })
+  await expect(embed.locator('form .mp-turnstile')).toHaveCount(1)
+  await embed.getByRole('textbox', { name: 'Email' }).fill('guarded@example.com')
+  await site.waitForTimeout(2100)
+
+  // A token Cloudflare turns down: refused (the form token kept), and the check starts again.
+  const refused = site.waitForResponse((r) => r.url().endsWith(`/forms/${popup.id}`) && r.request().method() === 'POST')
+  await embed.getByRole('button', { name: 'Join' }).click()
+  const first = await refused
+  expect(first.status()).toBe(422)
+  expect(first.request().postDataJSON()).toMatchObject({ turnstile: 'fail-1' })
+  await expect(embed.getByText('Complete the security check, then send it again.')).toBeVisible()
+
+  const sent = site.waitForResponse((r) => r.url().endsWith(`/forms/${popup.id}`) && r.request().method() === 'POST')
+  await embed.getByRole('button', { name: 'Join' }).click()
+  const second = await sent
+  expect(second.status()).toBe(200)
+  expect(second.request().postDataJSON()).toMatchObject({ turnstile: 'pass-2', fields: { 'EmailField-1': 'guarded@example.com' } })
+  await expect(embed.getByText('Welcome aboard.')).toBeVisible()
+  expect(scriptLoads).toBe(1)
+  await visitor.close()
+
+  const list = await api(token, 'GET', `${base}/submissions`)
+  expect(list.map((s: { email: string }) => s.email)).toEqual(['guarded@example.com'])
+
+  // Turned off: the form goes back to its own checks, and nothing loads from Cloudflare.
+  await page.getByRole('button', { name: 'Turn off' }).click()
+  await expect(page.getByText('Off. Forms still have rate limits')).toBeVisible()
+  const plain = await browser.newContext()
+  await serveSite(plain, domain, ws.embed_key)
+  let loads = 0
+  await plain.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', (route) => {
+    loads++
+    return route.fulfill({
+      contentType: 'text/javascript',
+      body: `window.turnstile = { render(el, o) { this.o = o; setTimeout(() => o.callback('pass-late'), 50); return 'w1' }, reset() {} }`,
+    })
+  })
+  const again = await plain.newPage()
+  const plainToken = again.waitForResponse((r) => r.url().includes(`/forms/${popup.id}/token`))
+  await again.goto(`http://${domain}/`)
+  expect(await (await plainToken).json()).toMatchObject({ turnstile: null })
+  const plainEmbed = again.locator('mosso-embed')
+  await expect(plainEmbed.locator('.mp-turnstile')).toHaveCount(0)
+  expect(loads).toBe(0)
+
+  // Turned on again while this visitor has the form open: the refusal brings the widget.
+  await api(token, 'PUT', `${base}/turnstile`, { site_key: 'e2e-site-key', secret: 'e2e-secret' })
+  await plainEmbed.getByRole('textbox', { name: 'Email' }).fill('late@example.com')
+  await again.waitForTimeout(2100)
+  await plainEmbed.getByRole('button', { name: 'Join' }).click()
+  await expect(plainEmbed.getByText('Complete the security check, then send it again.')).toBeVisible()
+  await expect(plainEmbed.locator('.mp-turnstile')).toHaveCount(1)
+  // The new form token has to be two seconds old.
+  await again.waitForTimeout(2100)
+  const late = again.waitForResponse((r) => r.url().endsWith(`/forms/${popup.id}`) && r.request().method() === 'POST')
+  await plainEmbed.getByRole('button', { name: 'Join' }).click()
+  expect((await late).status()).toBe(200)
+  await expect(plainEmbed.getByText('Welcome aboard.')).toBeVisible()
+  await plain.close()
+})

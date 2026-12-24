@@ -255,9 +255,23 @@ navigates away).
          and used up only after the answers pass (so a visitor can fix a mistake and resend);
       5. only the published form's fields, each its type, one line of text, within length (`config/forms.php`);
       6. ceilings far above any campaign: 5,000 a day per pop-up, 10x the plan's limit a month per agency (429);
-      7. the same email on the same pop-up the same UTC day updates that sign-up, not a new one.
-      Nothing caught is stored, so spam never counts toward the limit. These raise the cost of abuse; they do not
-      prove a person (anyone can fetch a token). Cloudflare Turnstile is the planned opt-in if that is needed.
+      7. Cloudflare Turnstile, only when the client turned it on (below): last before the form token is used up;
+      8. the same email on the same pop-up the same UTC day updates that sign-up, not a new one.
+      Nothing caught is stored, so spam never counts toward the limit. Layers 1–6 raise the cost of abuse; they do
+      not prove a person (anyone can fetch a token). Turnstile is the opt-in for when that is not enough.
+    - **Turnstile is bring-your-own-key** (decided 2026-12-24): the agency makes a widget in the client's own
+      Cloudflare account for its domains and pastes the site key and secret into the client's Settings
+      (`PUT|DELETE …/workspaces/{workspace}/turnstile`, `TurnstileController`, managers, like the domains). One global
+      key would need Cloudflare Enterprise ("any hostname"); free widgets hold 10 hostnames. The secret is checked
+      with Cloudflare before it is saved, stored `encrypted`, hidden, never returned (`turnstile_site_key` says it
+      is on). It is not part of a snapshot: live pop-ups use it from their next showing. The form token's answer
+      carries the site key; only then does the script load `challenges.cloudflare.com` (once a page) and draw the
+      widget in the shadow root (`interaction-only`: seen only when Cloudflare wants a tick, after the button,
+      `response-field: false`). `Turnstile::verify` (siteverify at `config('forms.turnstile_url')`) refuses a bad
+      or missing token with a 422 and no `errors` (the form token is kept; the widget resets), and **lets the
+      sign-up through, reported, when Cloudflare cannot answer or the secret stopped working**: a customer is never
+      turned away for our side or Cloudflare's. Tests fake `Http`; the e2e stack points `TURNSTILE_URL` at
+      `e2e/turnstile-stand-in.mjs` and stubs Cloudflare's script in the browser. Never call Cloudflare from a test.
     - **Never turn a client's customer away for our limit.** Past the plan's `submissions` a sign-up is kept and held
       back (`included`, `month_seq`, `scopeVisible`); the plan covering it shows it, and once read it is released
       (`included=true`), so a later downgrade never hides it again.
@@ -552,7 +566,7 @@ npm run shot:live -- /agencies               # …screenshot against it: no rese
 
 E2E (`npm run e2e`, `npm run e2e:ui`) runs against **its own** stack: SQLite file `server/database/e2e.sqlite`
 (reseeded every run, `migrate:fresh --seed`), its own image folder (`ASSETS_PREFIX=e2e-assets`), API on 8010 and Vite on 5174 (override with `E2E_API_PORT` /
-`E2E_CLIENT_PORT` when those are taken), its own Vite dep cache. Your dev servers and database are never touched. A
+`E2E_CLIENT_PORT` when those are taken), a stand-in for Cloudflare Turnstile on 8012 (`E2E_TURNSTILE_PORT`), its own Vite dep cache. Your dev servers and database are never touched. A
 lock directory serialises runs so two reseeds never collide. Fixtures (`e2e/fixtures.ts`): `USERS`, `apiLogin()`,
 `injectToken()`, `authedPage` (admin), `loginAs(user)`, `uid()`, and `createUser()` (a fresh user through a staff
 invite + register — tests that change a user use one, never the seeded users). Log in through the API except in
@@ -627,8 +641,8 @@ the client's website (Puck), whose source of truth is its Puck document.
   agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
   (Passport), so an agent connects without a pasted token; MCP tools for styles; goal values from an API or an integration (set by hand today); MCP
-  tools for countdowns and goals; ESP sending; sending sign-ups on (webhooks, ESP lists) and Cloudflare
-  Turnstile on forms.
+  tools for countdowns and goals; ESP sending; sending sign-ups on (webhooks, ESP lists); one Turnstile key of
+  ours for every client (needs Cloudflare Enterprise's "any hostname").
   `legacy-platform/` (gitignored) is the previous prototype: take
   ideas from it, not code. It evaluates user MJML as Blade (remote code execution) and never enforces tenancy.
 

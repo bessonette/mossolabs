@@ -8,7 +8,11 @@ use App\Models\FormSubmission;
 use App\Models\Popup;
 use App\Models\PopupStat;
 use App\Models\Workspace;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\CreatesUsers;
@@ -142,6 +146,7 @@ class FormsTest extends TestCase
         $token = $this->token($popup)->assertOk()
             ->assertHeader('Access-Control-Allow-Origin', self::ORIGIN)
             ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('turnstile', null)
             ->json('token');
         $this->travel(3)->seconds();
 
@@ -341,5 +346,95 @@ class FormsTest extends TestCase
         $this->artisan('model:prune', ['--model' => [FormSubmission::class]])->assertSuccessful();
 
         $this->assertSame(['new@example.com'], FormSubmission::pluck('email')->all());
+    }
+
+    /** A pop-up whose client turned Turnstile on, with Cloudflare answering $answer. */
+    private function turnstilePopup(array|\Closure|PromiseInterface $answer = ['success' => true]): Popup
+    {
+        $workspace = $this->setUpWorkspace();
+        $workspace->forceFill(['turnstile_site_key' => '0x4AAAAAAAsitekey', 'turnstile_secret' => '0x4AAAAAAAsecret'])->save();
+        Http::fake(['challenges.cloudflare.com/*' => is_array($answer) ? Http::response($answer) : $answer]);
+
+        return $this->formPopup($workspace);
+    }
+
+    public function test_with_turnstile_on_the_token_answer_names_the_site_key(): void
+    {
+        $popup = $this->turnstilePopup();
+
+        $this->token($popup)->assertOk()->assertJsonPath('turnstile', '0x4AAAAAAAsitekey');
+    }
+
+    public function test_with_turnstile_on_cloudflare_checks_each_sign_up(): void
+    {
+        $popup = $this->turnstilePopup();
+
+        $this->signUp($popup, extra: ['turnstile' => 'cf-token'])->assertOk();
+
+        $this->assertSame(1, FormSubmission::count());
+        Http::assertSent(fn ($request) => $request->url() === 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+            && $request['secret'] === '0x4AAAAAAAsecret' && $request['response'] === 'cf-token' && $request['remoteip'] === '127.0.0.1');
+    }
+
+    public function test_a_sign_up_without_a_good_turnstile_token_is_refused_and_can_be_sent_again(): void
+    {
+        $popup = $this->turnstilePopup(fn ($request) => Http::response($request['response'] === 'good'
+            ? ['success' => true]
+            : ['success' => false, 'error-codes' => ['invalid-input-response']]));
+        $token = $this->readyToken($popup);
+
+        // A 422 without field errors: the form token is still good, so the script keeps it.
+        $this->send($popup, ['token' => $token, 'fields' => self::ANSWERS])->assertStatus(422)
+            ->assertExactJson(['message' => 'Complete the security check, then send it again.']);
+        $this->send($popup, ['token' => $token, 'fields' => self::ANSWERS, 'turnstile' => str_repeat('x', 2049)])->assertStatus(422);
+        Http::assertNothingSent();
+        $this->send($popup, ['token' => $token, 'fields' => self::ANSWERS, 'turnstile' => 'bad'])->assertStatus(422);
+        $this->assertSame(0, FormSubmission::count());
+
+        // The form token was not used up: with a good check the same form goes through.
+        $this->send($popup, ['token' => $token, 'fields' => self::ANSWERS, 'turnstile' => 'good'])->assertOk();
+        $this->assertSame(1, FormSubmission::count());
+    }
+
+    public function test_turnstile_is_asked_only_once_everything_else_passed(): void
+    {
+        $popup = $this->turnstilePopup();
+
+        $this->signUp($popup, [...self::ANSWERS, 'EmailField-1' => 'nope'], ['turnstile' => 'cf-token'])->assertStatus(422);
+        $this->signUp($popup, extra: ['turnstile' => 'cf-token', 'hp' => 'spam'])->assertOk();
+
+        Http::assertNothingSent();
+        $this->assertSame(0, FormSubmission::count());
+    }
+
+    public function test_when_cloudflare_cannot_answer_the_sign_up_is_kept(): void
+    {
+        $this->turnstilePopup(fn () => throw new ConnectionException('timed out'));
+        $popup = Popup::sole();
+        $this->signUp($popup, extra: ['turnstile' => 'cf-token'])->assertOk();
+
+        // A secret that stopped working is ours to fix, not the visitor's.
+        Http::fake(['challenges.cloudflare.com/*' => Http::response(['success' => false, 'error-codes' => ['invalid-input-secret']], 400)]);
+        $this->signUp($popup, [...self::ANSWERS, 'EmailField-1' => 'bo@example.com'], ['turnstile' => 'cf-token'])->assertOk();
+
+        // An answer with no verdict (a proxy's error page).
+        Http::fake(['challenges.cloudflare.com/*' => Http::response('<html>Bad gateway</html>', 502)]);
+        $this->signUp($popup, [...self::ANSWERS, 'EmailField-1' => 'cy@example.com'], ['turnstile' => 'cf-token'])->assertOk();
+
+        // A secret saved under another app key.
+        DB::table('workspaces')->where('id', $popup->workspace_id)->update(['turnstile_secret' => 'not-decryptable']);
+        $this->token($popup)->assertOk()->assertJsonPath('turnstile', '0x4AAAAAAAsitekey');
+        $this->signUp($popup, [...self::ANSWERS, 'EmailField-1' => 'di@example.com'], ['turnstile' => 'cf-token'])->assertOk();
+
+        $this->assertSame(4, FormSubmission::count());
+    }
+
+    public function test_a_refusal_that_comes_with_an_error_status_is_still_a_refusal(): void
+    {
+        $popup = $this->turnstilePopup(Http::response(['success' => false, 'error-codes' => ['invalid-input-response']], 400));
+
+        $this->signUp($popup, extra: ['turnstile' => 'garbage'])->assertStatus(422);
+
+        $this->assertSame(0, FormSubmission::count());
     }
 }

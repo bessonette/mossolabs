@@ -3,12 +3,13 @@ import { apiFetch, jsonBody } from '@/lib/api'
 import type { UpdatePreviewDataBody,
   StoreWorkspaceBody,
   SyncWorkspaceMembersBody,
+  UpdateTurnstileBody,
   UpdateWorkspaceBody,
   Workspace,
 } from '@/lib/api-client/types'
 import { agencyKeys } from './useAgencies'
 
-export type { StoreWorkspaceBody, SyncWorkspaceMembersBody, UpdateWorkspaceBody, Workspace }
+export type { StoreWorkspaceBody, SyncWorkspaceMembersBody, UpdateTurnstileBody, UpdateWorkspaceBody, Workspace }
 
 const base = (agency: string) => `/agencies/${encodeURIComponent(agency)}/workspaces`
 
@@ -81,6 +82,27 @@ export const useUpdateWorkspace = (agency: string, workspace: string) => {
       queryClient.setQueryData(workspaceKeys.detail(agency, workspace), ws)
       return queryClient.invalidateQueries({ queryKey: agencyKeys.detail(agency) })
     },
+  })
+}
+
+/**
+ * PUT / DELETE …/workspaces/{slug}/turnstile — the client's own Cloudflare Turnstile keys on its
+ * sign-up forms (managers). The secret is checked with Cloudflare and never comes back.
+ */
+export const useSetTurnstile = (agency: string, workspace: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (body: UpdateTurnstileBody) =>
+      apiFetch<Workspace>(`${base(agency)}/${encodeURIComponent(workspace)}/turnstile`, { method: 'PUT', ...jsonBody(body) }),
+    onSuccess: (ws) => queryClient.setQueryData(workspaceKeys.detail(agency, workspace), ws),
+  })
+}
+
+export const useRemoveTurnstile = (agency: string, workspace: string) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => apiFetch<Workspace>(`${base(agency)}/${encodeURIComponent(workspace)}/turnstile`, { method: 'DELETE' }),
+    onSuccess: (ws) => queryClient.setQueryData(workspaceKeys.detail(agency, workspace), ws),
   })
 }
 
