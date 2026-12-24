@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { useCanWrite } from '@/hooks/useAgencies'
 import { previewGoalImage, useDeleteLiveElement, useGoals, useSaveGoal, type Goal, type GoalImageLook } from '@/hooks/useLiveElements'
 import { useStyles } from '@/hooks/useStyles'
+import { useFonts } from '@/hooks/useFonts'
 import { plural } from '@/lib/format'
 import { gifBrandColours, usedByText } from '@/lib/live-elements'
 import { resolveSettings } from '@/lib/mjml/settings'
@@ -32,6 +33,7 @@ function GoalsPage() {
   const [emailing, setEmailing] = useState<Goal | null>(null)
   const saveImage = useSaveGoal(agency, workspace)
   const styles = useStyles(agency, workspace)
+  const fonts = useFonts(agency, workspace)
   const brand = useMemo(() => {
     const base = styles.data?.find((s) => s.is_base)
     return base ? gifBrandColours(resolveSettings(base.settings).colors) : undefined
@@ -115,6 +117,7 @@ function GoalsPage() {
         goal={emailing}
         preview={preview}
         brand={brand}
+        fonts={fonts.data}
         error={saveImage.error}
         isPending={saveImage.isPending}
         onSave={(image) =>

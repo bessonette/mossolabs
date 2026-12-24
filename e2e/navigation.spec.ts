@@ -43,7 +43,7 @@ test('opening a client lands on its projects, with its sections in groups', asyn
     Client: ['Projects', 'Tasks', 'Knowledge'],
     Email: ['Emails', 'Blocks', 'Images'],
     Web: ['Pop-ups', 'Sign-ups'],
-    Shared: ['Styles', 'Countdowns', 'Goals'],
+    Shared: ['Styles', 'Countdowns', 'Goals', 'Fonts'],
   }
   for (const [group, names] of Object.entries(groups)) {
     await expect(nav.getByRole('group', { name: group }).getByRole('link')).toHaveText(names)

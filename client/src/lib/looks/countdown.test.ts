@@ -77,7 +77,7 @@ describe('countdown looks', () => {
   it('take an email image’s look back as one a pop-up can wear', () => {
     const gif = { ...gifLookFixture, layout: 'units' as const, tile: '#16171A', color: '#FFFFFF', radius: 8, border: '#C8102E', font: 'anton' as const, gap: 12 }
     const style = styleFromGif(gif)
-    expect(style).toMatchObject({ layout: 'units', background: '#16171a', color: '#ffffff', radius: 8, border: '#c8102e', font: 'Anton, sans-serif', weight: 400, gap: 12 })
+    expect(style).toMatchObject({ layout: 'units', background: '#16171a', color: '#ffffff', radius: 8, border: '#c8102e', font: "'Mosso Anton', Anton, sans-serif", weight: 400, gap: 12 })
     expect(countdownStyle({ ...style })).toEqual(style)
     // And back again, unchanged.
     expect(gifFromStyle(style, gifLookFixture)).toEqual(gif)

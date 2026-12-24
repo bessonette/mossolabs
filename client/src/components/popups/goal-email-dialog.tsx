@@ -10,14 +10,15 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { isApiError } from '@/lib/api'
-import type { Goal, GoalImageLook } from '@/lib/api-client/types'
+import type { Font, Goal, GoalImageLook } from '@/lib/api-client/types'
 import { goalTag } from '@/lib/builder/goals'
 import { toOptions } from '@/lib/constants'
 import { GOAL_TOKENS } from '@/lib/embed/live'
 import { revalidateLogic, useAppForm } from '@/lib/form'
 import { fmtNum, plural } from '@/lib/format'
-import { GIF_FONT_LABELS, GIF_FONTS, type GifBrand } from '@/lib/live-elements'
+import { GIF_FONTS, gifFontOptions, type GifBrand } from '@/lib/live-elements'
 import { GOAL_SHAPE_LABELS, GOAL_SHAPES } from '@/lib/looks/goal'
+import { UPLOAD_FONT } from '@/lib/looks/countdown'
 
 const HEX = /^#[0-9a-f]{6}$/i
 const colour = z.string().regex(HEX, 'Enter a colour as #RRGGBB.')
@@ -27,7 +28,7 @@ const line = z.string().max(120, 'Keep it under 120 characters.')
 const schema = z.object({
   width: whole(240, 600, 'Enter a width from 240 to 600.'),
   shape: z.enum(GOAL_SHAPES),
-  font: z.enum(GIF_FONTS),
+  font: z.string().refine((v) => (GIF_FONTS as readonly string[]).includes(v) || UPLOAD_FONT.test(v), 'Choose a font.'),
   background: colour,
   fill: colour,
   track: colour,
@@ -67,6 +68,8 @@ export interface GoalEmailDialogProps {
   /** Draws the image for a look (the goal's numbers as saved): a PNG. */
   preview: (look: GoalImageLook) => Promise<Blob>
   onSave: (look: GoalImageLook) => void
+  /** The client's uploaded fonts, offered with the bundled ones (`u:{id}`). */
+  fonts?: readonly Pick<Font, 'key' | 'name' | 'weight'>[]
   /** The client's brand colours (`gifBrandColours`), offered as one click: the accent fills the bar. */
   brand?: GifBrand
   error?: unknown
@@ -92,7 +95,7 @@ export function GoalEmailDialog({ open, onOpenChange, goal, ...props }: GoalEmai
   )
 }
 
-function EmailForm({ goal, preview, onSave, onCancel, brand, error, isPending }: Omit<GoalEmailDialogProps, 'open' | 'onOpenChange' | 'goal'> & { goal: Goal; onCancel: () => void }) {
+function EmailForm({ goal, preview, onSave, onCancel, brand, fonts = [], error, isPending }: Omit<GoalEmailDialogProps, 'open' | 'onOpenChange' | 'goal'> & { goal: Goal; onCancel: () => void }) {
   const form = useAppForm({
     defaultValues: valuesOf(goal.image),
     validationLogic: revalidateLogic(),
@@ -161,7 +164,7 @@ function EmailForm({ goal, preview, onSave, onCancel, brand, error, isPending }:
       <div className="grid gap-4 sm:grid-cols-3">
         <form.AppField name="shape">{(f) => <f.SelectField label="Shape" options={toOptions(GOAL_SHAPES, GOAL_SHAPE_LABELS)} />}</form.AppField>
         {number('width', 'Width (px)', 240, 600)}
-        <form.AppField name="font">{(f) => <f.SelectField label="Font" options={toOptions(GIF_FONTS, GIF_FONT_LABELS)} />}</form.AppField>
+        <form.AppField name="font">{(f) => <f.SelectField label="Font" options={gifFontOptions(fonts, f.state.value)} />}</form.AppField>
         {colourField('fill', 'Fill')}
         {colourField('track', 'Track')}
         {colourField('background', 'Background')}

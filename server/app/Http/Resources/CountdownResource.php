@@ -30,7 +30,7 @@ class CountdownResource extends JsonResource
      *   after: CountdownAfter,
      *   ended_text: ?string,
      *   slug: string,
-     *   gif: array{width: int, font: 'sans'|'serif'|'mono'|'lato'|'lato-black'|'archivo-black'|'anton'|'bebas-neue'|'fjalla-one'|'alfa-slab-one'|'abril-fatface'|'space-mono', units: 'dhms'|'dhm'|'hms'|'ms', background: string, color: string, label_color: string, labels: array{d: string, h: string, m: string, s: string}|null, layout: 'plain'|'units'|'digits', tile: string, split: bool, radius: int, border: ?string, shadow: bool, separator: 'colon'|'none', gap: ?int, digit_gap: int},
+     *   gif: array{width: int, font: string, units: 'dhms'|'dhm'|'hms'|'ms', background: string, color: string, label_color: string, labels: array{d: string, h: string, m: string, s: string}|null, layout: 'plain'|'units'|'digits', tile: string, split: bool, radius: int, border: ?string, shadow: bool, separator: 'colon'|'none', gap: ?int, digit_gap: int},
      *   gif_url: ?string,
      *   preview_gif_url: ?string,
      *   opens_30d: int,

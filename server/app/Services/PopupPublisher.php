@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\PopupStatus;
 use App\Models\Popup;
 use App\Models\User;
+use App\Services\Fonts\Fonts;
 use App\Services\Forms\FormSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,7 +20,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 class PopupPublisher
 {
-    public function __construct(private readonly PopupRenderer $renderer) {}
+    public function __construct(private readonly PopupRenderer $renderer, private readonly Fonts $fonts) {}
 
     public function publish(Popup $popup, User $user): Popup
     {
@@ -33,7 +34,7 @@ class PopupPublisher
         $refs = $this->liveRefs($popup);
 
         try {
-            ['html' => $html, 'css' => $css, 'form' => $form, 'problems' => $problems] = $this->renderer->render($popup->data, $popup->kind);
+            ['html' => $html, 'css' => $css, 'form' => $form, 'problems' => $problems, 'fonts' => $families] = $this->renderer->render($popup->data, $popup->kind);
             if ($problems !== []) {
                 throw ValidationException::withMessages(['popup' => $problems[0]]);
             }
@@ -47,7 +48,10 @@ class PopupPublisher
             throw new HttpException(503, 'The pop-up could not be prepared for the site, so nothing was published. Try again in a minute.', $e);
         }
 
-        DB::transaction(function () use ($popup, $user, $html, $css, $refs, $schema) {
+        // The fonts of ours it names, with where a site loads each (a family no longer there is left out).
+        $fonts = $this->fonts->forSite($families, $popup->workspace_id);
+
+        DB::transaction(function () use ($popup, $user, $html, $css, $refs, $schema, $fonts) {
             $popup->forceFill([
                 'status' => PopupStatus::Live,
                 'published_html' => $html,
@@ -57,6 +61,7 @@ class PopupPublisher
                 'published_refs' => $refs,
                 // What a sign-up through its form may carry (FormIntake holds each to it).
                 'published_form' => $schema,
+                'published_fonts' => $fonts,
                 'published_hash' => $popup->draftHash(),
                 'version' => $popup->version + 1,
                 'published_at' => now(),

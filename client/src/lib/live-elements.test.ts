@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countdownEnded, countdownSummary, durationText, goalSummary, splitDuration, usedByText, utcToZoned, zonedToUtc, gifBrandColours } from './live-elements'
+import { countdownEnded, countdownSummary, durationText, goalSummary, splitDuration, usedByText, utcToZoned, zonedToUtc, gifBrandColours, gifFontOptions } from './live-elements'
 
 describe('deadlines in a time zone', () => {
   it('turns a wall-clock time in a zone into the instant, and back', () => {
@@ -52,5 +52,16 @@ describe('gifBrandColours', () => {
   })
   it('leaves out a colour that is not hex', () => {
     expect(gifBrandColours({ surface: 'white', text: '#2B211B' })).toEqual({ color: '#2B211B' })
+  })
+})
+
+describe('an email image’s font choices', () => {
+  it('offer the bundled fonts, the client’s, and a deleted one it still has', () => {
+    const uploads = [{ key: 'u:3', name: 'Aurora Display', weight: 700 }]
+    const values = (current: string) => gifFontOptions(uploads, current).map((o) => o.value)
+    expect(gifFontOptions(uploads, 'anton')).toContainEqual({ value: 'u:3', label: 'Aurora Display 700 (this client’s)' })
+    expect(values('anton')).not.toContain('u:9')
+    expect(gifFontOptions(uploads, 'u:9').at(-1)).toEqual({ value: 'u:9', label: 'A deleted font (drawn in sans serif)' })
+    expect(values('u:3').filter((v) => v === 'u:3')).toHaveLength(1)
   })
 })

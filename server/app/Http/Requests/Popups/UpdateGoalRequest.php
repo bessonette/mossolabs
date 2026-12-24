@@ -21,7 +21,7 @@ class UpdateGoalRequest extends StoreGoalRequest
             'currency' => ['sometimes', 'nullable', 'required_if:format,currency', 'string', 'regex:/^[A-Z]{3}$/'],
             'slug' => ['prohibited'],
             ...self::campaignRules(),
-            ...self::imageRules(),
+            ...self::imageRules($this->route('workspace')->id),
         ];
     }
 }

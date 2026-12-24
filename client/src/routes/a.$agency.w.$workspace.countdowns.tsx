@@ -16,6 +16,7 @@ import { plural } from '@/lib/format'
 import { gifBrandColours, usedByText } from '@/lib/live-elements'
 import { resolveSettings } from '@/lib/mjml/settings'
 import { useStyles } from '@/hooks/useStyles'
+import { useFonts } from '@/hooks/useFonts'
 import { useDeleteLook, useLooks, useSaveLook, type Look } from '@/hooks/useLooks'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace/countdowns')({
@@ -38,6 +39,7 @@ function CountdownsPage() {
   const deleteLook = useDeleteLook(agency, workspace)
   const [deletingLook, setDeletingLook] = useState<Look | null>(null)
   const styles = useStyles(agency, workspace)
+  const fonts = useFonts(agency, workspace)
   const brand = useMemo(() => {
     const base = styles.data?.find((s) => s.is_base)
     return base ? gifBrandColours(resolveSettings(base.settings).colors) : undefined
@@ -121,6 +123,7 @@ function CountdownsPage() {
         countdown={emailing}
         preview={preview}
         brand={brand}
+        fonts={fonts.data}
         looks={looks.data}
         onSaveLook={
           canWrite

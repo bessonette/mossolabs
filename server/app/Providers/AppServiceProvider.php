@@ -63,6 +63,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('countdown-image', fn (Request $request) => Limit::perMinute(1200)->by($request->ip()));
         // `throttle:goal-image`: the same for a goal's image (drawn once while the goal is unchanged).
         RateLimiter::for('goal-image', fn (Request $request) => Limit::perMinute(1200)->by($request->ip()));
+        // `throttle:font-file`: fonts for pop-ups on clients' sites; browsers cache them a year.
+        RateLimiter::for('font-file', fn (Request $request) => Limit::perMinute(600)->by($request->ip()));
 
         // Reset links open the SPA (FRONTEND_URL/reset-password), which posts to /api/reset-password.
         // The API has no `password.reset` route, so Laravel's default link would throw.

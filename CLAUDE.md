@@ -299,7 +299,8 @@ navigates away).
     (`<mj-image src="countdown:slug" />`, resolved like `asset:` by `assemble()`); `gif` is its whole look
     (`Countdown::GIF_DEFAULTS`; unset keys draw the original plain numbers): `layout` `plain|units|digits`,
     `tile`, `split`, `radius`, `border`, `shadow`, `separator`, `gap` (null = from the size), `digit_gap`, and a
-    `font` from `CountdownGif::FONTS` (DejaVu plus open-licence display fonts, `resources/fonts/README.md`).
+    `font` from `CountdownGif::FONTS` (DejaVu plus open-licence display fonts, `resources/fonts/README.md`) or a
+    client's upload (`u:{id}`, below).
     Later frames are cut from the first with the new digit drawn in, so tiles, shadow and split are drawn once;
     a byte-budget test holds the heaviest look under 200 KB. The image is public at `GET /c/{public_id}.gif` (`routes/countdowns.php`,
     `CountdownImageController`, `throttle:countdown-image`): never cached, `Cross-Origin-Resource-Policy:
@@ -321,6 +322,21 @@ navigates away).
     is a manager's. `POST …/goals/preview` draws a draft; the Goals page's "Email image" dialog (`GoalEmailDialog`)
     sets the look, and the Build palette, the image field and exports offer goals beside countdowns
     (`lib/builder/goals.ts`).
+  - **Fonts** (decided with the user 2026-12-24: bundled fonts, the site's own by name, and the client's uploads).
+    A pop-up names one of ours by a family no site uses, first in a stack whose rest is the fallback:
+    `'Mosso Anton', Anton, sans-serif` (bundled, `Fonts::WEB`, Latin WOFF2 in `resources/fonts/web`) or
+    `'Mosso F12', 'Aurora Display', sans-serif` (the client's upload 12). An email image's look names it by key:
+    `anton` or `u:12` (`Fonts::keyRule`: a bundled key or an upload of THIS workspace, or a deleted one, which a
+    look keeps and draws in sans, so it can still be saved; `Fonts::path` copies an upload to
+    `storage/app/font-cache` for GD). Uploads (`Font`,
+    `…/workspaces/{workspace}/fonts`, `FontController`, `FontStore`): TTF or OTF checked by its bytes and by
+    FreeType, 2 MB, 20 a client, a name unique per weight; everyone who builds lists them, **only managers add
+    (confirming the agency holds a licence for the website and emails: `licence_confirmed_by` / `_at`) and
+    delete**. Our server serves fonts to live sites, public at `GET /f/{public_id}.{ttf|otf}` and
+    `/f/b/{key}.woff2` (`routes/fonts.php`, `FontFileController`, `throttle:font-file`): `Access-Control-Allow-Origin: *`
+    (fonts need CORS), never credentials, cached a year as immutable (a new upload gets a new address).
+    Publishing keeps the families the render reports (`fonts`) that exist for this workspace as
+    `published_fonts` (`[{family, url, weight}]`, `Fonts::forSite`), and the config sends them per pop-up.
 - **Projects** (a workspace owns `Project`s; routes `…/workspaces/{workspace}/projects/{project}` with
   `deliverables/{id}` and `tasks/{id}` bound through the project, all `Gate::authorize('build', $workspace)`;
   `GET agencies/{agency}/projects` lists across the workspaces the user can open; `GET …/workspaces/{workspace}/tasks`
@@ -464,7 +480,7 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   switcher); `AgencySidebar` lists the pages of that level only: the agency's (Clients, Projects, then Members,
   Invites, Activity, Settings, Billing), or, inside a client, that client's sections in labelled groups (decided with
   the user 2026-12-24): Client (Projects, Tasks, Knowledge), Email (Emails, Blocks, Images: what only emails use), Web
-  (Pop-ups, Sign-ups), Shared (Styles, Countdowns, Goals: used by both), then Settings on its own, with "All
+  (Pop-ups, Sign-ups), Shared (Styles, Countdowns, Goals, Fonts: used by both), then Settings on its own, with "All
   clients" to go back. A client opens on Projects (`/w/{client}` redirects there; the emails list is `/w/{client}/emails`).
   A new section is one entry in a group of `agency-sidebar.tsx`; never add a second row of tabs under it.
   Full-height pages (the editors) have no sidebar.
@@ -566,6 +582,14 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
     this look" is a custom Puck field that reads the selected element with `createUsePuck`; the email dialog's
     "Start from a look" and "Save as look" map them onto the GIF's keys with `gifFromStyle` / `styleFromGif`
     (`lib/looks/countdown.ts`; a site font maps to the bundled one of that family, else sans, serif or mono).
+  - **Fonts in the editor** (`lib/popups/fonts.ts`, pure, shared with the render and the script): `fontsUsed(doc)`
+    reads the panel's `font` / `headingFont` and every element's `font`; `FontField` (a select of the bundled
+    fonts and the client's uploads, or a site font typed by name) is the Puck field for them, given to the config
+    as `fontField`. The canvas loads ours into its own document with the FontFace API (`useCanvasFonts`), as
+    the embed script does into the page's `document.fonts` (`addFonts`): a shadow root ignores its own
+    `@font-face`. Each family of ours is one file, registered for weights `100 900` so headings get no faked bold. If a site's CSP blocks our font, the fallback in the stack shows. The Fonts page
+    (`/w/{client}/fonts`, Shared) lists uploads; `fonts.ts` must not import `document.ts` at run time
+    (`lib/looks` imports it: a cycle), hence the leaf `nodes.ts`.
   - **The embed script** (`src/embed/loader.ts`, plain DOM, no React; `lib/embed/rules.ts` decides who sees what,
     unit-tested): mounts each pop-up in an open shadow root of a `mosso-embed` element with a constructed
     stylesheet (`adoptedStyleSheets`), so a site's CSS and CSP (no inline styles) do not touch it, one per slot

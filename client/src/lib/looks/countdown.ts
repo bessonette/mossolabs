@@ -10,6 +10,7 @@
  */
 import type { CountdownLook } from '@/lib/api-client/types'
 import { color, font, oneOf, size } from '@/lib/popups/sanitize'
+import { firstFamily, webFontStack, WEB_FONTS } from '@/lib/popups/fonts'
 
 /**
  * - `boxes`: a box per unit, its label inside it (the original look).
@@ -194,33 +195,34 @@ export const GIF_FONT_INFO: Record<GifFont, { label: string; stack: string; weig
   sans: { label: 'Sans serif', stack: '', weight: 700 },
   serif: { label: 'Serif', stack: 'Georgia, serif', weight: 700 },
   mono: { label: 'Monospace', stack: 'monospace', weight: 700 },
-  lato: { label: 'Lato Bold', stack: 'Lato, sans-serif', weight: 700 },
-  'lato-black': { label: 'Lato Black', stack: 'Lato, sans-serif', weight: 900 },
-  'archivo-black': { label: 'Archivo Black', stack: "'Archivo Black', sans-serif", weight: 400 },
-  anton: { label: 'Anton (condensed)', stack: 'Anton, sans-serif', weight: 400 },
-  'bebas-neue': { label: 'Bebas Neue (condensed capitals)', stack: "'Bebas Neue', sans-serif", weight: 400 },
-  'fjalla-one': { label: 'Fjalla One (condensed)', stack: "'Fjalla One', sans-serif", weight: 400 },
-  'alfa-slab-one': { label: 'Alfa Slab One (slab serif)', stack: "'Alfa Slab One', serif", weight: 400 },
-  'abril-fatface': { label: 'Abril Fatface (display serif)', stack: "'Abril Fatface', serif", weight: 400 },
-  'space-mono': { label: 'Space Mono Bold', stack: "'Space Mono', monospace", weight: 700 },
+  // The rest are also served to sites (lib/popups/fonts.ts): a pop-up names them by our family.
+  ...(Object.fromEntries(WEB_FONTS.map((f) => [f.key, { label: f.label, stack: webFontStack(f), weight: f.weight }])) as Record<(typeof WEB_FONTS)[number]['key'], { label: string; stack: string; weight: number }>),
 }
 
-const family = (stack: string) =>
-  stack
-    .split(',')[0]
-    .trim()
-    .replace(/^'|'$/g, '')
-    .toLowerCase()
+/** A client's uploaded font as an image's look names it: `u:12`. */
+export const UPLOAD_FONT = /^u:(\d+)$/
 
-/** The bundled font closest to a website's font stack: the same family, else serif, monospace or sans serif. */
-export function gifFont(stack: string, weight: number): GifFont {
-  const name = family(stack)
+/** The bundled font, or the client's upload, a website's font stack names; else the closest bundled one. */
+export function gifFont(stack: string, weight: number): string {
+  const head = firstFamily(stack)
+  const upload = /^Mosso F(\d+)$/.exec(head)
+  if (upload) return `u:${upload[1]}`
+  const web = WEB_FONTS.find((f) => f.family === head)
+  if (web) return web.key
+  const name = head.toLowerCase()
   if (name === 'lato') return weight >= 800 ? 'lato-black' : 'lato'
-  const same = GIF_FONTS.find((f) => GIF_FONT_INFO[f].stack !== '' && family(GIF_FONT_INFO[f].stack) === name)
-  if (same) return same
+  const same = WEB_FONTS.find((f) => firstFamily(f.fallback).toLowerCase() === name)
+  if (same) return same.key
   if (/^(serif|georgia|times|times new roman|garamond|playfair display)$/.test(name)) return 'serif'
   if (/^(monospace|courier|courier new|menlo|consolas|ui-monospace)$/.test(name)) return 'mono'
   return 'sans'
+}
+
+/** A look's font as a website names it: a bundled font's stack, or the client's upload's (`'Mosso F12', sans-serif`). */
+export function fontStackOf(key: string): { stack: string; weight: number } {
+  const upload = UPLOAD_FONT.exec(key)
+  if (upload) return { stack: `'Mosso F${upload[1]}', sans-serif`, weight: 400 }
+  return GIF_FONT_INFO[key as GifFont] ?? GIF_FONT_INFO.sans
 }
 
 /** #abc or #aabbccdd as the email image takes a colour: #AABBCC. */
@@ -256,7 +258,7 @@ export function gifFromStyle(s: CountdownStyle, gif: CountdownLook): CountdownLo
 
 /** An email image's look as one a pop-up can take (and a saved look keeps). */
 export function styleFromGif(g: CountdownLook): CountdownStyle {
-  const font = GIF_FONT_INFO[g.font] ?? GIF_FONT_INFO.sans
+  const font = fontStackOf(g.font)
   const tiles = g.layout !== 'plain'
   return {
     ...COUNTDOWN_STYLE_DEFAULTS,

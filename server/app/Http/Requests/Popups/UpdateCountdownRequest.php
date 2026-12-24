@@ -23,7 +23,7 @@ class UpdateCountdownRequest extends StoreCountdownRequest
             'after' => ['sometimes', 'required', Rule::enum(CountdownAfter::class)],
             'ended_text' => ['sometimes', 'nullable', 'required_if:after,text', 'string', 'max:120'],
             'slug' => ['prohibited'],
-            ...self::gifRules(),
+            ...self::gifRules($this->route('workspace')->id),
         ];
     }
 }

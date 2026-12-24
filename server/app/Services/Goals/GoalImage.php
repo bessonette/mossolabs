@@ -4,6 +4,7 @@ namespace App\Services\Goals;
 
 use App\Models\Goal;
 use App\Services\Countdowns\CountdownGif;
+use App\Services\Fonts\Fonts;
 use App\Services\ImageBander;
 use GdImage;
 
@@ -12,7 +13,7 @@ use GdImage;
  * as the goal is when the email is opened, its milestones, and its text with the numbers of that
  * moment. The look is the pop-up's Goal element's without its motion (Goal::IMAGE_DEFAULTS), the
  * numbers are worked out as the pop-up does (GoalNumbers), and the fonts are the countdown
- * image's (resources/fonts, CountdownGif::FONTS), so it draws the same everywhere.
+ * image's (resources/fonts, CountdownGif::FONTS, or the client's uploads: Fonts::path), so it draws the same everywhere.
  *
  * Drawn at twice the width the email shows it at. Shapes are drawn at four times that and
  * shrunk, so round ends and the ring are smooth; text is drawn at size.
@@ -26,7 +27,7 @@ class GoalImage
 
     private const INK = '#16171A';
 
-    public function __construct(private readonly ImageBander $bander) {}
+    public function __construct(private readonly ImageBander $bander, private readonly Fonts $fonts) {}
 
     /**
      * The PNG's bytes. With $banded it carries the "preview" band (a preview, a trial, an agency
@@ -58,7 +59,7 @@ class GoalImage
     private function draw(Goal $goal, array $look): GdImage
     {
         $s = self::SCALE;
-        $font = resource_path('fonts/'.CountdownGif::FONTS[$look['font']]);
+        $font = $this->fonts->path($look['font'], $goal->workspace_id);
         $width = $look['width'] * $s;
         $pad = (int) round($width * 0.04);
         $size = max(10, min(17, $look['width'] / 34)) * $s;

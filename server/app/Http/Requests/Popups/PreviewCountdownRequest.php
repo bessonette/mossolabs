@@ -29,6 +29,8 @@ class PreviewCountdownRequest extends StoreCountdownRequest
         $countdown = new Countdown;
         $countdown->forceFill(collect($this->countdown())->only(['mode', 'ends_at', 'duration', 'after', 'ended_text', 'gif'])->all());
 
+        $countdown->workspace_id = $this->route('workspace')->id;
+
         return $countdown;
     }
 }

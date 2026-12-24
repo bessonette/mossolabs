@@ -128,6 +128,8 @@ export interface PopupConfigOptions {
   defaults?: PopupDefaults
   /** A colour control; the editor passes a picker. Without one it is a text field. */
   colorField?: (label: string) => Field<string>
+  /** A font control (lib/popups/fonts.ts: bundled, the client's, or the site's by name); `empty` says what '' means. Without one it is a text field. */
+  fontField?: (label: string, empty: string) => Field<string>
   /**
    * The editor's stylesheet for the canvas (lib/popups/editor-styles.tsx), passed in so the
    * config itself needs nothing of Puck's editor: the published render bundles only `Render`.
@@ -154,11 +156,12 @@ const number = (label: string, min: number, max: number) => ({ type: 'number', l
 
 const UNIT_OPTIONS: { label: string; value: CountdownUnits }[] = COUNTDOWN_UNITS.map((value) => ({ label: COUNTDOWN_UNIT_LABELS[value], value }))
 
-export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorStyles: EditorStyles, countdownField, goalField, looks = [], saveLookField }: PopupConfigOptions = {}): Config<{
+export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, fontField, editorStyles: EditorStyles, countdownField, goalField, looks = [], saveLookField }: PopupConfigOptions = {}): Config<{
   components: PopupProps
   root: PopupRootProps
 }> {
   const colour = colorField ?? ((label: string) => ({ type: 'text', label, placeholder: '#16171A' }) as Field<string>)
+  const fontPicker = fontField ?? ((label: string, empty: string) => ({ type: 'text', label, placeholder: empty }) as Field<string>)
   const pick = (label: string) => ({ type: 'number', label, min: 1 }) as Field<number | null>
   const countdownPicker = countdownField ?? pick
   const goalPicker = goalField ?? pick
@@ -182,8 +185,8 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
       fields: {
         background: colour('Background'),
         color: colour('Text colour'),
-        font: { type: 'text', label: 'Font', placeholder: "The site's own" },
-        headingFont: { type: 'text', label: 'Heading font', placeholder: 'Same as the text' },
+        font: fontPicker('Font', "The site's own"),
+        headingFont: fontPicker('Heading font', 'Same as the text'),
         width: number('Width (px, boxes only)', 240, 960),
         padding: number('Padding (px)', 0, 96),
         align: alignField('Align', false),
@@ -360,7 +363,7 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
           },
           ...(saveLookField ? { saveLook: saveLookField('Save this look') } : {}),
           layout: { type: 'select', label: 'Layout', options: CD_LAYOUTS.map((value) => ({ label: CD_LAYOUT_LABELS[value], value })) },
-          font: { type: 'text', label: 'Number font', placeholder: "Inherit, or a font the site loads: 'Brandon Grotesque', sans-serif" },
+          font: fontPicker('Number font', 'Inherit'),
           weight: { type: 'select', label: 'Number weight', options: [400, 500, 600, 700, 800, 900].map((w) => ({ label: String(w), value: w })) },
           size: number('Number size (px)', CD_LIMITS.size[0], CD_LIMITS.size[1]),
           color: colour('Number colour'),

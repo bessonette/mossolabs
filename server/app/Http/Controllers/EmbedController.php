@@ -74,6 +74,8 @@ class EmbedController extends Controller
                 'css' => $p->published_css,
                 'rules' => $p->published_rules,
                 'refs' => ['countdowns' => $p->published_refs['countdowns'] ?? [], 'goals' => $p->published_refs['goals'] ?? []],
+                // The fonts of ours it uses: the script loads them into the page (a site's policy may refuse them; the stack falls back).
+                'fonts' => $p->published_fonts ?? [],
             ])->all(),
             // Live elements as they are now: the snapshot holds only their place.
             'countdowns' => $workspace->countdowns()->whereIn('id', $refs('countdowns'))->orderBy('id')->get()->map(fn (Countdown $c) => [

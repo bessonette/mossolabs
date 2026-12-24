@@ -718,6 +718,53 @@ export interface paths {
         patch: operations["doc.update"];
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/fonts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List fonts
+         * @description By name, then weight.
+         */
+        get: operations["font.index"];
+        put?: never;
+        /**
+         * Upload a font
+         * @description Multipart: `file` (TTF or OTF, up to 2 MB), `name`, `weight` (100 to 900, default 400) and
+         *     `licence` (accepted: the agency holds a licence for the client's website and emails). A
+         *     client holds 20 fonts at most. Owners and admins only (403 for a member).
+         */
+        post: operations["font.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/fonts/{font}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a font
+         * @description 204. Pop-ups and email images that use it fall back to their other fonts. Owners and
+         *     admins only (403 for a member).
+         */
+        delete: operations["font.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agencies/{agency}/workspaces/{workspace}/submissions": {
         parameters: {
             query?: never;
@@ -2054,8 +2101,7 @@ export interface components {
             slug: string;
             gif: {
                 width: number;
-                /** @enum {string} */
-                font: "sans" | "serif" | "mono" | "lato" | "lato-black" | "archivo-black" | "anton" | "bebas-neue" | "fjalla-one" | "alfa-slab-one" | "abril-fatface" | "space-mono";
+                font: string;
                 /** @enum {string} */
                 units: "dhms" | "dhm" | "hms" | "ms";
                 background: string;
@@ -2165,6 +2211,24 @@ export interface components {
                 name: string;
             } | null;
         };
+        /** FontResource */
+        FontResource: {
+            id: number;
+            name: string;
+            weight: number;
+            /** @enum {string} */
+            format: "ttf" | "otf";
+            size: number;
+            family: string;
+            key: string;
+            url: string;
+            licence_confirmed_by: {
+                id: number;
+                name: string;
+            } | null;
+            licence_confirmed_at: string;
+            created_at: string;
+        };
         /**
          * ForgotPasswordRequest
          * @description POST /forgot-password. Only a malformed email is an error (see AuthController).
@@ -2221,8 +2285,7 @@ export interface components {
                 width: number;
                 /** @enum {string} */
                 shape: "bar" | "segments" | "thermometer" | "ring";
-                /** @enum {string} */
-                font: "sans" | "serif" | "mono" | "lato" | "lato-black" | "archivo-black" | "anton" | "bebas-neue" | "fjalla-one" | "alfa-slab-one" | "abril-fatface" | "space-mono";
+                font: string;
                 background: string;
                 fill: string;
                 track: string;
@@ -2712,7 +2775,7 @@ export interface components {
             gif?: {
                 /** @description The width the email shows it at, in pixels (drawn at twice that). */
                 width?: number;
-                /** @description The bundled fonts (CountdownGif::FONTS). */
+                /** @description A bundled font (CountdownGif::FONTS), or one of the client's uploads (`u:{id}`). */
                 font?: string;
                 /** @enum {string} */
                 units?: "dhms" | "dhm" | "hms" | "ms";
@@ -2764,6 +2827,26 @@ export interface components {
             body?: string | null;
         };
         /**
+         * StoreFontRequest
+         * @description POST /agencies/{agency}/workspaces/{workspace}/fonts (multipart): a font file of the client's.
+         */
+        StoreFontRequest: {
+            /**
+             * Format: binary
+             * @description A TrueType or OpenType file (FontStore reads it to be sure), up to 2 MB.
+             */
+            file: string;
+            /** @description What people choose it by. Letters, digits, spaces and hyphens, so a site's CSS can name it. */
+            name: string;
+            /** @enum {integer} */
+            weight?: "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900";
+            /**
+             * @description The person uploading confirms the agency holds a licence for the client's website and emails.
+             * @enum {unknown}
+             */
+            licence?: "yes" | "on" | "1" | 1 | "true" | true;
+        };
+        /**
          * StoreGoalRequest
          * @description POST …/goals (and, through UpdateGoalRequest, PATCH …/goals/{goal}). A PATCH sends only what changes (often just
          *     `current`); it is checked as the goal would be after it.
@@ -2793,7 +2876,7 @@ export interface components {
                 width?: number;
                 /** @enum {string} */
                 shape?: "bar" | "segments" | "thermometer" | "ring";
-                /** @description The bundled fonts (CountdownGif::FONTS). */
+                /** @description A bundled font (CountdownGif::FONTS), or one of the client's uploads (`u:{id}`). */
                 font?: string;
                 background?: string;
                 fill?: string;
@@ -3169,11 +3252,8 @@ export interface components {
             gif?: {
                 /** @description The width the email shows it at, in pixels (drawn at twice that). */
                 width?: number;
-                /**
-                 * @description The bundled fonts (CountdownGif::FONTS).
-                 * @enum {string}
-                 */
-                font?: "sans" | "serif" | "mono" | "lato" | "lato-black" | "archivo-black" | "anton" | "bebas-neue" | "fjalla-one" | "alfa-slab-one" | "abril-fatface" | "space-mono";
+                /** @description A bundled font (CountdownGif::FONTS), or one of the client's uploads (`u:{id}`). */
+                font?: string;
                 /** @enum {string} */
                 units?: "dhms" | "dhm" | "hms" | "ms";
                 background?: string;
@@ -3253,11 +3333,8 @@ export interface components {
                 width?: number;
                 /** @enum {string} */
                 shape?: "bar" | "segments" | "thermometer" | "ring";
-                /**
-                 * @description The bundled fonts (CountdownGif::FONTS).
-                 * @enum {string}
-                 */
-                font?: "sans" | "serif" | "mono" | "lato" | "lato-black" | "archivo-black" | "anton" | "bebas-neue" | "fjalla-one" | "alfa-slab-one" | "abril-fatface" | "space-mono";
+                /** @description A bundled font (CountdownGif::FONTS), or one of the client's uploads (`u:{id}`). */
+                font?: string;
                 background?: string;
                 fill?: string;
                 track?: string;
@@ -3271,7 +3348,7 @@ export interface components {
                 segments?: number;
                 length?: number;
                 size?: number;
-            };
+            } | null;
         };
         /**
          * UpdateLookRequest
@@ -5037,6 +5114,94 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "font.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `FontResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FontResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "font.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["StoreFontRequest"];
+            };
+        };
+        responses: {
+            /** @description `FontResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FontResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "font.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The font ID */
+                font: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "submissions.index": {

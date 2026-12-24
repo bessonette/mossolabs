@@ -32,7 +32,7 @@ class GoalResource extends JsonResource
      *   milestones: array<array{amount: int, label: string}>,
      *   stretch: list<int>,
      *   slug: string,
-     *   image: array{width: int, shape: 'bar'|'segments'|'thermometer'|'ring', font: 'sans'|'serif'|'mono'|'lato'|'lato-black'|'archivo-black'|'anton'|'bebas-neue'|'fjalla-one'|'alfa-slab-one'|'abril-fatface'|'space-mono', background: string, fill: string, track: string, color: string, label_color: string, text: string, supporters_text: string, milestones: bool, height: int, radius: int, segments: int, length: int, size: int},
+     *   image: array{width: int, shape: 'bar'|'segments'|'thermometer'|'ring', font: string, background: string, fill: string, track: string, color: string, label_color: string, text: string, supporters_text: string, milestones: bool, height: int, radius: int, segments: int, length: int, size: int},
      *   image_url: string,
      *   preview_image_url: string,
      *   opens_30d: int,

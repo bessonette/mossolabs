@@ -1,5 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import { ArrowLeft, Blocks, BookOpen, Building2, CreditCard, FolderKanban, History, Image, Inbox, ListChecks, Mail, MailPlus, MessageSquare, Palette, Settings, Target, Timer, Users, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Blocks, BookOpen, Building2, CreditCard, FolderKanban, History, Image, Inbox, ListChecks, Mail, MailPlus, MessageSquare, Palette, Settings, Target, Timer, Type, Users, type LucideIcon } from 'lucide-react'
 import { RoleBadge } from '@/components/status-badge'
 import type { Agency } from '@/lib/api-client/types'
 import { canManage, isOwner } from '@/lib/constants'
@@ -52,6 +52,7 @@ const CLIENT = [
       { section: 'styles', to: '/a/$agency/w/$workspace/styles', label: 'Styles', icon: Palette },
       { section: 'countdowns', to: '/a/$agency/w/$workspace/countdowns', label: 'Countdowns', icon: Timer },
       { section: 'goals', to: '/a/$agency/w/$workspace/goals', label: 'Goals', icon: Target },
+      { section: 'fonts', to: '/a/$agency/w/$workspace/fonts', label: 'Fonts', icon: Type },
     ],
   },
 ] as const

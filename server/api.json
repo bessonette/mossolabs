@@ -2459,6 +2459,172 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/fonts": {
+            "get": {
+                "operationId": "font.index",
+                "description": "By name, then weight.",
+                "summary": "List fonts",
+                "tags": [
+                    "Font"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `FontResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/FontResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "font.store",
+                "description": "Multipart: `file` (TTF or OTF, up to 2 MB), `name`, `weight` (100 to 900, default 400) and\n`licence` (accepted: the agency holds a licence for the client's website and emails). A\nclient holds 20 fonts at most. Owners and admins only (403 for a member).",
+                "summary": "Upload a font",
+                "tags": [
+                    "Font"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreFontRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`FontResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FontResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/fonts/{font}": {
+            "delete": {
+                "operationId": "font.destroy",
+                "description": "204. Pop-ups and email images that use it fall back to their other fonts. Owners and\nadmins only (403 for a member).",
+                "summary": "Delete a font",
+                "tags": [
+                    "Font"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "font",
+                        "in": "path",
+                        "required": true,
+                        "description": "The font ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/agencies/{agency}/workspaces/{workspace}/submissions": {
             "get": {
                 "operationId": "submissions.index",
@@ -7578,21 +7744,7 @@
                                 "type": "integer"
                             },
                             "font": {
-                                "type": "string",
-                                "enum": [
-                                    "sans",
-                                    "serif",
-                                    "mono",
-                                    "lato",
-                                    "lato-black",
-                                    "archivo-black",
-                                    "anton",
-                                    "bebas-neue",
-                                    "fjalla-one",
-                                    "alfa-slab-one",
-                                    "abril-fatface",
-                                    "space-mono"
-                                ]
+                                "type": "string"
                             },
                             "units": {
                                 "type": "string",
@@ -8024,6 +8176,77 @@
                 ],
                 "title": "DocSummaryResource"
             },
+            "FontResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "weight": {
+                        "type": "integer"
+                    },
+                    "format": {
+                        "type": "string",
+                        "enum": [
+                            "ttf",
+                            "otf"
+                        ]
+                    },
+                    "size": {
+                        "type": "integer"
+                    },
+                    "family": {
+                        "type": "string"
+                    },
+                    "key": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": "string"
+                    },
+                    "licence_confirmed_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "licence_confirmed_at": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "weight",
+                    "format",
+                    "size",
+                    "family",
+                    "key",
+                    "url",
+                    "licence_confirmed_by",
+                    "licence_confirmed_at",
+                    "created_at"
+                ],
+                "title": "FontResource"
+            },
             "ForgotPasswordRequest": {
                 "type": "object",
                 "description": "POST /forgot-password. Only a malformed email is an error (see AuthController).",
@@ -8210,21 +8433,7 @@
                                 ]
                             },
                             "font": {
-                                "type": "string",
-                                "enum": [
-                                    "sans",
-                                    "serif",
-                                    "mono",
-                                    "lato",
-                                    "lato-black",
-                                    "archivo-black",
-                                    "anton",
-                                    "bebas-neue",
-                                    "fjalla-one",
-                                    "alfa-slab-one",
-                                    "abril-fatface",
-                                    "space-mono"
-                                ]
+                                "type": "string"
                             },
                             "background": {
                                 "type": "string"
@@ -9807,7 +10016,7 @@
                             },
                             "font": {
                                 "type": "string",
-                                "description": "The bundled fonts (CountdownGif::FONTS)."
+                                "description": "A bundled font (CountdownGif::FONTS), or one of the client's uploads (`u:{id}`)."
                             },
                             "units": {
                                 "type": "string",
@@ -9995,6 +10204,54 @@
                 ],
                 "title": "StoreDocRequest"
             },
+            "StoreFontRequest": {
+                "type": "object",
+                "description": "POST /agencies/{agency}/workspaces/{workspace}/fonts (multipart): a font file of the client's.",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "A TrueType or OpenType file (FontStore reads it to be sure), up to 2 MB."
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "What people choose it by. Letters, digits, spaces and hyphens, so a site's CSS can name it.",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9 -]*$",
+                        "maxLength": 80
+                    },
+                    "weight": {
+                        "type": "integer",
+                        "enum": [
+                            "100",
+                            "200",
+                            "300",
+                            "400",
+                            "500",
+                            "600",
+                            "700",
+                            "800",
+                            "900"
+                        ]
+                    },
+                    "licence": {
+                        "description": "The person uploading confirms the agency holds a licence for the client's website and emails.",
+                        "enum": [
+                            "yes",
+                            "on",
+                            "1",
+                            1,
+                            "true",
+                            true
+                        ]
+                    }
+                },
+                "required": [
+                    "file",
+                    "name"
+                ],
+                "title": "StoreFontRequest"
+            },
             "StoreGoalRequest": {
                 "type": "object",
                 "description": "POST \u2026/goals (and, through UpdateGoalRequest, PATCH \u2026/goals/{goal}). A PATCH sends only what changes (often just\n`current`); it is checked as the goal would be after it.",
@@ -10109,7 +10366,7 @@
                             },
                             "font": {
                                 "type": "string",
-                                "description": "The bundled fonts (CountdownGif::FONTS)."
+                                "description": "A bundled font (CountdownGif::FONTS), or one of the client's uploads (`u:{id}`)."
                             },
                             "background": {
                                 "type": "string",
@@ -11511,21 +11768,7 @@
                             },
                             "font": {
                                 "type": "string",
-                                "description": "The bundled fonts (CountdownGif::FONTS).",
-                                "enum": [
-                                    "sans",
-                                    "serif",
-                                    "mono",
-                                    "lato",
-                                    "lato-black",
-                                    "archivo-black",
-                                    "anton",
-                                    "bebas-neue",
-                                    "fjalla-one",
-                                    "alfa-slab-one",
-                                    "abril-fatface",
-                                    "space-mono"
-                                ]
+                                "description": "A bundled font (CountdownGif::FONTS), or one of the client's uploads (`u:{id}`)."
                             },
                             "units": {
                                 "type": "string",
@@ -11792,7 +12035,10 @@
                         "uniqueItems": true
                     },
                     "image": {
-                        "type": "object",
+                        "type": [
+                            "object",
+                            "null"
+                        ],
                         "properties": {
                             "width": {
                                 "type": "integer",
@@ -11811,21 +12057,7 @@
                             },
                             "font": {
                                 "type": "string",
-                                "description": "The bundled fonts (CountdownGif::FONTS).",
-                                "enum": [
-                                    "sans",
-                                    "serif",
-                                    "mono",
-                                    "lato",
-                                    "lato-black",
-                                    "archivo-black",
-                                    "anton",
-                                    "bebas-neue",
-                                    "fjalla-one",
-                                    "alfa-slab-one",
-                                    "abril-fatface",
-                                    "space-mono"
-                                ]
+                                "description": "A bundled font (CountdownGif::FONTS), or one of the client's uploads (`u:{id}`)."
                             },
                             "background": {
                                 "type": "string",

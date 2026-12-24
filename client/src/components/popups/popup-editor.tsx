@@ -6,8 +6,10 @@ import { Monitor, Palette, Smartphone, Target, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { PopupKind } from "@/lib/api-client/types";
 import {
+  FontsContext,
   LiveContext,
   popupConfig,
+  type ClientFont,
   type LiveData,
   type PopupDocument,
   type PopupDefaults,
@@ -16,6 +18,8 @@ import {
 import { EditorStyles } from "@/lib/popups/editor-styles";
 import { cn } from "@/lib/utils";
 import { ColorField } from "./color-field";
+import { FontField } from "./font-field";
+import { BASE_URL } from "@/lib/api";
 import { LivePicker } from "./live-picker";
 import { SaveLook } from "./save-look";
 import {
@@ -49,6 +53,55 @@ const colorField = (label: string): Field<string> => ({
     </FieldLabel>
   ),
 });
+
+/** The client's uploaded fonts, for the font fields. */
+const UploadsContext = createContext<readonly ClientFont[]>([]);
+
+function PuckFontField({
+  label,
+  empty,
+  value,
+  onChange,
+  readOnly,
+}: {
+  label: string;
+  empty: string;
+  value: string;
+  onChange: (value: string) => void;
+  readOnly?: boolean;
+}) {
+  const uploads = useContext(UploadsContext);
+  return (
+    <FieldLabel label={label} el="div" readOnly={readOnly}>
+      <FontField
+        label={label}
+        labelHidden
+        emptyLabel={empty}
+        value={value}
+        onChange={onChange}
+        uploads={uploads}
+        readOnly={readOnly}
+      />
+    </FieldLabel>
+  );
+}
+
+const fontField = (label: string, empty: string): Field<string> => ({
+  type: "custom",
+  label,
+  render: ({ value, onChange, readOnly }) => (
+    <PuckFontField
+      label={label}
+      empty={empty}
+      value={value ?? ""}
+      onChange={onChange}
+      readOnly={readOnly}
+    />
+  ),
+});
+
+/** The API's origin: bundled fonts are served from it (`/f/b/{key}.woff2`). */
+const API_ORIGIN = BASE_URL.replace(/\/api\/?$/, "");
 
 /** Where the workspace's countdowns and goals are managed, for the pickers' links. */
 const ManageLinks = createContext<Partial<Record<keyof LiveData, string>>>({});
@@ -156,6 +209,8 @@ export interface PopupEditorProps {
   looks?: readonly SavedLook[];
   /** Saves a countdown's look as one of the client's looks. Without, no "Save this look". */
   onSaveLook?: (name: string, settings: CountdownStyle) => Promise<unknown>;
+  /** The client's uploaded fonts: offered in the font fields and loaded into the canvas. */
+  fonts?: readonly ClientFont[];
   className?: string;
 }
 
@@ -175,6 +230,7 @@ export function PopupEditor({
   manage,
   looks,
   onSaveLook,
+  fonts,
   className,
 }: PopupEditorProps) {
   const config = useMemo(
@@ -182,6 +238,7 @@ export function PopupEditor({
       popupConfig({
         defaults,
         colorField,
+        fontField,
         editorStyles: EditorStyles,
         countdownField: liveField("countdowns"),
         goalField: liveField("goals"),
@@ -195,79 +252,90 @@ export function PopupEditor({
     [live],
   );
   const links = useMemo(() => manage ?? {}, [manage]);
+  const uploads = useMemo(() => fonts ?? [], [fonts]);
+  const canvasFonts = useMemo(
+    () => ({ origin: API_ORIGIN, uploads }),
+    [uploads],
+  );
   const metadata = useMemo<PopupMetadata>(() => ({ kind }), [kind]);
   const [viewport, setViewport] = useState<PopupViewport>("desktop");
 
   return (
     <LiveContext.Provider value={liveData}>
-      <SaveLookContext.Provider value={onSaveLook ?? null}>
-        <ManageLinks.Provider value={links}>
-          <div className={cn("mosso-puck flex min-h-0 flex-1", className)}>
-            <Puck
-              config={config}
-              data={data}
-              onChange={onChange}
-              metadata={metadata}
-              iframe={{ enabled: true, syncHostStyles: false }}
-            >
-              <div className="grid min-h-0 w-full flex-1 grid-cols-[15rem_minmax(0,1fr)_18rem]">
-                <aside
-                  aria-label="Elements"
-                  className="min-h-0 overflow-y-auto border-r bg-card"
+      <FontsContext.Provider value={canvasFonts}>
+        <UploadsContext.Provider value={uploads}>
+          <SaveLookContext.Provider value={onSaveLook ?? null}>
+            <ManageLinks.Provider value={links}>
+              <div className={cn("mosso-puck flex min-h-0 flex-1", className)}>
+                <Puck
+                  config={config}
+                  data={data}
+                  onChange={onChange}
+                  metadata={metadata}
+                  iframe={{ enabled: true, syncHostStyles: false }}
                 >
-                  <h2 className={HEADING}>Elements</h2>
-                  <div className="px-3 pb-3">
-                    <Puck.Components />
-                  </div>
-                  <div className="border-t px-1 pb-3">
-                    <Puck.Outline />
-                  </div>
-                </aside>
-                <section
-                  aria-label="Canvas"
-                  className="flex min-h-0 flex-col bg-muted"
-                >
-                  <div className="flex items-center justify-center gap-1 border-b bg-card px-3 py-1.5">
-                    {(["phone", "desktop"] as const).map((v) => (
-                      <Button
-                        key={v}
-                        type="button"
-                        size="sm"
-                        variant={viewport === v ? "secondary" : "ghost"}
-                        aria-pressed={viewport === v}
-                        onClick={() => setViewport(v)}
-                      >
-                        {v === "phone" ? <Smartphone /> : <Monitor />}
-                        {v === "phone" ? "Phone" : "Desktop"}
-                      </Button>
-                    ))}
-                  </div>
-                  <div className="flex min-h-0 flex-1 justify-center overflow-auto p-4">
-                    <div
-                      data-viewport={viewport}
-                      className="popup-canvas h-full min-h-[32rem] border bg-background"
-                      style={{
-                        width:
-                          viewport === "phone" ? POPUP_VIEWPORTS.phone : "100%",
-                        maxWidth: POPUP_VIEWPORTS.desktop,
-                      }}
+                  <div className="grid min-h-0 w-full flex-1 grid-cols-[15rem_minmax(0,1fr)_18rem]">
+                    <aside
+                      aria-label="Elements"
+                      className="min-h-0 overflow-y-auto border-r bg-card"
                     >
-                      <Puck.Preview />
-                    </div>
+                      <h2 className={HEADING}>Elements</h2>
+                      <div className="px-3 pb-3">
+                        <Puck.Components />
+                      </div>
+                      <div className="border-t px-1 pb-3">
+                        <Puck.Outline />
+                      </div>
+                    </aside>
+                    <section
+                      aria-label="Canvas"
+                      className="flex min-h-0 flex-col bg-muted"
+                    >
+                      <div className="flex items-center justify-center gap-1 border-b bg-card px-3 py-1.5">
+                        {(["phone", "desktop"] as const).map((v) => (
+                          <Button
+                            key={v}
+                            type="button"
+                            size="sm"
+                            variant={viewport === v ? "secondary" : "ghost"}
+                            aria-pressed={viewport === v}
+                            onClick={() => setViewport(v)}
+                          >
+                            {v === "phone" ? <Smartphone /> : <Monitor />}
+                            {v === "phone" ? "Phone" : "Desktop"}
+                          </Button>
+                        ))}
+                      </div>
+                      <div className="flex min-h-0 flex-1 justify-center overflow-auto p-4">
+                        <div
+                          data-viewport={viewport}
+                          className="popup-canvas h-full min-h-[32rem] border bg-background"
+                          style={{
+                            width:
+                              viewport === "phone"
+                                ? POPUP_VIEWPORTS.phone
+                                : "100%",
+                            maxWidth: POPUP_VIEWPORTS.desktop,
+                          }}
+                        >
+                          <Puck.Preview />
+                        </div>
+                      </div>
+                    </section>
+                    <aside
+                      aria-label="Settings"
+                      className="min-h-0 overflow-y-auto border-l bg-card"
+                    >
+                      <h2 className={HEADING}>Settings</h2>
+                      <Puck.Fields />
+                    </aside>
                   </div>
-                </section>
-                <aside
-                  aria-label="Settings"
-                  className="min-h-0 overflow-y-auto border-l bg-card"
-                >
-                  <h2 className={HEADING}>Settings</h2>
-                  <Puck.Fields />
-                </aside>
+                </Puck>
               </div>
-            </Puck>
-          </div>
-        </ManageLinks.Provider>
-      </SaveLookContext.Provider>
+            </ManageLinks.Provider>
+          </SaveLookContext.Provider>
+        </UploadsContext.Provider>
+      </FontsContext.Provider>
     </LiveContext.Provider>
   );
 }

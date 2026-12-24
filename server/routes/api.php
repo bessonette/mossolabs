@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\CountdownController;
 use App\Http\Controllers\Api\DeliverableController;
 use App\Http\Controllers\Api\DocController;
+use App\Http\Controllers\Api\FontController;
 use App\Http\Controllers\Api\FormSubmissionController;
 use App\Http\Controllers\Api\GoalController;
 use App\Http\Controllers\Api\InviteController;
@@ -132,6 +133,9 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
             Route::get('popups/{popup}/stats', [PopupController::class, 'stats'])->name('popups.stats');
             Route::post('countdowns/preview', [CountdownController::class, 'preview'])->name('countdowns.preview');
             Route::post('goals/preview', [GoalController::class, 'preview'])->name('goals.preview');
+            Route::get('fonts', [FontController::class, 'index']);
+            Route::post('fonts', [FontController::class, 'store']);
+            Route::delete('fonts/{font}', [FontController::class, 'destroy']);
 
             // Sign-ups from pop-up forms: everyone who builds sees them, managers export and delete.
             Route::get('submissions', [FormSubmissionController::class, 'index'])->name('submissions.index');

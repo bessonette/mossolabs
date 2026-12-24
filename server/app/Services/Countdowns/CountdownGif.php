@@ -5,6 +5,7 @@ namespace App\Services\Countdowns;
 use App\Enums\CountdownAfter;
 use App\Enums\CountdownMode;
 use App\Models\Countdown;
+use App\Services\Fonts\Fonts;
 use App\Services\ImageBander;
 use Carbon\CarbonInterface;
 use GdImage;
@@ -30,7 +31,7 @@ class CountdownGif
     /** Frames after the first: a minute of seconds. */
     public const SECONDS = 59;
 
-    /** The bundled fonts, by the key a look names (lib/live-elements.ts lists them with their family names). */
+    /** The bundled fonts, by the key a look names (lib/live-elements.ts lists them with their family names). A look may also name a client's upload, `u:{id}` (Fonts::path). */
     public const FONTS = [
         'sans' => 'DejaVuSans-Bold.ttf',
         'serif' => 'DejaVuSerif-Bold.ttf',
@@ -53,7 +54,7 @@ class CountdownGif
 
     private const UNIT_SECONDS = ['d' => 86_400, 'h' => 3600, 'm' => 60, 's' => 1];
 
-    public function __construct(private readonly ImageBander $bander) {}
+    public function __construct(private readonly ImageBander $bander, private readonly Fonts $fonts) {}
 
     /**
      * The GIF's bytes at $now. With $banded every frame carries the "preview" band (a preview,
@@ -64,6 +65,7 @@ class CountdownGif
     public function render(Countdown $countdown, CarbonInterface $now, bool $banded = false, ?array $look = null): string
     {
         $look = Countdown::gifLook($look ?? $countdown->gif);
+        $look['font_path'] = $this->fonts->path($look['font'], $countdown->workspace_id);
         $layout = $this->layout($look, $this->secondsLeft($countdown, $now));
         $gif = new GifEncoder($layout['width'], $layout['height']);
 
@@ -122,7 +124,9 @@ class CountdownGif
     /** The image's size as an email shows it (half the drawn size). */
     public function displaySize(Countdown $countdown, CarbonInterface $now, ?array $look = null): array
     {
-        $layout = $this->layout(Countdown::gifLook($look ?? $countdown->gif), $this->secondsLeft($countdown, $now));
+        $look = Countdown::gifLook($look ?? $countdown->gif);
+        $look['font_path'] = $this->fonts->path($look['font'], $countdown->workspace_id);
+        $layout = $this->layout($look, $this->secondsLeft($countdown, $now));
 
         return ['width' => intdiv($layout['width'], self::SCALE), 'height' => intdiv($layout['height'], self::SCALE)];
     }
@@ -136,7 +140,7 @@ class CountdownGif
      */
     private function layout(array $look, ?int $left): array
     {
-        $font = resource_path('fonts/'.self::FONTS[$look['font']]);
+        $font = $look['font_path'];
         $units = str_split($look['units']);
         $first = $left === null ? 0 : $this->parts($left, $look['units'])[$units[0]];
         // As many digits as the largest unit needs now (2880 minutes is four), up to six.

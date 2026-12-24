@@ -34,6 +34,8 @@ class PreviewGoalRequest extends StoreGoalRequest
         $goal = new Goal;
         $goal->forceFill(collect($this->goal())->except(['name', 'slug'])->all());
 
+        $goal->workspace_id = $this->route('workspace')->id;
+
         return $goal;
     }
 }

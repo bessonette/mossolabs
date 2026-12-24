@@ -36,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property PopupKind|null $published_kind
  * @property array{countdowns?: list<int>, goals?: list<int>}|null $published_refs
  * @property array{id: string, fields: list<array{id: string, type: string, label: string, required: bool, options: list<string>}>}|null $published_form the form's fields as published (FormSchema), null without one
+ * @property list<array{family: string, url: string, weight: int}>|null $published_fonts the fonts of ours it loads on the site (Fonts::forSite)
  * @property string|null $published_hash
  * @property int $version
  * @property Carbon|null $published_at
@@ -175,6 +176,7 @@ class Popup extends Model
             'published_rules' => 'array',
             'published_refs' => 'array',
             'published_form' => 'array',
+            'published_fonts' => 'array',
             'published_at' => 'datetime',
             'version' => 'integer',
         ];

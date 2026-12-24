@@ -30,7 +30,7 @@
  * own server render (text escaped, links checked), never anything from the page or a visitor.
  * Bundled by `npm run build:render` into server/resources/embed/loader.js.
  */
-import type { EmbedConfig, EmbedCountdown, EmbedEvent, EmbedFormToken, EmbedGoal, EmbedPopup, EmbedSignUp, EmbedSignUpAnswer } from '@/lib/embed/contract'
+import type { EmbedConfig, EmbedCountdown, EmbedEvent, EmbedFont, EmbedFormToken, EmbedGoal, EmbedPopup, EmbedSignUp, EmbedSignUpAnswer } from '@/lib/embed/contract'
 import { COUNTDOWN_UNITS, countdownEnd, countdownParts, goalFillCss, goalMarks, goalMarksCss, goalText, pad, type CountdownUnit } from '@/lib/embed/live'
 import { eligible, slotOf } from '@/lib/embed/rules'
 
@@ -448,6 +448,33 @@ function wireForm(root: ShadowRoot, p: EmbedPopup): void {
   })
 }
 
+/** The font files already added to the page: one each, whichever pop-ups use it. */
+const fontsAdded = new Set<string>()
+
+/**
+ * Adds a pop-up's fonts to the page's font set (a shadow root's own @font-face is ignored by
+ * browsers; the document's fonts reach it). Through the FontFace API, so the page's style policy
+ * is not involved; a font policy that refuses our host, an old browser or a failed load leaves the
+ * pop-up in its fallback fonts. Never throws.
+ */
+function addFonts(fonts: readonly EmbedFont[] | undefined): void {
+  if (!fonts?.length || typeof FontFace === 'undefined' || !document.fonts) return
+  for (const f of fonts) {
+    const key = `${f.family}|${f.url}`
+    if (fontsAdded.has(key) || !/^Mosso [A-Za-z0-9 -]+$/.test(f.family) || !/^https?:\/\/[^\s"'()\\]+$/.test(f.url)) continue
+    fontsAdded.add(key)
+    try {
+      // Each family of ours is one file, so it answers every weight: no faked bold on a heading
+      // (the email images draw it as it is, too).
+      const face = new FontFace(f.family, `url("${f.url}")`, { weight: '100 900', display: 'swap' })
+      document.fonts.add(face)
+      face.load().catch(() => undefined)
+    } catch {
+      // a font this browser cannot take: the fallback shows
+    }
+  }
+}
+
 function mount(p: EmbedPopup): void {
   const slot = slotOf(p.kind)
   if (showing.has(slot)) {
@@ -457,6 +484,7 @@ function mount(p: EmbedPopup): void {
   // Its countdown ran out while it waited for its trigger (or in line): the next one goes instead.
   if (endedOut(p)) return mountNext(slot)
 
+  addFonts(p.fonts)
   const host = document.createElement('mosso-embed')
   host.setAttribute('data-popup', String(p.id))
   const root = host.attachShadow({ mode: 'open' })

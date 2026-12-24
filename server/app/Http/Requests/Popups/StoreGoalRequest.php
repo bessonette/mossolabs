@@ -4,7 +4,7 @@ namespace App\Http\Requests\Popups;
 
 use App\Enums\GoalFormat;
 use App\Models\Goal;
-use App\Services\Countdowns\CountdownGif;
+use App\Services\Fonts\Fonts;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -51,7 +51,7 @@ class StoreGoalRequest extends FormRequest
             'slug' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
                 Rule::unique('goals', 'slug')->where('workspace_id', $this->route('workspace')->id)],
             ...self::campaignRules(),
-            ...self::imageRules(),
+            ...self::imageRules($this->route('workspace')->id),
         ];
     }
 
@@ -61,7 +61,7 @@ class StoreGoalRequest extends FormRequest
      *
      * @return array<string, mixed>
      */
-    public static function imageRules(): array
+    public static function imageRules(int $workspaceId): array
     {
         $colour = ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'];
 
@@ -70,8 +70,8 @@ class StoreGoalRequest extends FormRequest
             // The width the email shows it at, in pixels (drawn at twice that).
             'image.width' => ['sometimes', 'integer', 'between:240,600'],
             'image.shape' => ['sometimes', Rule::in(Goal::SHAPES)],
-            // The bundled fonts (CountdownGif::FONTS).
-            'image.font' => ['sometimes', Rule::in(array_keys(CountdownGif::FONTS))],
+            // A bundled font (CountdownGif::FONTS), or one of the client's uploads (`u:{id}`).
+            'image.font' => Fonts::keyRule($workspaceId),
             'image.background' => $colour,
             'image.fill' => $colour,
             'image.track' => $colour,

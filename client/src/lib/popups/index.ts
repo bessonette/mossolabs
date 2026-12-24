@@ -1,6 +1,8 @@
 export { popupConfig, type PopupConfigOptions, type PopupMetadata, type PopupProps, type PopupRootProps } from './config'
 export { BASE_CSS, nodeCss, popupCss, rootCss } from './css'
 export { LiveContext, liveId, type LiveData } from './live-context'
+export { FontsContext } from './fonts-context'
+export { WEB_FONTS, clientFontStack, fontsUsed, webFontStack, type ClientFont, type SiteFont } from './fonts'
 export { FALLBACK_DEFAULTS, POPUP_COMPONENTS, nodes, popupDefaults, sameDocument, savedForm, starterDocument, type PopupComponent, type PopupDefaults, type PopupDocument } from './document'
 export * as sanitize from './sanitize'
 export { FIELD_COMPONENTS, formSchema, type FormField, type FormSchema } from './form-schema'

@@ -79,7 +79,7 @@ class EmbedTest extends TestCase
 
         // The keys client/src/lib/embed/contract.ts reads.
         $served = $response->json('popups.0');
-        $this->assertSame(['id', 'version', 'kind', 'html', 'css', 'rules', 'refs'], array_keys($served));
+        $this->assertSame(['id', 'version', 'kind', 'html', 'css', 'rules', 'refs', 'fonts'], array_keys($served));
         $this->assertSame([$popup->id, 3, 'bar_top', '<div class="mp-popup">Hello</div>'], [$served['id'], $served['version'], $served['kind'], $served['html']]);
         $this->assertSame(array_keys(Popup::DEFAULT_RULES), array_keys($served['rules']));
     }

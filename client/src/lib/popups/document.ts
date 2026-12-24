@@ -2,6 +2,7 @@ import type { Data, DefaultComponentProps, DefaultComponents } from '@puckeditor
 import type { PopupKind, StyleSettings } from '@/lib/api-client/types'
 import { COUNTDOWN_STYLE_DEFAULTS } from '@/lib/looks/countdown'
 import { GOAL_LOOK_DEFAULTS } from '@/lib/looks/goal'
+import { nodes, type Node } from './nodes'
 
 /**
  * A pop-up's Puck document: `{root: {props}, content: [{type, props: {id, …}}]}`. A slot prop
@@ -133,16 +134,4 @@ function comparable(content: readonly unknown[]): unknown[] {
 export const sameDocument = (a: PopupDocument, b: PopupDocument): boolean =>
   stable({ root: a.root, content: comparable(a.content ?? []) }) === stable({ root: b.root, content: comparable(b.content ?? []) })
 
-type Node = { type: string; props: Record<string, unknown> }
-
-/** Every node of the document, depth first, slots included. */
-export function* nodes(content: readonly unknown[]): Generator<Node> {
-  for (const n of content) {
-    if (!n || typeof n !== 'object' || !('type' in n) || !('props' in n)) continue
-    const node = n as Node
-    yield node
-    for (const value of Object.values(node.props ?? {})) {
-      if (Array.isArray(value)) yield* nodes(value)
-    }
-  }
-}
+export { nodes }

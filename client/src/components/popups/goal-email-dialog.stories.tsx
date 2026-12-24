@@ -3,13 +3,13 @@ import { fn } from 'storybook/test'
 import { GoalEmailDialog } from './goal-email-dialog'
 import type { GoalImageLook } from '@/lib/api-client/types'
 import { goalsFixture, serverError, validationError } from '@/lib/fixtures'
-import { GIF_FONT_INFO } from '@/lib/looks/countdown'
+import { fontStackOf } from '@/lib/looks/countdown'
 import { ApiError } from '@/lib/api'
 
 /** A stand-in for the API's PNG: the look's colours, font and shape, drawn as SVG (stories use no network). */
 const drawn = (look: GoalImageLook): Promise<Blob> => {
   const w = look.width
-  const font = GIF_FONT_INFO[look.font].stack.replaceAll("'", '') || 'sans-serif'
+  const font = fontStackOf(look.font).stack.replaceAll("'", '') || 'sans-serif'
   const shape =
     look.shape === 'ring'
       ? `<circle cx="70" cy="60" r="44" fill="none" stroke="${look.track}" stroke-width="${look.height}"/><circle cx="70" cy="60" r="44" fill="none" stroke="${look.fill}" stroke-width="${look.height}" stroke-dasharray="172 277" transform="rotate(-90 70 60)"/>`

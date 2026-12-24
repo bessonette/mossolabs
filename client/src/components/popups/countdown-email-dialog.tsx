@@ -10,14 +10,14 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { isApiError } from '@/lib/api'
-import type { Countdown, CountdownLook } from '@/lib/api-client/types'
+import type { Countdown, CountdownLook, Font } from '@/lib/api-client/types'
 import { countdownTag } from '@/lib/builder/countdowns'
 import { toOptions } from '@/lib/constants'
 import { COUNTDOWN_UNITS } from '@/lib/embed/live'
 import { revalidateLogic, useAppForm } from '@/lib/form'
 import { fmtNum, plural } from '@/lib/format'
-import { COUNTDOWN_UNIT_LABELS, GIF_FONT_LABELS, GIF_FONTS, GIF_LAYOUT_LABELS, GIF_LAYOUTS, type GifBrand } from '@/lib/live-elements'
-import { countdownPreset, countdownStyle, gifFromStyle, styleFromGif, type CountdownStyle, type SavedLook } from '@/lib/looks/countdown'
+import { COUNTDOWN_UNIT_LABELS, GIF_FONTS, gifFontOptions, GIF_LAYOUT_LABELS, GIF_LAYOUTS, type GifBrand } from '@/lib/live-elements'
+import { countdownPreset, countdownStyle, gifFromStyle, styleFromGif, UPLOAD_FONT, type CountdownStyle, type SavedLook } from '@/lib/looks/countdown'
 import { NativeSelect } from '@/components/ui/native-select'
 import { SaveLook } from './save-look'
 
@@ -38,7 +38,7 @@ const EMAIL_PRESETS = [
 
 const schema = z.object({
   width: z.string().refine((v) => Number.isInteger(Number(v)) && Number(v) >= 240 && Number(v) <= 600, 'Enter a width from 240 to 600.'),
-  font: z.enum(GIF_FONTS),
+  font: z.string().refine((v) => (GIF_FONTS as readonly string[]).includes(v) || UPLOAD_FONT.test(v), 'Choose a font.'),
   units: z.enum(COUNTDOWN_UNITS),
   background: colour,
   color: colour,
@@ -105,6 +105,8 @@ export interface CountdownEmailDialogProps {
   brand?: GifBrand
   /** The client's saved countdown looks, to start from. */
   looks?: readonly SavedLook[]
+  /** The client's uploaded fonts, offered with the bundled ones (`u:{id}`). */
+  fonts?: readonly Pick<Font, 'key' | 'name' | 'weight'>[]
   /** Saves the look in the form as one of the client's looks. Without, no "Save as look". */
   onSaveLook?: (name: string, settings: CountdownStyle) => Promise<unknown>
   error?: unknown
@@ -139,6 +141,7 @@ function EmailForm({
   brand,
   looks = [],
   onSaveLook,
+  fonts = [],
   error,
   isPending,
 }: Omit<CountdownEmailDialogProps, 'open' | 'onOpenChange' | 'countdown'> & { countdown: Countdown; onCancel: () => void }) {
@@ -268,7 +271,7 @@ function EmailForm({
         <form.AppField name="width">
           {(f) => <f.TextField label="Width (px)" type="number" inputMode="numeric" min={240} max={600} serverError={apiError?.fieldError('gif.width')} />}
         </form.AppField>
-        <form.AppField name="font">{(f) => <f.SelectField label="Font" options={toOptions(GIF_FONTS, GIF_FONT_LABELS)} />}</form.AppField>
+        <form.AppField name="font">{(f) => <f.SelectField label="Font" options={gifFontOptions(fonts, f.state.value)} />}</form.AppField>
         <form.AppField name="units">{(f) => <f.SelectField label="Shows" options={toOptions(COUNTDOWN_UNITS, COUNTDOWN_UNIT_LABELS)} />}</form.AppField>
         {colourField('background', 'Background')}
         {colourField('color', 'Digits')}

@@ -18,7 +18,8 @@ class PopupRenderer
      *                                     `form` is the document's form as FormSchema reads it (null without one), `problems`
      *                                     what stops the document from being published (a form with no email field, a field
      *                                     outside a form), in words for the person publishing.
-     * @return array{html: string, css: string, form: mixed, problems: list<string>}
+     *                                     `fonts` the families of ours it names (`Mosso Anton`, `Mosso F12`).
+     * @return array{html: string, css: string, form: mixed, problems: list<string>, fonts: list<string>}
      */
     public function render(array $doc, PopupKind $kind): array
     {
@@ -38,6 +39,8 @@ class PopupRenderer
 
         $problems = is_array($out['problems'] ?? null) ? array_values(array_filter($out['problems'], 'is_string')) : [];
 
-        return ['html' => $out['html'], 'css' => $out['css'], 'form' => $out['form'] ?? null, 'problems' => $problems];
+        $fonts = is_array($out['fonts'] ?? null) ? array_values(array_filter($out['fonts'], fn ($f) => is_string($f) && preg_match('/^Mosso [A-Za-z0-9 -]+$/', $f))) : [];
+
+        return ['html' => $out['html'], 'css' => $out['css'], 'form' => $out['form'] ?? null, 'problems' => $problems, 'fonts' => $fonts];
     }
 }

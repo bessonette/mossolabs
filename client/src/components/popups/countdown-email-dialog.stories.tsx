@@ -3,13 +3,13 @@ import { fn } from 'storybook/test'
 import { CountdownEmailDialog } from './countdown-email-dialog'
 import type { CountdownLook } from '@/lib/api-client/types'
 import { countdownsFixture, looksFixture, serverError, validationError } from '@/lib/fixtures'
-import { GIF_FONT_INFO } from '@/lib/looks/countdown'
+import { fontStackOf } from '@/lib/looks/countdown'
 import { ApiError } from '@/lib/api'
 
 /** A stand-in for the API's GIF: the look's colours, font and tiles, drawn as SVG (stories use no network). */
 const drawn = (look: CountdownLook): Promise<Blob> => {
   const w = look.width
-  const font = GIF_FONT_INFO[look.font].stack.replaceAll("'", '') || 'sans-serif'
+  const font = fontStackOf(look.font).stack.replaceAll("'", '') || 'sans-serif'
   const tiles = look.layout === 'plain' ? '' : [0, 1, 2, 3].map((i) => `<rect x="${w * 0.05 + i * w * 0.23}" y="14" width="${w * 0.2}" height="60" rx="${look.radius}" fill="${look.tile}"${look.border ? ` stroke="${look.border}"` : ''}/>`).join('')
   const labels = look.labels ? `<text x="50%" y="88" font-family="${font}" font-size="12" font-weight="700" fill="${look.label_color}" text-anchor="middle">${look.labels.d}   ${look.labels.h}   ${look.labels.m}   ${look.labels.s}</text>` : ''
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="104"><rect width="100%" height="100%" fill="${look.background}"/>${tiles}<text x="50%" y="62" font-family="${font}" font-size="${w / 9}" font-weight="700" fill="${look.color}" text-anchor="middle">03:04:00:30</text>${labels}</svg>`

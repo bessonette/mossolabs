@@ -1,9 +1,11 @@
-import { useContext } from 'react'
+import { useContext, useEffect, useMemo, useRef } from 'react'
 import { createUsePuck } from '@puckeditor/core'
 import type { PopupKind } from '@/lib/api-client/types'
 import { goalFillCss, goalMarks, goalMarksCss } from '@/lib/embed/live'
 import { popupCss } from './css'
 import { nodes, type PopupDocument } from './document'
+import { fontsUsed, fontUrl, siteFonts } from './fonts'
+import { FontsContext } from './fonts-context'
 import { LiveContext, liveId, type LiveData } from './live-context'
 import { idClass } from './sanitize'
 
@@ -24,7 +26,36 @@ const STAND_IN_PAGE = [
 export function EditorStyles({ kind }: { kind: PopupKind }) {
   const data = usePopup((s) => s.appState.data)
   const live = useContext(LiveContext)
-  return <style>{`${STAND_IN_PAGE}\n${popupCss(data, kind)}\n${goalFills(data, live)}`}</style>
+  const ref = useCanvasFonts(data)
+  return <style ref={ref}>{`${STAND_IN_PAGE}\n${popupCss(data, kind)}\n${goalFills(data, live)}`}</style>
+}
+
+/** Each family of ours is one file, so it answers every weight: no faked bold (the embed script does the same). */
+const ONE_FACE = '100 900'
+
+/**
+ * Loads the fonts of ours the pop-up names into the canvas's document (the iframe the style sits
+ * in), as the embed script does on a site: each once, through the FontFace API.
+ */
+function useCanvasFonts(doc: PopupDocument) {
+  const ref = useRef<HTMLStyleElement>(null)
+  const fonts = useContext(FontsContext)
+  const families = fontsUsed(doc).join('|')
+  const wanted = useMemo(() => (fonts && families ? siteFonts(families.split('|'), fonts.origin, fonts.uploads) : []), [fonts, families])
+  useEffect(() => {
+    const canvas = ref.current?.ownerDocument
+    const win = canvas?.defaultView as (Window & typeof globalThis) | null | undefined
+    if (!canvas?.fonts || !win?.FontFace) return
+    const have = new Set([...canvas.fonts].map((f) => f.family.replace(/^"|"$/g, '')))
+    for (const f of wanted) {
+      const url = fontUrl(f.url)
+      if (!url || have.has(f.family)) continue
+      const face = new win.FontFace(f.family, `url("${url}")`, { weight: ONE_FACE, display: 'swap' })
+      canvas.fonts.add(face)
+      face.load().catch(() => undefined)
+    }
+  }, [wanted])
+  return ref
 }
 
 /** Each Goal's fill and milestones as its goal stands now (on the site the embed script adds the same rules). */

@@ -10,3 +10,7 @@ The fonts App\Services\Countdowns\CountdownGif draws countdown images for emails
   (`alfa-slab-one`), Abril Fatface (`abril-fatface`), Space Mono Bold (`space-mono`).
 
 The OFL lets these be bundled and used to draw images; the fonts themselves are not sold.
+
+`web/` holds the same nine as Latin-subset WOFF2 files from @fontsource 5.3.1 (same licence and
+notices), served to clients' websites at `/f/b/{key}.woff2` for pop-ups that use them
+(App\Services\Fonts\Fonts::WEB). The OFL allows serving them as web fonts; no font file is sold.

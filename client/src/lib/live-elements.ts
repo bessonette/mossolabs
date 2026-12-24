@@ -1,4 +1,4 @@
-import type { Countdown, CountdownAfter, CountdownLook, CountdownMode, Goal, GoalFormat, LiveElementUse } from '@/lib/api-client/types'
+import type { Countdown, CountdownAfter, CountdownLook, CountdownMode, Font, Goal, GoalFormat, LiveElementUse } from '@/lib/api-client/types'
 import { goalAmount, goalPercent, goalTarget, type CountdownUnits } from '@/lib/embed/live'
 import { plural } from '@/lib/format'
 import { GIF_FONT_INFO, GIF_FONTS, type GifFont } from '@/lib/looks/countdown'
@@ -27,6 +27,18 @@ export const COUNTDOWN_UNIT_LABELS: Record<CountdownUnits, string> = {
 }
 /** The fonts the email image is drawn in (bundled with the API: CountdownGif::FONTS). */
 export const GIF_FONT_LABELS = Object.fromEntries(GIF_FONTS.map((f) => [f, GIF_FONT_INFO[f].label])) as Record<GifFont, string>
+
+/**
+ * The fonts an email image's look offers: the bundled ones, the client's uploads, and the one it
+ * has if that upload was deleted since (it draws in sans serif until another is chosen).
+ */
+export function gifFontOptions(uploads: readonly Pick<Font, 'key' | 'name' | 'weight'>[], current: string): { value: string; label: string }[] {
+  const options = [
+    ...GIF_FONTS.map((f) => ({ value: f as string, label: GIF_FONT_LABELS[f] })),
+    ...uploads.map((u) => ({ value: u.key, label: `${u.name}${u.weight !== 400 ? ` ${u.weight}` : ''} (this client’s)` })),
+  ]
+  return options.some((o) => o.value === current) || !/^u:\d+$/.test(current) ? options : [...options, { value: current, label: 'A deleted font (drawn in sans serif)' }]
+}
 export { GIF_FONTS }
 export const GIF_LAYOUTS = ['plain', 'units', 'digits'] as const satisfies readonly CountdownLook['layout'][]
 export const GIF_LAYOUT_LABELS: Record<CountdownLook['layout'], string> = { plain: 'Numbers only', units: 'A tile per unit', digits: 'A tile per digit' }

@@ -6,6 +6,7 @@ use App\Enums\CountdownAfter;
 use App\Enums\CountdownMode;
 use App\Models\Countdown;
 use App\Services\Countdowns\CountdownGif;
+use App\Services\Fonts\Fonts;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -62,7 +63,7 @@ class StoreCountdownRequest extends FormRequest
             // How MJML names it (`countdown:slug`): made from the name when not given; fixed.
             'slug' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
                 Rule::unique('countdowns', 'slug')->where('workspace_id', $this->route('workspace')->id)],
-            ...self::gifRules(),
+            ...self::gifRules($this->route('workspace')->id),
         ];
     }
 
@@ -72,7 +73,7 @@ class StoreCountdownRequest extends FormRequest
      *
      * @return array<string, mixed>
      */
-    public static function gifRules(): array
+    public static function gifRules(int $workspaceId): array
     {
         $colour = ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'];
 
@@ -80,8 +81,8 @@ class StoreCountdownRequest extends FormRequest
             'gif' => ['sometimes', 'nullable', 'array:width,font,units,background,color,label_color,labels,layout,tile,split,radius,border,shadow,separator,gap,digit_gap'],
             // The width the email shows it at, in pixels (drawn at twice that).
             'gif.width' => ['sometimes', 'integer', 'between:240,600'],
-            // The bundled fonts (CountdownGif::FONTS).
-            'gif.font' => ['sometimes', Rule::in(array_keys(CountdownGif::FONTS))],
+            // A bundled font (CountdownGif::FONTS), or one of the client's uploads (`u:{id}`).
+            'gif.font' => Fonts::keyRule($workspaceId),
             'gif.units' => ['sometimes', Rule::in(['dhms', 'dhm', 'hms', 'ms'])],
             'gif.background' => $colour,
             'gif.color' => $colour,

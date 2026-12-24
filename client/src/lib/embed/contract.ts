@@ -19,6 +19,15 @@ export interface EmbedPopup {
   rules: EmbedRules
   /** The live elements it shows, by id (in `countdowns` and `goals` below, unless deleted). */
   refs: { countdowns: number[]; goals: number[] }
+  /** The fonts of ours it uses (lib/popups/fonts.ts): the script loads them into the page. Absent from configs cached before fonts. */
+  fonts?: EmbedFont[]
+}
+
+/** A font file a pop-up uses, as the script loads it: its family in the pop-up's CSS, its address and weight. */
+export interface EmbedFont {
+  family: string
+  url: string
+  weight: number
 }
 
 export interface EmbedCountdown {

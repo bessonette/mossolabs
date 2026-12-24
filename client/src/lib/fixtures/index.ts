@@ -5,6 +5,7 @@ import type {
   Countdown,
   FormSubmission,
   SubmissionsOverview,
+  Font,
   Goal,
   Look,
   Activity,
@@ -911,6 +912,21 @@ export const countdownsFixture: Countdown[] = [
     created_at: '2026-11-01T10:00:00.000000Z', updated_at: '2026-11-01T10:00:00.000000Z',
   },
 ]
+// ---- Fonts ----------------------------------------------------------------------------------
+
+export const fontsFixture: Font[] = [
+  {
+    id: 3, name: 'Aurora Display', weight: 700, format: 'otf', size: 48_210, family: 'Mosso F3', key: 'u:3',
+    url: 'https://api.mossolabs.example/f/a8s7d6f5g4h3j2k1l0z9x8c7.otf',
+    licence_confirmed_by: { id: 2, name: 'Alex Admin' }, licence_confirmed_at: '2026-12-20T10:00:00.000000Z', created_at: '2026-12-20T10:00:00.000000Z',
+  },
+  {
+    id: 4, name: 'Aurora Text', weight: 400, format: 'ttf', size: 96_400, family: 'Mosso F4', key: 'u:4',
+    url: 'https://api.mossolabs.example/f/q1w2e3r4t5y6u7i8o9p0a1s2.ttf',
+    licence_confirmed_by: null, licence_confirmed_at: '2026-12-21T10:00:00.000000Z', created_at: '2026-12-21T10:00:00.000000Z',
+  },
+]
+
 /** A goal's email image look: the server's defaults (Goal::IMAGE_DEFAULTS). */
 export const goalImageFixture: Goal['image'] = {
   width: 480, shape: 'bar', font: 'sans', background: '#FFFFFF', fill: '#16171A', track: '#E8E8E4', color: '#16171A', label_color: '#6B6F76',

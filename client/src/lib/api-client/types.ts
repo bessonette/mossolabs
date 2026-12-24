@@ -86,6 +86,7 @@ export type CountdownAfter = Schemas['CountdownAfter']
 export type CountdownLook = Countdown['gif']
 export type Goal = Schemas['GoalResource']
 export type GoalImageLook = Goal['image']
+export type Font = Schemas['FontResource']
 export type GoalFormat = Schemas['GoalFormat']
 /**
  * A client's saved look. Its settings are lib/looks' schema, set keys only (the server checks each

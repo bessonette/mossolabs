@@ -1,0 +1,38 @@
+meta {
+  name: Upload a font
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/fonts
+  body: multipartForm
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:multipart-form {
+  @description('A TrueType or OpenType file (FontStore reads it to be sure), up to 2 MB.')
+  file: @file()
+  @description("What people choose it by. Letters, digits, spaces and hyphens, so a site's CSS can name it.")
+  name: 
+  weight: 
+  @description("The person uploading confirms the agency holds a licence for the client's website and emails.")
+  licence: 
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Multipart: `file` (TTF or OTF, up to 2 MB), `name`, `weight` (100 to 900, default 400) and
+  `licence` (accepted: the agency holds a licence for the client's website and emails). A
+  client holds 20 fonts at most. Owners and admins only (403 for a member).
+}

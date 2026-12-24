@@ -188,6 +188,12 @@ class Workspace extends Model
         return $this->hasMany(Doc::class);
     }
 
+    /** @return HasMany<Font, $this> */
+    public function fonts(): HasMany
+    {
+        return $this->hasMany(Font::class);
+    }
+
     /** @return HasMany<Look, $this> */
     public function looks(): HasMany
     {
