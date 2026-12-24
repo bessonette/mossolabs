@@ -7,6 +7,11 @@ import type { Countdown } from '@/lib/api-client/types'
 // email cannot know, and assemble() warns.
 
 export type CountdownLinks = Pick<Countdown, 'slug' | 'gif_url' | 'preview_gif_url'>
+/** What the Build view lists a countdown by (the palette, the image field). */
+export type BuilderCountdown = Pick<Countdown, 'id' | 'name' | 'slug' | 'mode' | 'ends_at' | 'timezone' | 'duration' | 'gif'>
+
+/** The countdowns an email can show: those to a deadline. */
+export const emailCountdowns = <T extends Pick<Countdown, 'mode'>>(countdowns: readonly T[]): T[] => countdowns.filter((c) => c.mode === 'deadline')
 export type CountdownUrl = { slug: string; url: string | null }
 
 /** How MJML refers to a countdown: `countdown:winter-sale`. */

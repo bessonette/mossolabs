@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn } from 'storybook/test'
 import { BlockField, ChoiceField, ColorField, ContentField, ImageField, LengthField, TextField } from './property-fields'
 import { colorVariables, lengthVariables } from '@/lib/builder'
-import { assetsFixture, blocksFixture, brandStyleFixture } from '@/lib/fixtures'
+import { assetsFixture, blocksFixture, brandStyleFixture, countdownsFixture } from '@/lib/fixtures'
 import { resolveSettings, toVariables } from '@/lib/mjml'
 
 const vars = toVariables(resolveSettings(brandStyleFixture.settings))
@@ -43,5 +43,9 @@ export const Choice: Story = {
 }
 export const BrandClass: Story = { render: () => <Live Field={ChoiceField} props={{ label: 'Brand class', options: ['h1', 'h2', 'h3', 'muted', 'surface', 'primary'], value: 'h1' }} /> }
 export const Image: Story = { render: () => <Live Field={ImageField} props={{ label: 'Image', assets: assetsFixture, value: 'asset:hero.jpg' }} /> }
+/** A countdown to a deadline as the source: the API draws it at each open. */
+export const ImageCountdown: Story = {
+  render: () => <Live Field={ImageField} props={{ label: 'Image', assets: assetsFixture, countdowns: countdownsFixture, value: 'countdown:winter-sale-ends' }} />,
+}
 export const ImageUrl: Story = { render: () => <Live Field={ImageField} props={{ label: 'Image', assets: assetsFixture, value: 'https://example.com/a.png' }} /> }
 export const Block: Story = { render: () => <Live Field={BlockField} props={{ label: 'Block', blocks: blocksFixture, value: 'footer' }} /> }

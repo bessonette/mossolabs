@@ -5,7 +5,7 @@ import { ElementPalette } from '@/components/builder/element-palette'
 import { PropertiesPanel } from '@/components/builder/properties-panel'
 import { Segmented } from '@/components/segmented'
 import type { Asset, Block } from '@/lib/api-client/types'
-import { insertNew, scopeOf, treeOf, type Edit, type NewItem } from '@/lib/builder'
+import { insertNew, scopeOf, treeOf, type BuilderCountdown, type Edit, type NewItem } from '@/lib/builder'
 import type { Variables } from '@/lib/mjml'
 import { cn } from '@/lib/utils'
 
@@ -31,6 +31,8 @@ export interface VisualBuilderProps {
   picked?: number
   blocks: readonly Pick<Block, 'id' | 'name' | 'slug' | 'description' | 'mjml'>[]
   assets: readonly Pick<Asset, 'id' | 'name' | 'url' | 'width' | 'height'>[]
+  /** The workspace's countdowns: offered in the palette and an image's source field. */
+  countdowns?: readonly BuilderCountdown[]
   variables: Variables
   /** The styles' variables alone (see PropertiesPanel). */
   styleVariables?: Variables
@@ -55,6 +57,7 @@ export function VisualBuilder({
   picked = 0,
   blocks,
   assets,
+  countdowns,
   variables,
   styleVariables,
   onShowInCode,
@@ -108,6 +111,7 @@ export function VisualBuilder({
               <ElementPalette
                 blocks={blocks}
                 assets={assets}
+                countdowns={countdowns}
                 onAdd={add}
                 onDragStart={(item) => setDrag({ path: null, tag: item.tag, item })}
                 onDragEnd={() => setDrag(null)}
@@ -128,6 +132,7 @@ export function VisualBuilder({
                 styleVariables={styleVariables}
                 blocks={blocks}
                 assets={assets}
+                countdowns={countdowns}
                 onShowInCode={onShowInCode}
                 onOpenBlock={onOpenBlock}
               />

@@ -427,7 +427,9 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   `lib/mjml/tree.ts` (`setAttribute`, `setContent`, `insertNode`, `moveNode`, …). **Never regenerate MJML from the
   tree**: a developer's formatting, comments and ESP conditionals must survive byte for byte
   (`e2e/visual-builder.spec.ts` checks it). What the parser does not know is an opaque row that can be moved and
-  deleted. `lib/mjml/catalog.ts` is the list of elements offered, where each may go and which attributes get a
+  deleted. The palette (`ElementPalette`) offers the elements, the client's blocks, images and countdowns to a
+  deadline (an `mj-image` with `src="countdown:slug"`); an image's source field offers the same images and
+  countdowns. `lib/mjml/catalog.ts` is the list of elements offered, where each may go and which attributes get a
   control (its test compiles every snippet and field against MJML); placement, moves, history and the preview
   highlight are pure functions in `lib/builder/`. In Build the preview compiles a marked copy of the source
   (`withBuildMarks`): every element carries its tree path as a `css-class`, so a click in the preview selects it,
@@ -592,8 +594,7 @@ the client's website (Puck), whose source of truth is its Puck document.
   agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
   (Passport), so an agent connects without a pasted token; MCP tools for styles; goal values from an API or an integration (set by hand today); MCP
-  tools for countdowns and goals; countdown images in the visual builder's palette (today: the tag from the
-  Countdowns page); ESP sending.
+  tools for countdowns and goals; ESP sending.
   `legacy-platform/` (gitignored) is the previous prototype: take
   ideas from it, not code. It evaluates user MJML as Blade (remote code execution) and never enforces tenancy.
 

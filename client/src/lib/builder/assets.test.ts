@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fmtBytes } from '@/lib/format'
-import { assembleForExport, countdownTag, exportAssetUrls, hostedImageUrl, imageTag, keepFreshUrls, previewAssetUrls, previewCountdownUrls } from '.'
+import { assembleForExport, countdownTag, emailCountdowns, exportAssetUrls, hostedImageUrl, imageTag, keepFreshUrls, previewAssetUrls, previewCountdownUrls } from '.'
 
 const hero = {
   id: 1,
@@ -90,6 +90,9 @@ describe('countdowns', () => {
 
   it('writes the tag at the width the image is drawn for, its name as the alt text', () => {
     expect(countdownTag(sale as never)).toBe('<mj-image src="countdown:sale" width="320px" alt="Sale &quot;ends&quot;" />')
+  })
+  it('offers only countdowns to a deadline for emails', () => {
+    expect(emailCountdowns([{ mode: 'deadline', id: 1 }, { mode: 'evergreen', id: 2 }] as const).map((c) => c.id)).toEqual([1])
   })
   it('previews the banded image and exports the live one', () => {
     expect(previewCountdownUrls([sale])).toEqual([{ slug: 'sale', url: sale.preview_gif_url }])

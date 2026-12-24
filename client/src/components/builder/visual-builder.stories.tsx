@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn } from 'storybook/test'
 import { VisualBuilder } from './visual-builder'
-import { assetsFixture, blocksFixture, brandStyleFixture, templateFixture } from '@/lib/fixtures'
+import { assetsFixture, blocksFixture, brandStyleFixture, countdownsFixture, templateFixture } from '@/lib/fixtures'
 import { resolveSettings, toVariables } from '@/lib/mjml'
 
 const variables = toVariables(resolveSettings(brandStyleFixture.settings))
@@ -24,6 +24,7 @@ function Stateful({ src: initial, kind = 'template', selected: first = null, pan
         onSelect={setSelected}
         blocks={blocksFixture}
         assets={assetsFixture}
+        countdowns={countdownsFixture}
         variables={variables}
         onShowInCode={fn()}
         onOpenBlock={fn()}
@@ -46,6 +47,7 @@ const meta = {
     onSelect: fn(),
     blocks: blocksFixture,
     assets: assetsFixture,
+    countdowns: countdownsFixture,
     variables,
     onShowInCode: fn(),
   },

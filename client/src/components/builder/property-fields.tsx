@@ -1,10 +1,11 @@
 import { useId } from 'react'
+import { Timer } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
-import type { Asset, Block } from '@/lib/api-client/types'
-import { assetRef, varRef, type VariableOption } from '@/lib/builder'
+import type { Asset, Block, Countdown } from '@/lib/api-client/types'
+import { assetRef, countdownRef, emailCountdowns, varRef, type VariableOption } from '@/lib/builder'
 import { cn } from '@/lib/utils'
 
 // The controls of the properties panel, one per FieldType. Each shows a value and reports a new
@@ -151,26 +152,44 @@ export function LengthField({ label, value, onChange, placeholder, options, clas
 }
 
 /** An image: one of the workspace's (writes `asset:name`) or any URL. */
-export function ImageField({ label, value, onChange, assets, className }: PropertyFieldProps & { assets: readonly Pick<Asset, 'id' | 'name' | 'url'>[] }) {
+export function ImageField({
+  label,
+  value,
+  onChange,
+  assets,
+  countdowns = [],
+  className,
+}: PropertyFieldProps & {
+  assets: readonly Pick<Asset, 'id' | 'name' | 'url'>[]
+  /** Countdowns to a deadline are offered too: `countdown:slug`, drawn by the API at each open. */
+  countdowns?: readonly Pick<Countdown, 'id' | 'name' | 'slug' | 'mode'>[]
+}) {
   const id = useId()
   const current = assets.find((a) => assetRef(a.name) === value)
+  const timed = emailCountdowns(countdowns)
+  const countdown = timed.find((c) => countdownRef(c.slug) === value)
+  const options = [
+    ...assets.map((a) => ({ value: assetRef(a.name), label: a.name })),
+    ...timed.map((c) => ({ value: countdownRef(c.slug), label: `Countdown: ${c.name}` })),
+  ]
   return (
     <FieldShell id={id} label={label} className={className}>
       <div className="flex items-center gap-1.5">
         <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden border bg-muted">
           {current && <img src={current.url} alt="" className="max-h-full max-w-full object-contain" />}
+          {countdown && <Timer className="size-4" aria-hidden />}
         </span>
         <NativeSelect
           size="sm"
           aria-label={`${label}: client image`}
           className="min-w-0 flex-1"
-          value={current ? value : ''}
+          value={current || countdown ? value : ''}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={assets.length ? 'Client images' : 'No images for this client'}
-          options={assets.map((a) => ({ value: assetRef(a.name), label: a.name }))}
+          placeholder={options.length ? 'Client images' : 'No images for this client'}
+          options={options}
         />
       </div>
-      <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="https:// or asset:name" spellCheck={false} className={cn(inputClass, 'font-mono')} />
+      <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://, asset:name or countdown:slug" spellCheck={false} className={cn(inputClass, 'font-mono')} />
     </FieldShell>
   )
 }

@@ -34,7 +34,7 @@ import { useVisualBuilder } from '@/hooks/useVisualBuilder'
 import { useUpdatePreviewData, useWorkspace, type Workspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
 import { checkSpelling, downloadFile, fileName, previewAssetUrls, previewCountdownUrls, withBuildMarks, type CountdownLinks } from '@/lib/builder'
-import { useCountdowns } from '@/hooks/useLiveElements'
+import { useCountdowns, type Countdown } from '@/hooks/useLiveElements'
 import { errorMessage } from '@/lib/errors'
 import { plural } from '@/lib/format'
 import { resolveSettings, toVariables, UTM_KEYS, applyPreviewData, detectTags, unsetVariables, variableProblem, variableUses, withEmailVariables, type AssembleInput, type EmailVariable, type Utm } from '@/lib/mjml'
@@ -81,7 +81,7 @@ function TemplateEditorPage() {
   )
 }
 
-const NO_COUNTDOWNS: readonly CountdownLinks[] = []
+const NO_COUNTDOWNS: readonly Countdown[] = []
 
 /** The template's fields as edited; its MJML lives in useVisualBuilder (with its undo history). */
 type Draft = { name: string; subject: string; preheader: string; style_id: number | null; variables: readonly EmailVariable[]; utm: Utm }
@@ -136,7 +136,7 @@ function TemplateEditor({
   blocks: Block[]
   styles: Style[]
   assets: Asset[]
-  countdowns: readonly CountdownLinks[]
+  countdowns: readonly Countdown[]
   /** False while they load (or failed): exports that show one wait for them. */
   countdownsLoaded: boolean
   imageBaseUrl: Workspace['image_base_url']
@@ -273,6 +273,7 @@ function TemplateEditor({
                 picked={builder.picked}
                 blocks={blocks}
                 assets={assets}
+                countdowns={countdowns}
                 variables={variables}
                 styleVariables={styleVariables}
                 onShowInCode={(offset) => builder.showInCode({ offset })}

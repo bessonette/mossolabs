@@ -50,3 +50,41 @@ test('a countdown’s email image: its look, the editor’s preview, and opens',
   await page.goto(`/a/northwind-studio/w/${ws.slug}/countdowns`)
   await expect(page.getByRole('row', { name: /Sale ends/ })).toContainText('1')
 })
+
+test('the Build view adds a countdown from its palette and offers it as an image source', async ({ page }) => {
+  const token = await apiLogin('admin')
+  const agency = '/agencies/northwind-studio'
+  const ws = await api(token, 'POST', `${agency}/workspaces`, { name: `Build ${uid()}` })
+  const base = `${agency}/workspaces/${ws.slug}`
+  const countdown = await api(token, 'POST', `${base}/countdowns`, {
+    name: 'Sale ends', mode: 'deadline', ends_at: new Date(Date.now() + 3 * 86_400_000).toISOString(), after: 'zero',
+  })
+  await api(token, 'POST', `${base}/countdowns`, { name: 'Welcome', mode: 'evergreen', duration: 900, after: 'zero' })
+  const template = await api(token, 'POST', `${base}/templates`, { name: 'Built', mjml: '<mjml><mj-body></mj-body></mjml>' })
+
+  await injectToken(page, token)
+  await page.goto(`/a/northwind-studio/w/${ws.slug}/t/${template.id}`)
+  await page.getByRole('group', { name: 'Editor view' }).getByRole('button', { name: 'Build' }).click()
+  await page.getByRole('group', { name: 'Side panel' }).getByRole('button', { name: 'Add' }).click()
+  const palette = page.getByRole('region', { name: 'Add elements' })
+  // Only a countdown to a deadline: an email cannot show an evergreen one.
+  await expect(palette.getByRole('button', { name: /^Welcome\b/ })).toHaveCount(0)
+  await palette.getByRole('button', { name: /^Sale ends\b/ }).click()
+
+  // An image whose source is the countdown, shown in the preview as the banded preview image.
+  const source = page.getByRole('region', { name: 'Properties' }).getByLabel('Image: client image')
+  await expect(source).toHaveValue('countdown:sale-ends')
+  await expect(source.locator('option', { hasText: 'Countdown: Welcome' })).toHaveCount(0)
+  await expect(page.frameLocator('iframe[title="Email preview"]').locator('img').first()).toHaveAttribute('src', countdown.preview_gif_url)
+
+  // A plain image switched to the countdown gets the width it is drawn for, and its name as alt text.
+  await page.getByRole('group', { name: 'Side panel' }).getByRole('button', { name: 'Add' }).click()
+  await palette.getByRole('button', { name: /^Image\b/ }).click()
+  await source.selectOption('countdown:sale-ends')
+  await expect(page.getByRole('region', { name: 'Properties' }).getByLabel('Width', { exact: true })).toHaveValue('480px')
+
+  await page.getByRole('group', { name: 'Editor view' }).getByRole('button', { name: 'Code' }).click()
+  const code = page.getByRole('textbox', { name: 'MJML' })
+  await expect(code).toContainText('<mj-image src="countdown:sale-ends" width="480px" alt="Sale ends" />')
+  await expect(code).toContainText(/<mj-image src="countdown:sale-ends"[^>]*width="480px"[^>]*alt="Sale ends"[^>]*\/>[\s\S]*<mj-image src="countdown:sale-ends"/)
+})

@@ -25,8 +25,8 @@ import { useStyles, type Style } from '@/hooks/useStyles'
 import { useVisualBuilder } from '@/hooks/useVisualBuilder'
 import { useUpdatePreviewData, useWorkspace, type Workspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
-import { previewAssetUrls, previewCountdownUrls, withBuildMarks, type CountdownLinks } from '@/lib/builder'
-import { useCountdowns } from '@/hooks/useLiveElements'
+import { previewAssetUrls, previewCountdownUrls, withBuildMarks } from '@/lib/builder'
+import { useCountdowns, type Countdown } from '@/hooks/useLiveElements'
 import { errorMessage } from '@/lib/errors'
 import { applyPreviewData, detectTags, includedSlugs, resolveSettings, toVariables, unsetVariables, variableUses } from '@/lib/mjml'
 
@@ -72,7 +72,7 @@ function BlockEditorPage() {
   )
 }
 
-const NO_COUNTDOWNS: readonly CountdownLinks[] = []
+const NO_COUNTDOWNS: readonly Countdown[] = []
 
 /** The block's fields as edited; its MJML lives in useVisualBuilder (with its undo history). */
 type Draft = { name: string; description: string }
@@ -104,7 +104,7 @@ function BlockEditor({
   blocks: Block[]
   styles: Style[]
   assets: Asset[]
-  countdowns: readonly CountdownLinks[]
+  countdowns: readonly Countdown[]
   /** False while they load (or failed): exports that show one wait for them. */
   countdownsLoaded: boolean
   imageBaseUrl: Workspace['image_base_url']
@@ -210,6 +210,7 @@ function BlockEditor({
                 picked={builder.picked}
                 blocks={otherBlocks}
                 assets={assets}
+                countdowns={countdowns}
                 variables={variables}
                 onShowInCode={(offset) => builder.showInCode({ offset })}
                 onOpenBlock={(b) => void navigate({ to: '/a/$agency/w/$workspace/blocks/$block', params: { agency, workspace, block: String(b.id) } })}
