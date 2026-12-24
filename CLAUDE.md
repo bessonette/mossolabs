@@ -305,7 +305,9 @@ navigates away).
     is a manager's. `POST …/countdowns/preview` draws a draft (unbanded, uncounted) for the look dialog.
 - **Projects** (a workspace owns `Project`s; routes `…/workspaces/{workspace}/projects/{project}` with
   `deliverables/{id}` and `tasks/{id}` bound through the project, all `Gate::authorize('build', $workspace)`;
-  `GET agencies/{agency}/projects` lists across the workspaces the user can open):
+  `GET agencies/{agency}/projects` lists across the workspaces the user can open; `GET …/workspaces/{workspace}/tasks`
+  (`WorkspaceTaskController`, read only) is a client's tasks across its active projects, filtered by status,
+  assignee, stage and overdue, each with its project and deliverable):
   - **Deliverables and tasks are counted apart, always.** A `Deliverable` is a concrete thing owed (an email, a
     form) with its own `DeliverableStatus`; a `Task` is work, for a deliverable or for the project alone. Nothing
     moves a deliverable's status but a person: ticking its last task does not. `progress` returns both counts;
@@ -425,9 +427,12 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   and workspaces under `/a/$agency/w/$workspace`.
 - **Navigation is one level at a time.** The top bar says where you are (`ContextCrumbs`: agency / client, each a
   switcher); `AgencySidebar` lists the pages of that level only: the agency's (Clients, Projects, then Members,
-  Invites, Activity, Settings, Billing), or, inside a client, that client's sections (Emails, Pop-ups, Sign-ups, Countdowns, Goals, Projects,
-  Blocks, Images, Styles, Settings) with "All clients" to go back. A new section is one entry in `agency-sidebar.tsx`;
-  never add a second row of tabs under it. Full-height pages (the editors) have no sidebar.
+  Invites, Activity, Settings, Billing), or, inside a client, that client's sections in labelled groups (decided with
+  the user 2026-12-24): Client (Projects, Tasks), Email (Emails, Blocks, Images: what only emails use), Web
+  (Pop-ups, Sign-ups), Shared (Styles, Countdowns, Goals: used by both), then Settings on its own, with "All
+  clients" to go back. A client opens on Projects (`/w/{client}` redirects there; the emails list is `/w/{client}/emails`).
+  A new section is one entry in a group of `agency-sidebar.tsx`; never add a second row of tabs under it.
+  Full-height pages (the editors) have no sidebar.
 - **Words people read:** a workspace is a "client" and a template an "email" in every label, heading and message
   in the client. Code, URLs, the API and the MCP server keep `workspace` and `template`. `/agencies` is the signed-in home: it goes
   straight into the agency when you have one. Manager-only pages use `requireManager`; the API is still what
@@ -562,7 +567,7 @@ npm run shot -- /a/northwind-studio          # -> e2e/screenshots/a-northwind-st
 SHOT_USER=staff npm run shot -- /staff       # staff | owner | admin (default) | member | none (logged out)
 SHOT_FULL=1 npm run shot -- /agencies        # full page instead of the 1280x800 viewport
 SHOT_THEME=dark npm run shot -- /agencies    # dark theme (don't click the toggle: the shot catches the transition)
-SHOT_CLICK=Delete SHOT_NAME=delete npm run shot -- /a/northwind-studio/w/aurora-coffee   # click a tab/button first; SHOT_NAME suffixes the file
+SHOT_CLICK=Delete SHOT_NAME=delete npm run shot -- /a/northwind-studio/w/aurora-coffee/emails   # click a tab/button first; SHOT_NAME suffixes the file
 npm run e2e:serve                            # keep a seeded e2e stack up, then…
 npm run shot:live -- /agencies               # …screenshot against it: no reseed, no lock, ~3s, parallel-safe
 ```

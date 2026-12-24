@@ -1,5 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import { ArrowLeft, Blocks, Building2, CreditCard, History, Image, Inbox, ListChecks, Mail, MailPlus, MessageSquare, Palette, Settings, Target, Timer, Users, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Blocks, Building2, CreditCard, FolderKanban, History, Image, Inbox, ListChecks, Mail, MailPlus, MessageSquare, Palette, Settings, Target, Timer, Users, type LucideIcon } from 'lucide-react'
 import { RoleBadge } from '@/components/status-badge'
 import type { Agency } from '@/lib/api-client/types'
 import { canManage, isOwner } from '@/lib/constants'
@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 /** `who`: everyone, managers (owners and admins), or owners only. */
 const WORK = [
   { section: '', to: '/a/$agency', label: 'Clients', icon: Building2, who: 'all' },
-  { section: 'projects', to: '/a/$agency/projects', label: 'Projects', icon: ListChecks, who: 'all' },
+  { section: 'projects', to: '/a/$agency/projects', label: 'Projects', icon: FolderKanban, who: 'all' },
 ] as const
 const ADMIN = [
   { section: 'members', to: '/a/$agency/members', label: 'Members', icon: Users, who: 'all' },
@@ -17,19 +17,48 @@ const ADMIN = [
   { section: 'settings', to: '/a/$agency/settings', label: 'Settings', icon: Settings, who: 'managers' },
   { section: 'billing', to: '/a/$agency/billing', label: 'Billing', icon: CreditCard, who: 'owners' },
 ] as const
-/** A client's sections. Emails is its index page; an email's editor (`/t/…`) counts as Emails. */
+/**
+ * A client's sections, grouped by what they are: how the client's work is run, what is built for
+ * email and for the web, and what both share. The client's index page redirects to Projects. `also`:
+ * paths under the client that count as that section (an email's editor, `/t/…`, is Emails).
+ */
 const CLIENT = [
-  { section: '', to: '/a/$agency/w/$workspace', label: 'Emails', icon: Mail, managers: false },
-  { section: 'popups', to: '/a/$agency/w/$workspace/popups', label: 'Pop-ups', icon: MessageSquare, managers: false },
-  { section: 'signups', to: '/a/$agency/w/$workspace/signups', label: 'Sign-ups', icon: Inbox, managers: false },
-  { section: 'countdowns', to: '/a/$agency/w/$workspace/countdowns', label: 'Countdowns', icon: Timer, managers: false },
-  { section: 'goals', to: '/a/$agency/w/$workspace/goals', label: 'Goals', icon: Target, managers: false },
-  { section: 'projects', to: '/a/$agency/w/$workspace/projects', label: 'Projects', icon: ListChecks, managers: false },
-  { section: 'blocks', to: '/a/$agency/w/$workspace/blocks', label: 'Blocks', icon: Blocks, managers: false },
-  { section: 'images', to: '/a/$agency/w/$workspace/images', label: 'Images', icon: Image, managers: false },
-  { section: 'styles', to: '/a/$agency/w/$workspace/styles', label: 'Styles', icon: Palette, managers: false },
-  { section: 'settings', to: '/a/$agency/w/$workspace/settings', label: 'Settings', icon: Settings, managers: true },
+  {
+    label: 'Client',
+    items: [
+      { section: 'projects', to: '/a/$agency/w/$workspace/projects', label: 'Projects', icon: FolderKanban },
+      { section: 'tasks', to: '/a/$agency/w/$workspace/tasks', label: 'Tasks', icon: ListChecks },
+    ],
+  },
+  {
+    label: 'Email',
+    items: [
+      { section: 'emails', to: '/a/$agency/w/$workspace/emails', label: 'Emails', icon: Mail, also: ['t'] },
+      { section: 'blocks', to: '/a/$agency/w/$workspace/blocks', label: 'Blocks', icon: Blocks },
+      { section: 'images', to: '/a/$agency/w/$workspace/images', label: 'Images', icon: Image },
+    ],
+  },
+  {
+    label: 'Web',
+    items: [
+      { section: 'popups', to: '/a/$agency/w/$workspace/popups', label: 'Pop-ups', icon: MessageSquare },
+      { section: 'signups', to: '/a/$agency/w/$workspace/signups', label: 'Sign-ups', icon: Inbox },
+    ],
+  },
+  {
+    label: 'Shared',
+    items: [
+      { section: 'styles', to: '/a/$agency/w/$workspace/styles', label: 'Styles', icon: Palette },
+      { section: 'countdowns', to: '/a/$agency/w/$workspace/countdowns', label: 'Countdowns', icon: Timer },
+      { section: 'goals', to: '/a/$agency/w/$workspace/goals', label: 'Goals', icon: Target },
+    ],
+  },
 ] as const
+/** Apart from the groups, at the bottom: owners and admins only. */
+const CLIENT_SETTINGS = { section: 'settings', to: '/a/$agency/w/$workspace/settings', label: 'Settings', icon: Settings } as const
+
+type Section = { section: string; also?: readonly string[] }
+const CLIENT_SECTIONS: readonly Section[] = [...CLIENT.flatMap<Section>((g) => [...g.items]), CLIENT_SETTINGS]
 
 const ITEM = cn(
   'flex shrink-0 items-center gap-2.5 border-l-2 border-transparent px-3 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors',
@@ -49,8 +78,10 @@ function Icon({ icon: Glyph }: { icon: LucideIcon }) {
 }
 
 /** Which section of `base` the path is in ('' for its index page). */
-const sectionOf = (pathname: string, base: string, sections: readonly { section: string }[]) =>
-  sections.find((s) => s.section && (pathname === `${base}/${s.section}` || pathname.startsWith(`${base}/${s.section}/`)))?.section ?? ''
+const sectionOf = (pathname: string, base: string, sections: readonly Section[]) =>
+  sections.find((s) =>
+    [s.section, ...(s.also ?? [])].some((p) => p && (pathname === `${base}/${p}` || pathname.startsWith(`${base}/${p}/`))),
+  )?.section ?? ''
 
 export interface AgencySidebarProps {
   agency: Pick<Agency, 'name' | 'slug' | 'role'>
@@ -72,21 +103,28 @@ export function AgencySidebar({ agency, workspace, className }: AgencySidebarPro
 
   if (workspace) {
     const params = { agency: agency.slug, workspace }
-    const current = sectionOf(pathname, `${base}/w/${workspace}`, CLIENT)
+    const current = sectionOf(pathname, `${base}/w/${workspace}`, CLIENT_SECTIONS)
+    const item = (s: (typeof CLIENT)[number]['items'][number] | typeof CLIENT_SETTINGS) => (
+      <Link key={s.section} to={s.to} params={params} activeOptions={EXACT} className={ITEM} aria-current={current === s.section ? 'page' : undefined}>
+        <Icon icon={s.icon} />
+        {s.label}
+      </Link>
+    )
     return (
-      <nav aria-label="Client" className={cn('flex gap-1 overflow-x-auto lg:flex-col lg:gap-4 lg:overflow-visible', className)}>
+      <nav aria-label="Client" className={cn('flex gap-1 overflow-x-auto lg:flex-col lg:gap-5 lg:overflow-visible', className)}>
         <Link to="/a/$agency" params={{ agency: agency.slug }} activeOptions={EXACT} className={cn(ITEM, 'text-foreground')}>
           <ArrowLeft className="size-4 shrink-0" aria-hidden />
           All clients
         </Link>
-        <div className={GROUP}>
-          {CLIENT.filter((s) => !s.managers || visible.managers).map((s) => (
-            <Link key={s.section} to={s.to} params={params} activeOptions={EXACT} className={ITEM} aria-current={current === s.section ? 'page' : undefined}>
-              <Icon icon={s.icon} />
-              {s.label}
-            </Link>
-          ))}
-        </div>
+        {CLIENT.map((g) => (
+          <div key={g.label} role="group" aria-label={g.label}>
+            <p className={LABEL} aria-hidden>
+              {g.label}
+            </p>
+            <div className={GROUP}>{g.items.map(item)}</div>
+          </div>
+        ))}
+        {visible.managers && <div className={GROUP}>{item(CLIENT_SETTINGS)}</div>}
       </nav>
     )
   }

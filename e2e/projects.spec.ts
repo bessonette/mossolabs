@@ -169,3 +169,48 @@ test('clone a project: same deliverables and tasks, nothing done, dates moved', 
   await expect(page).toHaveURL(/status=completed/)
   await expect(page.getByText('No completed projects')).toBeVisible()
 })
+
+test('a client’s Tasks: every project’s work in one list, filtered, ticked there and seen on the project', async ({ page }) => {
+  const owner = await createUser()
+  const ws = await workspaceOf(owner)
+  const launch = await api(owner.token, 'POST', `${ws.base}/projects`, {
+    name: 'Spring launch',
+    code: 'SPR-1',
+    deliverables: [{ name: 'Launch email', kind: 'email', checklist: false, tasks: [{ title: 'Write the launch copy', stage: 'copy', due_on: '2020-01-02' }, { title: 'Build the launch email', stage: 'build' }] }],
+  })
+  const me = await api(owner.token, 'GET', '/user')
+  await api(owner.token, 'POST', `${ws.base}/projects/${launch.id}/tasks`, { title: 'Book the kickoff', assignee_id: me.id })
+  const paused = await api(owner.token, 'POST', `${ws.base}/projects`, { name: 'Paused job', deliverables: [] })
+  await api(owner.token, 'POST', `${ws.base}/projects/${paused.id}/tasks`, { title: 'Paused work' })
+  await api(owner.token, 'PATCH', `${ws.base}/projects/${paused.id}`, { status: 'on_hold' })
+  await injectToken(page, owner.token)
+
+  await page.goto(`${ws.url}/tasks`)
+  await expect(page.getByRole('heading', { level: 2, name: 'Tasks' })).toBeVisible()
+  const table = page.getByRole('table')
+  // Active projects only; the overdue one first, undated last.
+  await expect(table.getByRole('checkbox')).toHaveCount(3)
+  await expect(table.getByRole('row').nth(1)).toContainText('Write the launch copy')
+  await expect(table.getByRole('row').nth(1)).toContainText('Launch email')
+  await expect(table).not.toContainText('Paused work')
+
+  // Filters live in the URL.
+  await page.getByLabel('Assignee').selectOption('me')
+  await expect(page).toHaveURL(/assignee=me/)
+  await expect(table.getByRole('checkbox')).toHaveCount(1)
+  await expect(table).toContainText('Book the kickoff')
+  await page.getByLabel('Assignee').selectOption('')
+  await page.getByLabel('Overdue only').check()
+  await expect(table.getByRole('checkbox')).toHaveCount(1)
+  await expect(table).toContainText('Write the launch copy')
+  await page.getByLabel('Overdue only').uncheck()
+
+  // Ticked here: gone from Open, listed under Done, ticked on the project.
+  await table.getByRole('checkbox', { name: 'Build the launch email' }).check()
+  await expect(table.getByRole('checkbox', { name: 'Build the launch email' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(table.getByRole('checkbox', { name: 'Build the launch email' })).toBeChecked()
+  await table.getByRole('link', { name: 'Spring launch' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: /Spring launch/ })).toBeVisible()
+  await expect(deliverable(page, 'Launch email').getByRole('checkbox', { name: 'Build the launch email' })).toBeChecked()
+})

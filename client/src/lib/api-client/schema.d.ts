@@ -1662,6 +1662,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a client's tasks
+         * @description The tasks of its active projects (of any project when `project` names one): open ones
+         *     soonest due first, undated last; done ones most recently done first. Filters:
+         *     `status=open|done|all` (open by default), `assignee=me|none|{user id}`, `stage`,
+         *     `overdue=1`, `project={id}`. `per_page` (max 100) for pages.
+         */
+        get: operations["workspaceTask.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3216,6 +3239,32 @@ export interface components {
             }[];
             created_at: string;
             updated_at: string;
+        };
+        /** WorkspaceTaskResource */
+        WorkspaceTaskResource: {
+            id: number;
+            title: string;
+            stage: components["schemas"]["WorkStage"] | null;
+            due_on: string | null;
+            assignee: {
+                id: number;
+                name: string;
+            } | null;
+            done: boolean;
+            done_at: string | null;
+            done_by: {
+                id: number;
+                name: string;
+            } | null;
+            project: {
+                id: number;
+                name: string;
+                code: string | null;
+            };
+            deliverable: {
+                id: number;
+                name: string;
+            } | null;
         };
     };
     responses: {
@@ -6521,6 +6570,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "workspaceTask.index": {
+        parameters: {
+            query?: {
+                /** @description open (the default), done, or all. */
+                status?: "open" | "done" | "all";
+                /** @description `me`, `none` (unassigned), or a user's id. */
+                assignee?: string;
+                stage?: components["schemas"]["WorkStage"];
+                /** @description Open and due before today. */
+                overdue?: boolean;
+                /** @description One project of this workspace, whatever its status. */
+                project?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `WorkspaceTaskResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceTaskResource"][];
                 };
             };
             401: components["responses"]["AuthenticationException"];

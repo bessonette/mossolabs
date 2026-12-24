@@ -5957,6 +5957,117 @@
                     }
                 }
             }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/tasks": {
+            "get": {
+                "operationId": "workspaceTask.index",
+                "description": "The tasks of its active projects (of any project when `project` names one): open ones\nsoonest due first, undated last; done ones most recently done first. Filters:\n`status=open|done|all` (open by default), `assignee=me|none|{user id}`, `stage`,\n`overdue=1`, `project={id}`. `per_page` (max 100) for pages.",
+                "summary": "List a client's tasks",
+                "tags": [
+                    "WorkspaceTask"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "open (the default), done, or all.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "open",
+                                "done",
+                                "all"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "assignee",
+                        "in": "query",
+                        "description": "`me`, `none` (unassigned), or a user's id.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^(me|none|[0-9]+)$"
+                        }
+                    },
+                    {
+                        "name": "stage",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/WorkStage"
+                        }
+                    },
+                    {
+                        "name": "overdue",
+                        "in": "query",
+                        "description": "Open and due before today.",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "project",
+                        "in": "query",
+                        "description": "One project of this workspace, whatever its status.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `WorkspaceTaskResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/WorkspaceTaskResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -11256,6 +11367,131 @@
                     "updated_at"
                 ],
                 "title": "WorkspaceResource"
+            },
+            "WorkspaceTaskResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "stage": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/WorkStage"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "due_on": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "assignee": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "done": {
+                        "type": "boolean"
+                    },
+                    "done_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "done_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "project": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "code": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "code"
+                        ]
+                    },
+                    "deliverable": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "stage",
+                    "due_on",
+                    "assignee",
+                    "done",
+                    "done_at",
+                    "done_by",
+                    "project",
+                    "deliverable"
+                ],
+                "title": "WorkspaceTaskResource"
             }
         },
         "responses": {

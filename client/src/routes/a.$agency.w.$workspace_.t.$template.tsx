@@ -55,7 +55,7 @@ function TemplateEditorPage() {
   const countdowns = useCountdowns(agency, workspace)
 
   const back = (
-    <Link to="/a/$agency/w/$workspace" params={{ agency, workspace }} className="inline-flex items-center gap-1 hover:text-foreground">
+    <Link to="/a/$agency/w/$workspace/emails" params={{ agency, workspace }} className="inline-flex items-center gap-1 hover:text-foreground">
       <ArrowLeft className="size-4" aria-hidden />
       Emails
     </Link>

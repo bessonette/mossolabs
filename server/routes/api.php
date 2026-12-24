@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\TemplateController;
 use App\Http\Controllers\Api\TurnstileController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WorkspaceController;
+use App\Http\Controllers\Api\WorkspaceTaskController;
 use Illuminate\Support\Facades\Route;
 
 // Every route is a controller method with a docblock (never a closure): its summary names
@@ -110,6 +111,7 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
             // Project management: deliverables and tasks are bound through their project.
             Route::get('people', [ProjectController::class, 'people']);
             Route::get('projects', [ProjectController::class, 'index']);
+            Route::get('tasks', [WorkspaceTaskController::class, 'index']);
             Route::post('projects', [ProjectController::class, 'store']);
             Route::get('projects/{project}', [ProjectController::class, 'show']);
             Route::patch('projects/{project}', [ProjectController::class, 'update']);

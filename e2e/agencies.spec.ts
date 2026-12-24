@@ -28,10 +28,11 @@ test('an owner creates, renames and deletes a client', async ({ page }) => {
   await page.getByRole('link', { name: 'New client' }).click()
   await page.getByLabel('Client name').fill(name)
   await page.getByRole('button', { name: 'Create client' }).click()
-  await expect(page).toHaveURL(new RegExp(`/a/${owner.agency.slug}/w/client-`))
+  // A client opens on its projects.
+  await expect(page).toHaveURL(new RegExp(`/a/${owner.agency.slug}/w/client-[a-z0-9-]+/projects$`))
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
-  await expect(page.getByText('No emails yet')).toBeVisible()
-  const detailUrl = page.url()
+  await expect(page.getByText('No projects yet')).toBeVisible()
+  const detailUrl = page.url().replace(/\/projects$/, '')
 
   // Rename (the client's Settings): the address stays the same.
   await page.getByRole('navigation', { name: 'Client' }).getByRole('link', { name: 'Settings' }).click()
@@ -80,9 +81,11 @@ test('a member sees only their assigned client and no manager controls', async (
     await expect(nav.getByRole('link', { name: section })).toHaveCount(0)
   }
 
-  // Their client: its emails, but no Settings section (rename, members, delete).
+  // Their client: its projects and emails, but no Settings section (rename, members, delete).
   await main.getByRole('link', { name: SEEDED_AGENCY.memberWorkspace }).click()
   await expect(page.getByRole('heading', { level: 1, name: SEEDED_AGENCY.memberWorkspace })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Winter roast launch' })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Client' }).getByRole('link', { name: 'Emails' }).click()
   await expect(page.getByRole('link', { name: 'Welcome' })).toBeVisible()
   const wsNav = page.getByRole('navigation', { name: 'Client' })
   await expect(wsNav.getByRole('link', { name: 'Blocks' })).toBeVisible()

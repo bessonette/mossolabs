@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Enums\WorkStage;
+use App\Models\Task;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * A task in a client's list of tasks: the task, and the project and deliverable it is for
+ * (`deliverable` null: a task of the project alone). Load `project`, `deliverable`, `assignee`
+ * and `doneBy`.
+ *
+ * @mixin Task
+ */
+class WorkspaceTaskResource extends JsonResource
+{
+    /**
+     * @scramble-return array{
+     *   id: int,
+     *   title: string,
+     *   stage: WorkStage|null,
+     *   due_on: ?string,
+     *   assignee: array{id: int, name: string}|null,
+     *   done: bool,
+     *   done_at: ?string,
+     *   done_by: array{id: int, name: string}|null,
+     *   project: array{id: int, name: string, code: ?string},
+     *   deliverable: array{id: int, name: string}|null,
+     * }
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'stage' => $this->stage?->value,
+            'due_on' => $this->due_on?->toDateString(),
+            'assignee' => $this->assignee?->only(['id', 'name']),
+            'done' => $this->done_at !== null,
+            'done_at' => $this->done_at?->toJSON(),
+            'done_by' => $this->doneBy?->only(['id', 'name']),
+            'project' => $this->project->only(['id', 'name', 'code']),
+            'deliverable' => $this->deliverable?->only(['id', 'name']),
+        ];
+    }
+}

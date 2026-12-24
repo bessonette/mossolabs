@@ -118,7 +118,7 @@ export function TaskList({ tasks, people, onToggle, onUpdate, onDelete, onAdd, o
  * The tick box and title. It shows the click at once, whatever the cache does in between, and
  * goes back to the task's own value whenever a new copy of the task arrives (saved, or rolled back).
  */
-function TaskCheck({ task, disabled, onToggle }: { task: Task; disabled?: boolean; onToggle: (task: Task, done: boolean) => void }) {
+export function TaskCheck<T extends Pick<Task, 'title' | 'done'>>({ task, disabled, onToggle }: { task: T; disabled?: boolean; onToggle: (task: T, done: boolean) => void }) {
   const [pending, setPending] = useState<boolean | null>(null)
   const [seen, setSeen] = useState(task)
   if (task !== seen) {

@@ -33,6 +33,7 @@ import type {
   UsageMonth,
   Style,
   Task,
+  WorkspaceTask,
   Template,
   TemplateSummary,
   User,
@@ -957,3 +958,23 @@ export const declinedSubmissionFixture: FormSubmission = signUp(4, 'lea@example.
     { id: 'ConsentField-1', type: 'consent', label: 'I agree to receive emails from Aurora Coffee.', value: false },
   ],
 })
+
+// ---- A client's tasks, across its projects --------------------------------------------------------
+const listed = (t: Task, deliverable: string | null, project: WorkspaceTask['project'] = { id: 1, name: 'Winter roast launch', code: 'AUR-24' }): WorkspaceTask => {
+  const { deliverable_id, ...rest } = t
+  return { ...rest, project, deliverable: deliverable_id && deliverable ? { id: deliverable_id, name: deliverable } : null }
+}
+
+/** Aurora Coffee's open tasks, soonest due first. */
+export const workspaceTasksFixture: WorkspaceTask[] = [
+  listed(task(9, null, 'Book the kick-off call', null, '2026-11-26', false, 2), null),
+  listed(task(8, 4, 'Build the email', 'build', '2026-12-04', false, 3), 'Welcome email'),
+  listed(task(6, 2, 'Test a submission', 'review', '2026-12-06'), 'Coffee club form'),
+  listed(task(21, null, 'Send the brief to the roaster', 'copy', null, false, 1), null, { id: 2, name: 'Spring menu', code: null }),
+]
+
+/** The same client's done tasks. */
+export const doneWorkspaceTasksFixture: WorkspaceTask[] = [
+  listed(task(5, 2, 'Build the form', 'build', '2026-12-04', true, 3), 'Coffee club form'),
+  listed(task(7, 4, 'Write the copy', 'copy', '2026-11-27', true), 'Welcome email'),
+]

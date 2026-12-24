@@ -1,0 +1,49 @@
+meta {
+  name: List a client's tasks
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/tasks
+  body: none
+  auth: inherit
+}
+
+params:query {
+  @description('open (the default), done, or all.')
+  ~status: open
+  @description('open (the default), done, or all.')
+  ~status: done
+  @description('open (the default), done, or all.')
+  ~status: all
+  @description("`me`, `none` (unassigned), or a user's id.")
+  ~assignee: 
+  ~stage: copy
+  ~stage: design
+  ~stage: build
+  ~stage: review
+  @description('Open and due before today.')
+  ~overdue: 
+  @description('One project of this workspace, whatever its status.')
+  ~project: 
+  ~per_page: 1
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The tasks of its active projects (of any project when `project` names one): open ones
+  soonest due first, undated last; done ones most recently done first. Filters:
+  `status=open|done|all` (open by default), `assignee=me|none|{user id}`, `stage`,
+  `overdue=1`, `project={id}`. `per_page` (max 100) for pages.
+}

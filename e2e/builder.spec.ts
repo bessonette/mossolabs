@@ -16,7 +16,7 @@ test('create an email and see it rendered in a sandboxed preview', async ({ page
   const { url } = await workspaceOf(owner)
   await injectToken(page, owner.token)
 
-  await page.goto(url)
+  await page.goto(`${url}/emails`)
   await expect(page.getByText('No emails yet')).toBeVisible()
   await page.getByRole('button', { name: 'New email' }).click()
   await page.getByRole('dialog').getByLabel('Email name').fill('Launch')

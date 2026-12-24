@@ -31,18 +31,33 @@ test('at the agency, the sidebar shows its pages and Clients is current', async 
   await expect(link(nav, 'Clients')).not.toHaveAttribute('aria-current', 'page')
 })
 
-test('opening a client swaps the sidebar to its sections: Emails, then Projects on a project', async ({ authedPage: page }) => {
+test('opening a client lands on its projects, with its sections in groups', async ({ authedPage: page }) => {
   await page.goto(base)
   await page.getByRole('main').getByRole('link', { name: 'Aurora Coffee' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Aurora Coffee' })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`${base}/w/aurora-coffee/projects$`))
 
   await expect(agencyNav(page)).toHaveCount(0)
   const nav = clientNav(page)
-  for (const name of ['All clients', 'Emails', 'Projects', 'Blocks', 'Images', 'Styles', 'Settings']) {
-    await expect(link(nav, name)).toBeVisible()
+  const groups = {
+    Client: ['Projects', 'Tasks'],
+    Email: ['Emails', 'Blocks', 'Images'],
+    Web: ['Pop-ups', 'Sign-ups'],
+    Shared: ['Styles', 'Countdowns', 'Goals'],
   }
-  await expect(link(nav, 'Emails')).toHaveAttribute('aria-current', 'page')
+  for (const [group, names] of Object.entries(groups)) {
+    await expect(nav.getByRole('group', { name: group }).getByRole('link')).toHaveText(names)
+  }
+  await expect(link(nav, 'All clients')).toBeVisible()
+  await expect(link(nav, 'Settings')).toBeVisible()
+  await expect(link(nav, 'Projects')).toHaveAttribute('aria-current', 'page')
+  await expect(page.getByRole('heading', { level: 2, name: 'Projects' })).toBeVisible()
+
+  // Another section moves the mark.
+  await link(nav, 'Emails').click()
   await expect(page.getByRole('heading', { level: 2, name: 'Emails' })).toBeVisible()
+  await expect(link(nav, 'Emails')).toHaveAttribute('aria-current', 'page')
+  await expect(link(nav, 'Projects')).not.toHaveAttribute('aria-current', 'page')
 
   // A project's own page (outside the client layout) still counts as Projects.
   await link(nav, 'Projects').click()
@@ -65,9 +80,9 @@ test('the top-bar switcher moves to another client, and All clients returns to t
   for (const name of SEEDED_AGENCY.workspaces) await expect(menu.getByRole('menuitem', { name })).toBeVisible()
   await menu.getByRole('menuitem', { name: 'Fjord Outdoor' }).click()
 
-  await expect(page).toHaveURL(new RegExp(`${base}/w/fjord-outdoor$`))
+  await expect(page).toHaveURL(new RegExp(`${base}/w/fjord-outdoor/projects$`))
   await expect(page.getByRole('heading', { level: 1, name: 'Fjord Outdoor' })).toBeVisible()
-  await expect(link(clientNav(page), 'Emails')).toHaveAttribute('aria-current', 'page')
+  await expect(link(clientNav(page), 'Projects')).toHaveAttribute('aria-current', 'page')
 
   // Back to the agency from the switcher…
   await top.getByRole('button', { name: 'Client: Fjord Outdoor. Switch client' }).click()
@@ -96,7 +111,7 @@ test('a member sees no Invites, Activity, Settings or Billing, and no client Set
   await page.getByRole('main').getByRole('link', { name: SEEDED_AGENCY.memberWorkspace }).click()
   await expect(page.getByRole('heading', { level: 1, name: SEEDED_AGENCY.memberWorkspace })).toBeVisible()
   const inClient = clientNav(page)
-  for (const name of ['All clients', 'Emails', 'Projects', 'Blocks', 'Images', 'Styles']) await expect(link(inClient, name)).toBeVisible()
+  for (const name of ['All clients', 'Projects', 'Tasks', 'Emails', 'Blocks', 'Images', 'Pop-ups', 'Styles']) await expect(link(inClient, name)).toBeVisible()
   await expect(link(inClient, 'Settings')).toHaveCount(0)
 
   // The switcher offers only the client they are assigned to.

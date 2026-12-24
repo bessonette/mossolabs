@@ -77,7 +77,7 @@ export const InAnAgency: Story = {
 }
 /** Inside a client: the switcher names the agency and the client. */
 export const InAClient: Story = {
-  parameters: { router: { initialEntries: ['/a/northwind-studio/w/aurora-coffee'] } },
+  parameters: { router: { initialEntries: ['/a/northwind-studio/w/aurora-coffee/projects'] } },
   args: { nav: inAgency(CLIENTS[0]), account: ACCOUNT },
 }
 /** "Agencies" stays highlighted inside an agency (/a/{slug}) through `alsoActiveOn`. */

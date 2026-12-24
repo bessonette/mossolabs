@@ -22,10 +22,15 @@ export const Member: Story = { args: { agency: { ...agencyFixture, role: 'member
 export const OnProjects: Story = { parameters: { router: { initialEntries: ['/a/northwind-studio/projects'] } } }
 export const OnBilling: Story = { parameters: { router: { initialEntries: ['/a/northwind-studio/billing'] } } }
 
-/** Inside a client: its sections, and the way back. Emails is the client's first page. */
+/** Inside a client: its sections in groups, and the way back. Projects is the client's home. */
 export const InClient: Story = {
   args: { workspace: 'aurora-coffee' },
-  parameters: { router: { initialEntries: ['/a/northwind-studio/w/aurora-coffee'] } },
+  parameters: { router: { initialEntries: ['/a/northwind-studio/w/aurora-coffee/projects'] } },
+}
+/** An email's editor counts as Emails. */
+export const InClientInAnEmail: Story = {
+  args: { workspace: 'aurora-coffee' },
+  parameters: { router: { initialEntries: ['/a/northwind-studio/w/aurora-coffee/t/12'] } },
 }
 /** A project's own page still counts as the client's Projects. */
 export const InClientOnAProject: Story = {
