@@ -1,4 +1,5 @@
-import { useContext, useEffect, useState, type Ref } from 'react'
+import { Fragment, useContext, useEffect, useState, type Ref } from 'react'
+import { countdownStyle } from '@/lib/looks/countdown'
 import { COUNTDOWN_UNITS, countdownEnd, countdownParts, goalText, pad, unitsOf, type CountdownUnit } from '@/lib/embed/live'
 import { LiveContext, liveId } from './live-context'
 import { idClass, oneOf, text } from './sanitize'
@@ -13,6 +14,11 @@ export interface CountdownViewProps {
   hourLabel: unknown
   minuteLabel: unknown
   secondLabel: unknown
+  layout?: unknown
+  split?: unknown
+  separator?: unknown
+  animate?: unknown
+  background?: unknown
   dragRef?: Ref<HTMLDivElement> | null
   editing: boolean
 }
@@ -28,7 +34,24 @@ function useNow(on: boolean): number {
   return now
 }
 
-export function CountdownView({ id, countdown, units, labels, dayLabel, hourLabel, minuteLabel, secondLabel, dragRef, editing }: CountdownViewProps) {
+/**
+ * Each digit on a tile of its own (the `digits` layout). In the editor a changed digit is a new
+ * element, so its animation runs; the published render carries no tick class, and on the site
+ * the embed script adds one only when a digit changes (loader.ts `setDigits`).
+ */
+function Digits({ value, tick }: { value: string; tick: boolean }) {
+  return (
+    <>
+      {[...value].map((ch, i) => (
+        <span key={`${value.length - i}:${ch}`} className={tick ? 'mp-cd-d mp-tick-a' : 'mp-cd-d'}>
+          {ch}
+        </span>
+      ))}
+    </>
+  )
+}
+
+export function CountdownView({ id, countdown, units, labels, dayLabel, hourLabel, minuteLabel, secondLabel, dragRef, editing, ...look }: CountdownViewProps) {
   const live = useContext(LiveContext)
   const ref = liveId(countdown)
   const c = ref !== null ? live?.countdowns.find((x) => x.id === ref) : undefined
@@ -42,16 +65,40 @@ export function CountdownView({ id, countdown, units, labels, dayLabel, hourLabe
   const parts = countdownParts(left, shown)
   const label: Record<CountdownUnit, string> = { d: text(dayLabel), h: text(hourLabel), m: text(minuteLabel), s: text(secondLabel) }
   const endedText = ended && c?.after === 'text' ? text(c.ended_text) : ''
+  const style = countdownStyle(look)
+  const digits = style.layout === 'digits'
+  const split = style.split && style.background !== '' && (digits || style.layout === 'units')
+  const classes = [
+    'mp-countdown',
+    `mp-cd-${style.layout}`,
+    split && 'mp-cd-split',
+    style.animate !== 'none' && `mp-cd-anim-${style.animate}`,
+    idClass(id),
+  ].filter(Boolean)
+  const hideUnits = endedText !== '' || undefined
 
   return (
-    <div ref={dragRef} className={`mp-countdown ${idClass(id)}`} data-mp-countdown={ref ?? ''} data-mp-units={shown}>
-      {unitsOf(shown).map((u) => (
-        <span key={u} className="mp-cd-unit" hidden={endedText !== '' || undefined}>
-          <span className="mp-cd-num" data-mp-unit={u}>
-            {pad(parts[u] ?? 0)}
+    <div ref={dragRef} className={classes.join(' ')} data-mp-countdown={ref ?? ''} data-mp-units={shown}>
+      {unitsOf(shown).map((u, i) => (
+        <Fragment key={u}>
+          {i > 0 && style.separator === 'colon' && (
+            <span className="mp-cd-sep" aria-hidden="true" hidden={hideUnits}>
+              :
+            </span>
+          )}
+          <span className="mp-cd-unit" hidden={hideUnits}>
+            {digits ? (
+              <span className="mp-cd-num" data-mp-unit={u} data-mp-digits="">
+                <Digits value={pad(parts[u] ?? 0)} tick={Boolean(c)} />
+              </span>
+            ) : (
+              <span className="mp-cd-num" data-mp-unit={u}>
+                {pad(parts[u] ?? 0)}
+              </span>
+            )}
+            {labels !== false && <span className="mp-cd-label">{label[u]}</span>}
           </span>
-          {labels !== false && <span className="mp-cd-label">{label[u]}</span>}
-        </span>
+        </Fragment>
       ))}
       <span className="mp-cd-ended" hidden={endedText === '' || undefined}>
         {endedText}

@@ -76,8 +76,54 @@ test('add an element from the palette by dragging it onto the canvas', async ({ 
   await expect(canvas(page).locator('.mp-panel')).toBeVisible()
   await page.getByRole('complementary', { name: 'Elements' }).getByText('Heading', { exact: true }).dragTo(target, { steps: 20 })
   await expect(element(page, 'Heading')).toBeVisible()
+  // A countdown added now starts on tiles (one saved before looks keeps its boxes: the test below).
+  await page.getByRole('complementary', { name: 'Elements' }).getByText('Countdown', { exact: true }).dragTo(target, { steps: 20 })
+  await expect(canvas(page).locator('.mp-countdown')).toHaveClass(/mp-cd-digits/)
   await page.keyboard.press('ControlOrMeta+s')
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   const saved = await api(owner.token, 'GET', `${ws.base}/popups/${popup.id}`)
-  expect(saved.data.content.map((n: { type: string }) => n.type)).toEqual(['Heading'])
+  expect(saved.data.content.map((n: { type: string }) => n.type).sort()).toEqual(['Countdown', 'Heading'])
+  expect(saved.data.content.find((n: { type: string }) => n.type === 'Countdown').props).toMatchObject({ layout: 'digits', background: '#ffffff' })
+})
+
+test('a countdown’s preset sets its look: flip tiles in the canvas, saved with the pop-up', async ({ page }) => {
+  const owner = await createUser()
+  const ws = await workspaceOf(owner)
+  const countdown = await api(owner.token, 'POST', `${ws.base}/countdowns`, { name: 'Match ends', mode: 'deadline', ends_at: new Date(Date.now() + 2 * 86_400_000).toISOString(), after: 'zero' })
+  const popup = await api(owner.token, 'POST', `${ws.base}/popups`, {
+    name: 'Match',
+    kind: 'modal',
+    data: {
+      // A whole root, as the editor saves one (no brand style here: the fallback defaults).
+      root: { props: { background: '#ffffff', color: '#16171a', font: '', headingFont: '', width: 480, padding: 32, align: 'left', close: true } },
+      // A countdown saved before looks, as the editor saved one then: every prop it had, none of the look's.
+      content: [
+        {
+          type: 'Countdown',
+          props: { id: 'Countdown-1', countdown: countdown.id, units: 'dhms', labels: true, dayLabel: 'Days', hourLabel: 'Hours', minuteLabel: 'Minutes', secondLabel: 'Seconds', size: 28, color: '', labelColor: '', background: '', align: '' },
+        },
+      ],
+    },
+  })
+  await injectToken(page, owner.token)
+  await page.goto(`${ws.url}/popups/${popup.id}`)
+  const cd = canvas(page).locator('.mp-countdown')
+  await expect(cd).toHaveClass(/mp-cd-boxes/)
+  // Its look is written out as it loads, which is no edit.
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  await expect(page.getByText('Unsaved changes')).toHaveCount(0)
+
+  await cd.click()
+  await settings(page).getByLabel('Preset (sets the look below)').selectOption({ label: 'Flip tiles' })
+  await expect(cd).toHaveClass(/mp-cd-digits/)
+  await expect(cd).toHaveClass(/mp-cd-split/)
+  await expect(cd.locator('[data-mp-unit="d"] .mp-cd-d')).toHaveCount(2)
+  // Puck's selects hold each option's value as JSON.
+  await expect(settings(page).getByLabel('Layout')).toHaveValue('{"value":"digits"}')
+  await expect(settings(page).getByLabel('Preset (sets the look below)')).toHaveValue('{"value":""}')
+
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  const saved = await api(owner.token, 'GET', `${ws.base}/popups/${popup.id}`)
+  expect(saved.data.content[0].props).toMatchObject({ layout: 'digits', split: true, animate: 'flip', background: '#ffffff' })
 })

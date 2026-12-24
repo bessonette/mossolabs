@@ -1,5 +1,6 @@
 import type { PopupKind } from '@/lib/api-client/types'
 import { type PopupDocument, nodes } from './document'
+import { CD_LIMITS, COUNTDOWN_STYLE_DEFAULTS, countdownStyle, shade, type CountdownStyle } from '@/lib/looks/countdown'
 import { color, font, idClass, oneOf, size } from './sanitize'
 
 /**
@@ -53,6 +54,28 @@ export const BASE_CSS = [
   '.mp-cd-unit{display:flex;flex-direction:column;align-items:center;min-width:2.6em;padding:6px 8px}',
   '.mp-cd-num{font-size:28px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}',
   '.mp-cd-label{margin-top:4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.8}',
+  // Countdown layouts (lib/looks/countdown.ts); `boxes` is the rules above as they are.
+  '.mp-cd-units .mp-cd-unit,.mp-cd-digits .mp-cd-unit{min-width:0;padding:0}',
+  '.mp-cd-units .mp-cd-num{position:relative;min-width:1.5em;padding:.14em .2em;text-align:center}',
+  '.mp-cd-digits .mp-cd-num{display:flex;gap:4px}',
+  '.mp-cd-d{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:.82em;padding:.14em .08em;line-height:1}',
+  '.mp-cd-units .mp-cd-label,.mp-cd-digits .mp-cd-label{margin-top:6px}',
+  '.mp-cd-inline .mp-cd-unit{flex-direction:row;align-items:baseline;gap:.3em;min-width:0;padding:0}',
+  '.mp-cd-inline .mp-cd-label{margin:0}',
+  '.mp-cd-sep{align-self:flex-start;font-size:28px;font-weight:700;line-height:1;padding-top:.14em}',
+  '.mp-cd-inline .mp-cd-sep{align-self:auto;padding:0}',
+  // A split tile: the line across its middle (the darker lower half is the element's rule).
+  '.mp-cd-split.mp-cd-digits .mp-cd-d::after,.mp-cd-split.mp-cd-units .mp-cd-num::after{content:"";position:absolute;right:0;left:0;top:50%;height:1px;background:rgba(0,0,0,.14)}',
+  // A changed digit (the embed script swaps mp-tick-a / mp-tick-b, so each change restarts it).
+  '@keyframes mp-flip-a{from{transform:perspective(240px) rotateX(-85deg);opacity:.3}to{transform:none;opacity:1}}',
+  '@keyframes mp-flip-b{from{transform:perspective(240px) rotateX(-85deg);opacity:.3}to{transform:none;opacity:1}}',
+  '@keyframes mp-slide-a{from{transform:translateY(-35%);opacity:0}to{transform:none;opacity:1}}',
+  '@keyframes mp-slide-b{from{transform:translateY(-35%);opacity:0}to{transform:none;opacity:1}}',
+  '.mp-cd-anim-flip .mp-tick-a{animation:mp-flip-a .45s ease-out;transform-origin:50% 50%}',
+  '.mp-cd-anim-flip .mp-tick-b{animation:mp-flip-b .45s ease-out;transform-origin:50% 50%}',
+  '.mp-cd-anim-slide .mp-tick-a{animation:mp-slide-a .35s ease-out}',
+  '.mp-cd-anim-slide .mp-tick-b{animation:mp-slide-b .35s ease-out}',
+  '@media (prefers-reduced-motion:reduce){.mp-countdown *{animation:none!important}}',
   '.mp-goal{display:flex;flex-direction:column;gap:6px;width:100%}',
   '.mp-kind-bar_top .mp-goal,.mp-kind-bar_bottom .mp-goal{width:auto;flex:0 1 320px;min-width:160px}',
   '.mp-goal-track{height:12px;overflow:hidden;background:rgba(22,23,26,.12)}',
@@ -85,7 +108,8 @@ export const BASE_CSS = [
 ].join('\n')
 
 export const ALIGNS = ['left', 'center', 'right'] as const
-const align = (v: unknown) => oneOf(v, ['', ...ALIGNS] as const, '')
+type Align = '' | (typeof ALIGNS)[number]
+const align = (v: unknown): Align => oneOf(v, ['', ...ALIGNS] as const, '')
 
 /** `selector{…}` from the declarations that have a value; '' when none do. */
 function rule(selector: string, decls: Record<string, string | number | false | null | undefined>): string {
@@ -134,14 +158,7 @@ const NODE_CSS: Record<string, NodeCss> = {
   Image: (p, c) => rule(`.${c}`, { width: size(p.width, 0, 960, 0) ? `${size(p.width, 0, 960, 0)}px` : false, margin: oneOf(p.align, ALIGNS, 'left') === 'center' ? '0 auto' : oneOf(p.align, ALIGNS, 'left') === 'right' ? '0 0 0 auto' : false }),
   Spacer: (p, c) => rule(`.${c}`, { height: `${size(p.height, 0, 160, 16)}px` }),
   Columns: (p, c) => rule(`${zone(`.${c}`)}`, { gap: `${size(p.gap, 0, 64, 16)}px` }),
-  Countdown: (p, c) =>
-    [
-      rule(`.${c}`, { 'justify-content': { left: 'flex-start', center: 'center', right: 'flex-end', '': '' }[align(p.align)] }),
-      rule(`.${c} .mp-cd-unit`, { background: color(p.background) }),
-      rule(`.${c} .mp-cd-num`, { color: color(p.color), 'font-size': `${size(p.size, 12, 96, 28)}px` }),
-      rule(`.${c} .mp-cd-label`, { color: color(p.labelColor) }),
-      rule(`.${c} .mp-cd-ended`, { color: color(p.color) }),
-    ].join(''),
+  Countdown: (p, c) => countdownCss(countdownStyle(p), align(p.align), c),
   Goal: (p, c) =>
     [
       rule(`.${c} .mp-goal-track`, { height: `${size(p.height, 4, 40, 12)}px`, background: color(p.trackColor), 'border-radius': `${size(p.radius, 0, 20, 0)}px` }),
@@ -164,6 +181,36 @@ const NODE_CSS: Record<string, NodeCss> = {
         'border-radius': `${size(p.radius, 0, 48, 0)}px`,
       }),
     ].join(''),
+}
+
+/**
+ * A countdown's rules from its look. The tile is the unit's box (`boxes`), the number (`units`) or
+ * each digit (`digits`); `inline` has none. Big numbers shrink a quarter on phones (not in `boxes`).
+ */
+function countdownCss(s: CountdownStyle, a: Align, c: string): string {
+  const tile = { boxes: '.mp-cd-unit', units: '.mp-cd-num', digits: '.mp-cd-d', inline: '' }[s.layout]
+  const split = s.split && s.background && s.layout !== 'boxes' && s.layout !== 'inline'
+  const numbers = `.${c} .mp-cd-num,.${c} .mp-cd-sep`
+  const small = Math.max(CD_LIMITS.size[0], Math.round(s.size * 0.75))
+  return [
+    rule(`.${c}`, { 'justify-content': { left: 'flex-start', center: 'center', right: 'flex-end', '': '' }[a], gap: s.gap !== COUNTDOWN_STYLE_DEFAULTS.gap ? `${s.gap}px` : false }),
+    tile
+      ? rule(`.${c} ${tile}`, {
+          background: split ? `linear-gradient(${s.background} 50%,${shade(s.background)} 50%)` : s.background,
+          'border-radius': s.radius ? `${s.radius}px` : false,
+          border: s.border ? `1px solid ${s.border}` : false,
+          'box-shadow': s.shadow ? '0 2px 6px rgba(0,0,0,.28)' : false,
+        })
+      : '',
+    rule(numbers, { color: s.color, 'font-size': `${s.size}px`, 'font-family': s.font, 'font-weight': s.weight !== 700 ? s.weight : false }),
+    // A colon stands on the panel, not on a tile: the labels' colour (or the panel's), except on one line.
+    s.separator === 'colon' && s.layout !== 'inline' ? rule(`.${c} .mp-cd-sep`, { color: s.labelColor || 'inherit' }) : '',
+    s.layout === 'digits' ? rule(`.${c} .mp-cd-num`, { gap: `${s.digitGap}px` }) : '',
+    rule(`.${c} .mp-cd-label`, { color: s.labelColor, 'font-size': s.labelSize !== COUNTDOWN_STYLE_DEFAULTS.labelSize ? `${s.labelSize}px` : false }),
+    rule(`.${c} .mp-cd-ended`, { color: s.color }),
+    // Not for the original boxes: a countdown saved before looks keeps its size everywhere.
+    s.layout !== 'boxes' && s.size > 24 ? `@media (max-width:480px){${rule(numbers, { 'font-size': `${small}px` })}}` : '',
+  ].join('')
 }
 
 /** One element's rules (the editor shows them beside it). */

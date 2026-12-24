@@ -5,6 +5,22 @@ import { ALIGNS } from './css'
 import { FALLBACK_DEFAULTS, type PopupDefaults } from './document'
 import { COUNTDOWN_UNITS, type CountdownUnits } from '@/lib/embed/live'
 import { COUNTDOWN_UNIT_LABELS } from '@/lib/live-elements'
+import {
+  CD_ANIMATION_LABELS,
+  CD_ANIMATIONS,
+  CD_LAYOUT_LABELS,
+  CD_LAYOUTS,
+  CD_LIMITS,
+  CD_PRESET_LABELS,
+  CD_PRESETS,
+  COUNTDOWN_STYLE_DEFAULTS,
+  countdownPreset,
+  type CountdownAnimation,
+  type CountdownLayout,
+  type CountdownPreset,
+  type CountdownSeparator,
+  type LookBrand,
+} from '@/lib/looks/countdown'
 import { FIELD_COMPONENTS, FORM_EXTRAS, TEXT_KINDS, TEXT_KIND_LABELS } from './form-schema'
 import { CheckView, EmailView, FormView, SelectView, TextInputView } from './forms'
 import { CountdownView, GoalView } from './live'
@@ -42,12 +58,9 @@ export type PopupProps = {
     hourLabel: string
     minuteLabel: string
     secondLabel: string
-    size: number
-    color: string
-    labelColor: string
-    background: string
+    preset: '' | CountdownPreset
     align: Align
-  }
+  } & CountdownLookProps
   Goal: { goal: number | null; text: string; position: 'above' | 'below'; height: number; barColor: string; trackColor: string; color: string; radius: number; align: Align }
   Form: {
     fields: Slot
@@ -68,6 +81,26 @@ export type PopupProps = {
   SelectField: { label: string; placeholder: string; options: string; required: boolean }
   CheckboxField: { label: string; required: boolean }
   ConsentField: { text: string; required: boolean }
+}
+
+/** A countdown's look, as props (lib/looks/countdown.ts). One saved before looks has none, and keeps its boxes (resolveData below). */
+type CountdownLookProps = {
+  layout: CountdownLayout
+  font: string
+  weight: number
+  size: number
+  color: string
+  labelColor: string
+  labelSize: number
+  background: string
+  split: boolean
+  radius: number
+  border: string
+  shadow: boolean
+  gap: number
+  digitGap: number
+  separator: CountdownSeparator
+  animate: CountdownAnimation
 }
 
 export type PopupRootProps = {
@@ -119,6 +152,7 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
   const pick = (label: string) => ({ type: 'number', label, min: 1 }) as Field<number | null>
   const countdownPicker = countdownField ?? pick
   const goalPicker = goalField ?? pick
+  const brand: LookBrand = { accent: defaults.buttonBackground, text: defaults.color }
 
   return {
     categories: {
@@ -298,10 +332,27 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
           hourLabel: { type: 'text', label: 'Hours label' },
           minuteLabel: { type: 'text', label: 'Minutes label' },
           secondLabel: { type: 'text', label: 'Seconds label' },
-          size: number('Number size (px)', 12, 96),
+          preset: {
+            type: 'select',
+            label: 'Preset (sets the look below)',
+            options: [{ label: 'Choose a preset…', value: '' }, ...CD_PRESETS.map((value) => ({ label: CD_PRESET_LABELS[value], value }))],
+          },
+          layout: { type: 'select', label: 'Layout', options: CD_LAYOUTS.map((value) => ({ label: CD_LAYOUT_LABELS[value], value })) },
+          font: { type: 'text', label: 'Number font', placeholder: "Inherit, or a font the site loads: 'Brandon Grotesque', sans-serif" },
+          weight: { type: 'select', label: 'Number weight', options: [400, 500, 600, 700, 800, 900].map((w) => ({ label: String(w), value: w })) },
+          size: number('Number size (px)', CD_LIMITS.size[0], CD_LIMITS.size[1]),
           color: colour('Number colour'),
+          background: colour('Box or tile colour'),
+          split: yesNo('Split tiles (flip clock)'),
+          radius: number('Corner radius (px)', CD_LIMITS.radius[0], CD_LIMITS.radius[1]),
+          border: colour('Border colour'),
+          shadow: yesNo('Shadow'),
+          gap: number('Space between units (px)', CD_LIMITS.gap[0], CD_LIMITS.gap[1]),
+          digitGap: number('Space between digits (px)', CD_LIMITS.digitGap[0], CD_LIMITS.digitGap[1]),
+          separator: { type: 'radio', label: 'Between units', options: [{ label: 'Space', value: 'none' }, { label: 'Colon', value: 'colon' }] },
+          animate: { type: 'radio', label: 'Changing digits', options: CD_ANIMATIONS.map((value) => ({ label: CD_ANIMATION_LABELS[value], value })) },
+          labelSize: number('Label size (px)', CD_LIMITS.labelSize[0], CD_LIMITS.labelSize[1]),
           labelColor: colour('Label colour'),
-          background: colour('Box background'),
           align: alignField(),
         },
         defaultProps: {
@@ -312,11 +363,20 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
           hourLabel: 'Hours',
           minuteLabel: 'Minutes',
           secondLabel: 'Seconds',
-          size: 28,
-          color: '',
-          labelColor: '',
-          background: '',
           align: '',
+          // The look and `preset` are left out on purpose (see resolveData): Puck would write
+          // them into every countdown it loads. Hence the cast.
+        } as PopupProps['Countdown'],
+        // No look in defaultProps: Puck fills a loaded element's missing props from them, and a
+        // countdown saved before looks must keep its boxes. Instead, here: a newly added countdown
+        // starts on tiles in the brand's colour, one loaded without a look gets the original boxes
+        // written out (so its controls show what it is), and choosing a preset writes that look.
+        resolveData: (data, { changed, trigger }) => {
+          const preset = data.props.preset
+          if (changed.preset && preset) return { ...data, props: { ...data.props, ...countdownPreset(preset, brand), preset: '' } }
+          if (data.props.layout !== undefined) return data
+          if (trigger === 'insert') return { ...data, props: { ...data.props, ...countdownPreset('tiles', brand) } }
+          return { ...data, props: { ...COUNTDOWN_STYLE_DEFAULTS, ...data.props } }
         },
         render: ({ id, puck, ...p }) => <CountdownView id={id} {...p} dragRef={puck.dragRef} editing={puck.isEditing} />,
       },

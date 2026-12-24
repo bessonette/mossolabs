@@ -5,6 +5,7 @@ import { popupDocumentFixture } from '@/lib/fixtures'
 import { POPUP_KINDS } from '@/lib/constants'
 import { BASE_CSS, FALLBACK_DEFAULTS, POPUP_COMPONENTS, nodes, popupConfig, popupCss, popupDefaults, sameDocument, savedForm, starterDocument, type PopupDocument } from '.'
 import { renderPopup } from './render'
+import { COUNTDOWN_STYLE_DEFAULTS } from '@/lib/looks/countdown'
 import { color, font, href, idClass, imageSrc, size } from './sanitize'
 import type { PopupKind } from '@/lib/api-client/types'
 
@@ -175,6 +176,49 @@ describe('live elements', () => {
     // The text comes before the bar, and holds no number until the script fills it.
     expect(html).toMatch(/<p class="mp-goal-text"[^>]*><\/p><div class="mp-goal-track">/)
     expect(html).not.toContain('mp-editor-note')
+  })
+
+  it('keep the original boxes for a countdown saved before looks', () => {
+    const html = render(doc([{ type: 'Countdown', props: countdown }]))
+    expect(html).toContain('class="mp-countdown mp-cd-boxes mp-n-Countdown-1"')
+    expect(html).toContain('<span class="mp-cd-num" data-mp-unit="h">00</span>')
+    expect(html).not.toContain('mp-cd-d')
+    const css = popupCss(doc([{ type: 'Countdown', props: { ...countdown, background: '#ffffff', color: '#b72f3a', size: 28 } }]), 'modal')
+    expect(css).toContain('.mp-n-Countdown-1 .mp-cd-unit{background:#ffffff}')
+    expect(css).toContain('.mp-n-Countdown-1 .mp-cd-num,.mp-n-Countdown-1 .mp-cd-sep{color:#b72f3a;font-size:28px}')
+    // The same size on phones as it always had.
+    expect(css).not.toContain('@media (max-width:480px){.mp-n-Countdown-1')
+    // Opened in the editor, its look is written out; that is no edit.
+    const saved = doc([{ type: 'Countdown', props: countdown }])
+    const loaded = doc([{ type: 'Countdown', props: { ...COUNTDOWN_STYLE_DEFAULTS, ...countdown } }])
+    expect(sameDocument(loaded, saved)).toBe(true)
+    expect(sameDocument(doc([{ type: 'Countdown', props: { ...countdown, layout: 'digits' } }]), saved)).toBe(false)
+  })
+
+  it('draw a tile per digit, split like a flip clock, with colons between units', () => {
+    const look = { layout: 'digits', background: '#ffffff', split: true, radius: 4, shadow: true, separator: 'colon', animate: 'flip', size: 44, digitGap: 3, font: "'Brandon Grotesque', sans-serif", weight: 900 }
+    const html = render(doc([{ type: 'Countdown', props: { ...countdown, ...look } }]))
+    expect(html).toContain('class="mp-countdown mp-cd-digits mp-cd-split mp-cd-anim-flip mp-n-Countdown-1"')
+    // Two tiles a unit, and no tick class until a digit changes on the site.
+    expect(html).toContain('<span class="mp-cd-num" data-mp-unit="h" data-mp-digits=""><span class="mp-cd-d">0</span><span class="mp-cd-d">0</span></span>')
+    expect(html.match(/class="mp-cd-sep"/g)).toHaveLength(2)
+    expect(html).not.toMatch(/\sstyle=|mp-tick/)
+    const css = popupCss(doc([{ type: 'Countdown', props: { ...countdown, ...look } }]), 'modal')
+    expect(css).toContain('.mp-n-Countdown-1 .mp-cd-d{background:linear-gradient(#ffffff 50%,#ebebeb 50%);border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.28)}')
+    expect(css).toContain("font-size:44px;font-family:'Brandon Grotesque', sans-serif;font-weight:900")
+    expect(css).toContain('.mp-n-Countdown-1 .mp-cd-num{gap:3px}')
+    expect(css).toContain('@media (max-width:480px){.mp-n-Countdown-1 .mp-cd-num,.mp-n-Countdown-1 .mp-cd-sep{font-size:33px}}')
+  })
+
+  it('guard every look value', () => {
+    const css = popupCss(
+      doc([{ type: 'Countdown', props: { id: 'C', layout: 'digits"}', background: 'red;}*{x', split: 'yes', font: 'x;}body{display:none', weight: '9999', radius: 500, gap: -3, labelSize: 'huge' } }]),
+      'modal',
+    )
+    expect(css.slice(BASE_CSS.length)).not.toMatch(/display:none|red|linear-gradient|digits/)
+    // An unknown layout is the original boxes; a split with no tile colour is no split.
+    expect(css).toContain('.mp-n-C{gap:0px}')
+    expect(render(doc([{ type: 'Countdown', props: { id: 'C', layout: 'tiles', split: true } }]))).toContain('class="mp-countdown mp-cd-boxes mp-n-C"')
   })
 
   it('leave an unchosen or bad id empty, for the script to hide', () => {

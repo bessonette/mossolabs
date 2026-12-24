@@ -525,6 +525,17 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
     ticks, and its pickers (`LivePicker`) list them. What one shows at a moment is `lib/embed/live.ts` (pure,
     tested), shared with the embed script so both agree. A goal's bar width is a stylesheet rule
     (`goalFillCss`), never a `style` attribute.
+  - **Countdown looks** (`lib/looks/countdown.ts`, one schema for pop-ups and, in snake_case, the email GIF):
+    `layout` (`boxes`, the original; `units`; `digits`, a tile per digit; `inline`), tile colour, `split` (flip-clock
+    halves), radius, border, shadow, gaps, colon separators, font and weight (a site font by name), label size and
+    colour, and `animate` (`flip`/`slide` on the site only, off for reduced motion). An unset look is the original
+    boxes, so nothing published or sent changes. Presets (`countdownPreset`) use the brand's colours.
+    In the editor the look is NOT in `defaultProps` (Puck fills a loaded element's missing props from them): the
+    Countdown's `resolveData` gives a newly inserted one tiles, writes the boxes out for one loaded without a look,
+    and applies a chosen preset. The `digits` layout marks each number `data-mp-digits`; the embed script then keeps
+    a `.mp-cd-d` tile per digit and swaps `mp-tick-a`/`mp-tick-b` on a change. It still fills earlier snapshots'
+    plain numbers: the script serves every live pop-up, so keep both paths. Puck's selects hold each option's
+    value as JSON (`{"value":"x"}`): in e2e, `selectOption({ label })`.
   - **The embed script** (`src/embed/loader.ts`, plain DOM, no React; `lib/embed/rules.ts` decides who sees what,
     unit-tested): mounts each pop-up in an open shadow root of a `mosso-embed` element with a constructed
     stylesheet (`adoptedStyleSheets`), so a site's CSS and CSP (no inline styles) do not touch it, one per slot

@@ -1,5 +1,6 @@
 import type { Data, DefaultComponentProps, DefaultComponents } from '@puckeditor/core'
 import type { PopupKind, StyleSettings } from '@/lib/api-client/types'
+import { COUNTDOWN_STYLE_DEFAULTS } from '@/lib/looks/countdown'
 
 /**
  * A pop-up's Puck document: `{root: {props}, content: [{type, props: {id, …}}]}`. A slot prop
@@ -107,8 +108,27 @@ const stable = (value: unknown): string =>
     v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v,
   )
 
-/** Whether two documents say the same thing (ignoring key order and Puck's empty zones). */
-export const sameDocument = (a: PopupDocument, b: PopupDocument): boolean => stable(savedForm(a)) === stable(savedForm(b))
+/**
+ * The content with what loading in the editor writes out made explicit: a countdown saved before
+ * looks gets the original look (its Puck `resolveData` does the same), and an unused preset picker
+ * is dropped, so opening it is no edit.
+ */
+function comparable(content: readonly unknown[]): unknown[] {
+  return content.map((n) => {
+    if (!n || typeof n !== 'object' || !('props' in n)) return n
+    const node = n as Node
+    const props: Record<string, unknown> = {}
+    for (const [k, v] of Object.entries(node.props ?? {})) props[k] = Array.isArray(v) ? comparable(v) : v
+    if (node.type !== 'Countdown') return { ...node, props }
+    // `preset` is only the picker's state ('' once applied).
+    if (!props.preset) delete props.preset
+    return { ...node, props: props.layout === undefined ? { ...COUNTDOWN_STYLE_DEFAULTS, ...props } : props }
+  })
+}
+
+/** Whether two documents say the same thing (ignoring key order, Puck's empty zones and looks written out on load). */
+export const sameDocument = (a: PopupDocument, b: PopupDocument): boolean =>
+  stable({ root: a.root, content: comparable(a.content ?? []) }) === stable({ root: b.root, content: comparable(b.content ?? []) })
 
 type Node = { type: string; props: Record<string, unknown> }
 

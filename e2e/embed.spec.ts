@@ -162,9 +162,9 @@ test('countdowns and goals: made on their pages, shown live on the site, changed
   const deadline = await api(token, 'POST', `${base}/countdowns`, { name: 'Sale ends', mode: 'deadline', ends_at: new Date(Date.now() + 86_400_000).toISOString(), after: 'text', ended_text: 'The sale is over.' })
   const goal = await api(token, 'POST', `${base}/goals`, { name: 'Food bank', current: 3120, target: 5000, format: 'currency', currency: 'USD' })
 
-  const countdown = (id: string, countdown: number) => ({
+  const countdown = (id: string, countdown: number, look: Record<string, unknown> = {}) => ({
     type: 'Countdown',
-    props: { id, countdown, units: 'hms', labels: true, dayLabel: 'Days', hourLabel: 'Hours', minuteLabel: 'Minutes', secondLabel: 'Seconds' },
+    props: { id, countdown, units: 'hms', labels: true, dayLabel: 'Days', hourLabel: 'Hours', minuteLabel: 'Minutes', secondLabel: 'Seconds', ...look },
   })
   const popup = await api(token, 'POST', `${base}/popups`, {
     name: 'Live bar',
@@ -174,7 +174,8 @@ test('countdowns and goals: made on their pages, shown live on the site, changed
       root: { props: { close: true } },
       content: [
         countdown('Countdown-deadline', deadline.id),
-        countdown('Countdown-evergreen', evergreen.id),
+        // On flip tiles, a tile per digit; the deadline keeps the original boxes.
+        countdown('Countdown-evergreen', evergreen.id, { layout: 'digits', background: '#ffffff', split: true, animate: 'flip', separator: 'colon' }),
         { type: 'Goal', props: { id: 'Goal-1', goal: goal.id, text: '{current} raised of {target}', position: 'below' } },
       ],
     },
@@ -198,6 +199,10 @@ test('countdowns and goals: made on their pages, shown live on the site, changed
   const seconds = first.embed.locator('[data-mp-countdown="' + evergreen.id + '"] [data-mp-unit="s"]')
   const before = await seconds.textContent()
   await expect(seconds).not.toHaveText(before ?? '')
+  // Two tiles for the seconds, and the one that changed was set to turn over.
+  await expect(seconds.locator('.mp-cd-d')).toHaveCount(2)
+  await expect(seconds.locator('.mp-cd-d.mp-tick-a, .mp-cd-d.mp-tick-b')).not.toHaveCount(0)
+  await expect(first.embed.locator('[data-mp-countdown="' + evergreen.id + '"] .mp-cd-sep')).toHaveCount(2)
   // The evergreen one runs ten minutes from this visitor's first view, kept in their browser.
   await expect(first.embed.locator('[data-mp-countdown="' + evergreen.id + '"] [data-mp-unit="m"]')).toHaveText(/^(09|10)$/)
   expect(await first.site.evaluate((id) => localStorage.getItem(`mosso:c${id}`), evergreen.id)).toMatch(/^\d{13}$/)

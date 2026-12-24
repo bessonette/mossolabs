@@ -85,6 +85,30 @@ function currentScript(): HTMLScriptElement | null {
 const showing = new Map<Slot, () => void>()
 const waiting = new Map<Slot, EmbedPopup[]>()
 
+/**
+ * One unit's digits, a tile each (`.mp-cd-d`): as many tiles as the value has digits (days can
+ * run to three or more), and a changed digit swaps mp-tick-a / mp-tick-b so the stylesheet's
+ * animation (if the look has one) starts again. Not on the first fill: nothing turns as it shows.
+ */
+function setDigits(num: HTMLElement, value: string, tick: boolean): void {
+  const tiles = num.getElementsByClassName('mp-cd-d')
+  while (tiles.length < value.length) {
+    const t = document.createElement('span')
+    t.className = 'mp-cd-d'
+    num.insertBefore(t, num.firstChild)
+  }
+  while (tiles.length > value.length) tiles[0].remove()
+  for (let i = 0; i < value.length; i++) {
+    const t = tiles[i] as HTMLElement
+    if (t.textContent === value[i]) continue
+    t.textContent = value[i]
+    if (!tick) continue
+    const was = t.classList.contains('mp-tick-a')
+    t.classList.remove('mp-tick-a', 'mp-tick-b')
+    t.classList.add(was ? 'mp-tick-b' : 'mp-tick-a')
+  }
+}
+
 /** The config's countdowns and goals, by id. */
 const countdowns = new Map<number, EmbedCountdown>()
 const goals = new Map<number, EmbedGoal>()
@@ -123,20 +147,25 @@ function fillLive(root: ShadowRoot, sheet: CSSStyleSheet, onEnded: () => void): 
     const units = (COUNTDOWN_UNITS as readonly string[]).includes(el.dataset.mpUnits ?? '') ? (el.dataset.mpUnits as (typeof COUNTDOWN_UNITS)[number]) : 'dhms'
     const end = endOf(c, true)
     const nums = el.querySelectorAll<HTMLElement>('[data-mp-unit]')
+    let first = true
     /** Draws the countdown now; false once it has ended and need not tick again. */
     const tick = () => {
       const left = end === null ? 0 : end - Date.now()
       const parts = countdownParts(left, units)
       nums.forEach((n) => {
-        n.textContent = pad(parts[n.dataset.mpUnit as CountdownUnit] ?? 0)
+        const value = pad(parts[n.dataset.mpUnit as CountdownUnit] ?? 0)
+        // A tile per digit (pop-ups published since looks); earlier snapshots hold the number as text.
+        if (n.hasAttribute('data-mp-digits')) setDigits(n, value, !first)
+        else n.textContent = value
       })
+      first = false
       // Nothing to count to: zeros, and none of what `after` does at a real end.
       if (end === null) return false
       if (left > 0) return true
       if (c.after === 'hide_popup') onEnded()
       else if (c.after === 'hide') el.hidden = true
       else if (c.after === 'text') {
-        el.querySelectorAll<HTMLElement>('.mp-cd-unit').forEach((u) => (u.hidden = true))
+        el.querySelectorAll<HTMLElement>('.mp-cd-unit,.mp-cd-sep').forEach((u) => (u.hidden = true))
         const ended = el.querySelector<HTMLElement>('.mp-cd-ended')
         if (ended) {
           ended.textContent = c.ended_text ?? ''
