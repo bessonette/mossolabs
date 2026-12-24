@@ -35,14 +35,15 @@ return [
      * held for staff before it is invoiced (views come from visitors' browsers: see
      * PopupStats).
      *
-     * PLACEHOLDERS: the `views` allowances and the price below are not decided yet
-     * (2026-12-23). Set them, and STRIPE_PRICE_VIEWS_OVERAGE, before launch.
+     * Decided 2026-12-24: 25k / 100k / 500k views a month (Solo / Studio / Agency), $1 per
+     * started 1,000 over. The Stripe price (STRIPE_PRICE_VIEWS_OVERAGE: $1 a unit, a unit
+     * being 1,000 views) must match `amount`.
      */
     'meters' => [
         'views' => [
             'name' => 'Views',
             'per' => 1000,
-            'price' => ['amount' => 200, 'id' => env('STRIPE_PRICE_VIEWS_OVERAGE')],
+            'price' => ['amount' => 100, 'id' => env('STRIPE_PRICE_VIEWS_OVERAGE')],
         ],
     ],
     'review_multiple' => 3,
@@ -51,19 +52,19 @@ return [
         'solo' => [
             'name' => 'Solo',
             'summary' => 'One person, up to 3 clients.',
-            'limits' => ['workspaces' => 3, 'members' => 1, 'views' => 10_000],
+            'limits' => ['workspaces' => 3, 'members' => 1, 'views' => 25_000],
             'prices' => ['month' => $price('solo', 'month', 1900), 'year' => $price('solo', 'year', 19000)],
         ],
         'studio' => [
             'name' => 'Studio',
             'summary' => 'Your whole team, up to 10 clients.',
-            'limits' => ['workspaces' => 10, 'members' => null, 'views' => 50_000],
+            'limits' => ['workspaces' => 10, 'members' => null, 'views' => 100_000],
             'prices' => ['month' => $price('studio', 'month', 5900), 'year' => $price('studio', 'year', 59000)],
         ],
         'agency' => [
             'name' => 'Agency',
             'summary' => 'Your whole team, up to 25 clients.',
-            'limits' => ['workspaces' => 25, 'members' => null, 'views' => 200_000],
+            'limits' => ['workspaces' => 25, 'members' => null, 'views' => 500_000],
             'prices' => ['month' => $price('agency', 'month', 14900), 'year' => $price('agency', 'year', 149000)],
         ],
         'scale' => [

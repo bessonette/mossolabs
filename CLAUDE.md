@@ -300,8 +300,9 @@ navigates away).
     A new grant replaces the current one. This is comping, custom deals and trial extensions.
   - **Metered use** (`config('billing.meters')`; today one meter, `views`: pop-up views and countdown image opens): a plan's `limits` hold what a calendar
     month (UTC) includes; past that, each started `per` costs the meter's price, billed in arrears on its own
-    invoice. Never cut off mid-campaign, never on a trial, never for a comped (grant) plan. The allowances and the
-    price are PLACEHOLDERS until decided (`STRIPE_PRICE_VIEWS_OVERAGE`).
+    invoice. Never cut off mid-campaign, never on a trial, never for a comped (grant) plan. Views: 25k / 100k / 500k a
+    month (Solo / Studio / Agency; Scale unlimited), $1 per started 1,000 over; the Stripe price
+    (`STRIPE_PRICE_VIEWS_OVERAGE`) must match.
     - `App\Billing\Usage` is the meter: `agency_usage`, a row per agency, meter and day, written only by `add()`,
       and kept whatever happens to the client or pop-up it came from. Each day keeps its terms: `billable` (used on
       a paid subscription; never the trial or a comped plan) and `included` (that day's allowance). A month is

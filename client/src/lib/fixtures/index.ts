@@ -78,46 +78,46 @@ export const lapsedSummaryFixture: BillingSummary = { status: 'lapsed', plan: nu
 
 /** The plans on offer (config/billing.php), for an agency with 3 workspaces and 4 people. */
 export const billingPlansFixture: Billing['plans'] = [
-  { key: 'solo', name: 'Solo', summary: 'One person, up to 3 clients.', limits: { workspaces: 3, members: 1, views: 10000 }, prices: { month: 1900, year: 19000 }, fits: false },
-  { key: 'studio', name: 'Studio', summary: 'Your whole team, up to 10 clients.', limits: { workspaces: 10, members: null, views: 50000 }, prices: { month: 5900, year: 59000 }, fits: true },
-  { key: 'agency', name: 'Agency', summary: 'Your whole team, up to 25 clients.', limits: { workspaces: 25, members: null, views: 200000 }, prices: { month: 14900, year: 149000 }, fits: true },
+  { key: 'solo', name: 'Solo', summary: 'One person, up to 3 clients.', limits: { workspaces: 3, members: 1, views: 25_000 }, prices: { month: 1900, year: 19000 }, fits: false },
+  { key: 'studio', name: 'Studio', summary: 'Your whole team, up to 10 clients.', limits: { workspaces: 10, members: null, views: 100_000 }, prices: { month: 5900, year: 59000 }, fits: true },
+  { key: 'agency', name: 'Agency', summary: 'Your whole team, up to 25 clients.', limits: { workspaces: 25, members: null, views: 500_000 }, prices: { month: 14900, year: 149000 }, fits: true },
   { key: 'scale', name: 'Scale', summary: 'Unlimited clients, on terms agreed with us.', limits: { workspaces: null, members: null, views: null }, prices: null, fits: true },
 ]
 
-/** The views meter in December 2026 on Studio (50,000 included): under, then over. */
+/** The views meter in December 2026 on Studio (100,000 included): under, then over. */
 export const meteredFixture: MeteredUsage = {
   meter: 'views', name: 'Views', period: '2026-12', from: '2026-12-01', to: '2026-12-31',
-  used: 31_420, billable: 31_420, included: 50_000, overage: 0, per: 1000, unit_amount: 200, units: 0, amount: 0, billed: true, review_at: 150_000,
+  used: 31_420, billable: 31_420, included: 100_000, overage: 0, per: 1000, unit_amount: 100, units: 0, amount: 0, billed: true, review_at: 300_000,
 }
-export const meteredOverFixture: MeteredUsage = { ...meteredFixture, used: 62_345, billable: 62_345, overage: 12_345, units: 13, amount: 2600 }
+export const meteredOverFixture: MeteredUsage = { ...meteredFixture, used: 112_345, billable: 112_345, overage: 12_345, units: 13, amount: 1300 }
 
 /** Months that went over, newest first. */
 export const usageInvoicesFixture: UsageInvoice[] = [
   {
-    id: 7, meter: 'views', period: '2026-11', plan: 'studio', used: 58_210, included: 50_000, overage: 8_210, units: 9, amount: 1800,
+    id: 7, meter: 'views', period: '2026-11', plan: 'studio', used: 108_210, included: 100_000, overage: 8_210, units: 9, amount: 900,
     currency: 'usd', status: 'invoiced', note: null, stripe_invoice_id: 'in_1Q2w3E', decided_by: null, decided_at: null, created_at: '2026-12-01T03:00:04.000000Z',
   },
   {
-    id: 4, meter: 'views', period: '2026-09', plan: 'studio', used: 240_000, included: 50_000, overage: 190_000, units: 190, amount: 38_000,
+    id: 4, meter: 'views', period: '2026-09', plan: 'studio', used: 340_000, included: 100_000, overage: 240_000, units: 240, amount: 24_000,
     currency: 'usd', status: 'waived', note: 'A crawler on their staging site.', stripe_invoice_id: null, decided_by: { id: 1, name: 'Staff User' },
     decided_at: '2026-10-02T09:00:00.000000Z', created_at: '2026-10-01T03:00:02.000000Z',
   },
 ]
 /** The same months on the owner's billing page. */
 export const usageMonthsFixture: UsageMonth[] = [
-  { id: 7, meter: 'views', period: '2026-11', used: 58_210, included: 50_000, overage: 8_210, units: 9, amount: 1800, currency: 'usd', status: 'invoiced' },
-  { id: 5, meter: 'views', period: '2026-10', used: 71_000, included: 50_000, overage: 21_000, units: 21, amount: 4200, currency: 'usd', status: 'review' },
-  { id: 4, meter: 'views', period: '2026-09', used: 240_000, included: 50_000, overage: 190_000, units: 190, amount: 38_000, currency: 'usd', status: 'waived' },
+  { id: 7, meter: 'views', period: '2026-11', used: 108_210, included: 100_000, overage: 8_210, units: 9, amount: 900, currency: 'usd', status: 'invoiced' },
+  { id: 5, meter: 'views', period: '2026-10', used: 121_000, included: 100_000, overage: 21_000, units: 21, amount: 2100, currency: 'usd', status: 'review' },
+  { id: 4, meter: 'views', period: '2026-09', used: 340_000, included: 100_000, overage: 240_000, units: 240, amount: 24_000, currency: 'usd', status: 'waived' },
 ]
 /** Waiting for staff, with the agency (the staff list). */
 export const heldUsageInvoicesFixture: UsageInvoice[] = [
   {
-    ...usageInvoicesFixture[0], id: 9, period: '2026-11', used: 412_900, overage: 362_900, units: 363, amount: 72_600, status: 'held',
+    ...usageInvoicesFixture[0], id: 9, period: '2026-11', used: 462_900, overage: 362_900, units: 363, amount: 36_300, status: 'held',
     note: 'Over 3× the allowance: check the numbers before invoicing.', stripe_invoice_id: null,
     agency: { id: 2, name: 'Harbour & Co', slug: 'harbour-co' },
   },
   {
-    ...usageInvoicesFixture[0], id: 8, period: '2026-11', used: 61_000, overage: 11_000, units: 11, amount: 2200, status: 'failed',
+    ...usageInvoicesFixture[0], id: 8, period: '2026-11', used: 111_000, overage: 11_000, units: 11, amount: 1100, status: 'failed',
     note: 'Stripe: No such customer: cus_8f2', stripe_invoice_id: null, agency: { id: 3, name: 'Fieldnotes', slug: 'fieldnotes' },
   },
 ]
@@ -154,7 +154,7 @@ export const compedBillingFixture: Billing = {
   ...billingSummaryFixture,
   interval: null,
   usage: { workspaces: { used: 3, limit: 25 }, members: { used: 4, limit: null } },
-  metered: [{ ...meteredOverFixture, included: 200_000, used: 214_000, billable: 0, overage: 0, units: 0, amount: 0, billed: false }],
+  metered: [{ ...meteredOverFixture, included: 500_000, used: 514_000, billable: 0, overage: 0, units: 0, amount: 0, billed: false }],
 }
 /** The trial ended with no plan: read-only, limits at zero. */
 export const lapsedBillingFixture: Billing = {
