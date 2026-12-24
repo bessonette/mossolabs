@@ -887,6 +887,11 @@ export const looksFixture: Look[] = [
   { ...builderDates, id: 1, kind: 'countdown', name: 'Holiday flip', settings: { layout: 'digits', size: 44, color: '#c8102e', background: '#ffffff', split: true, radius: 4, shadow: true, gap: 18, labelSize: 12, labelColor: '#ffffff' } },
   { ...builderDates, id: 2, kind: 'countdown', name: 'Slim bar', settings: { layout: 'inline', size: 20, gap: 10 } },
 ]
+/** A client's saved goal looks. */
+export const goalLooksFixture: Look<'goal'>[] = [
+  { ...builderDates, id: 5, kind: 'goal', name: 'Appeal thermometer', settings: { shape: 'thermometer', milestones: true, barColor: '#c8102e', trackColor: '#f1f1ee', supportersText: '{supporters} donors', length: 220, height: 14 } },
+  { ...builderDates, id: 6, kind: 'goal', name: 'Dark ring', settings: { shape: 'ring', size: 140, barColor: '#16171a', color: '#16171a', text: '{percent}% there' } },
+]
 const gifLinks = (publicId: string) => ({
   gif_url: `https://api.mossolabs.example/c/${publicId}.gif`,
   preview_gif_url: `https://api.mossolabs.example/c/${publicId}.gif?preview=1`,
@@ -919,11 +924,13 @@ export const fontsFixture: Font[] = [
     id: 3, name: 'Aurora Display', weight: 700, format: 'otf', size: 48_210, family: 'Mosso F3', key: 'u:3',
     url: 'https://api.mossolabs.example/f/a8s7d6f5g4h3j2k1l0z9x8c7.otf',
     licence_confirmed_by: { id: 2, name: 'Alex Admin' }, licence_confirmed_at: '2026-12-20T10:00:00.000000Z', created_at: '2026-12-20T10:00:00.000000Z',
+    used_by: { popups: [{ id: 2, name: 'Free shipping bar', live: true }, { id: 1, name: 'Winter roast', live: false }], countdowns: [{ id: 3, name: 'Winter sale ends' }], goals: [] },
   },
   {
     id: 4, name: 'Aurora Text', weight: 400, format: 'ttf', size: 96_400, family: 'Mosso F4', key: 'u:4',
     url: 'https://api.mossolabs.example/f/q1w2e3r4t5y6u7i8o9p0a1s2.ttf',
     licence_confirmed_by: null, licence_confirmed_at: '2026-12-21T10:00:00.000000Z', created_at: '2026-12-21T10:00:00.000000Z',
+    used_by: { popups: [], countdowns: [], goals: [] },
   },
 ]
 

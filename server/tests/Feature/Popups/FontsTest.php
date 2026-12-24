@@ -3,6 +3,7 @@
 namespace Tests\Feature\Popups;
 
 use App\Models\Agency;
+use App\Models\Countdown;
 use App\Models\Font;
 use App\Models\Goal;
 use App\Models\Popup;
@@ -88,6 +89,31 @@ class FontsTest extends TestCase
         $this->workspace->users()->attach($member);
         Sanctum::actingAs($member);
         $this->getJson($this->base())->assertOk()->assertJsonCount(1)->assertJsonPath('0.name', 'Aurora Display');
+    }
+
+    public function test_the_list_says_where_each_font_is_used(): void
+    {
+        $font = $this->upload();
+        $f1 = Font::factory()->for($this->workspace)->create(['name' => 'Other']);
+        $popup = fn (string $name, string $family, string $status = 'draft', array $live = []) => Popup::factory()->for($this->workspace)->create([
+            'name' => $name, 'kind' => 'modal', 'status' => $status, 'published_fonts' => $live,
+            'data' => ['root' => ['props' => ['headingFont' => "'{$family}', sans-serif"]], 'content' => []],
+        ]);
+        $popup('Winter roast', "Mosso F{$font->id}");
+        $popup('Free shipping bar', 'Mosso Anton', 'live', [['family' => "Mosso F{$font->id}", 'url' => $font->url(), 'weight' => 700]]);
+        // A family matches whole: `Mosso F{id}0` is another font.
+        $popup('Unrelated', "Mosso F{$font->id}0");
+        Countdown::factory()->for($this->workspace)->create(['name' => 'Winter sale ends', 'gif' => ['font' => $font->key()]]);
+        Goal::factory()->for($this->workspace)->create(['name' => 'Food bank', 'image' => ['font' => $font->key()]]);
+        Goal::factory()->for($this->workspace)->create(['name' => 'Other goal', 'image' => ['font' => 'anton']]);
+
+        $list = collect($this->getJson($this->base())->assertOk()->json())->keyBy('id');
+        $this->assertSame([
+            'popups' => [['id' => Popup::where('name', 'Free shipping bar')->value('id'), 'name' => 'Free shipping bar', 'live' => true], ['id' => Popup::where('name', 'Winter roast')->value('id'), 'name' => 'Winter roast', 'live' => false]],
+            'countdowns' => [['id' => Countdown::value('id'), 'name' => 'Winter sale ends']],
+            'goals' => [['id' => Goal::where('name', 'Food bank')->value('id'), 'name' => 'Food bank']],
+        ], $list[$font->id]['used_by']);
+        $this->assertSame(['popups' => [], 'countdowns' => [], 'goals' => []], $list[$f1->id]['used_by']);
     }
 
     public function test_uploads_are_validated(): void

@@ -127,3 +127,54 @@ test('a countdown’s preset sets its look: flip tiles in the canvas, saved with
   const saved = await api(owner.token, 'GET', `${ws.base}/popups/${popup.id}`)
   expect(saved.data.content[0].props).toMatchObject({ layout: 'digits', split: true, animate: 'flip', background: '#f1f1ee' })
 })
+
+test('a goal’s look saved in the editor is offered to another goal and to the email image', async ({ page }) => {
+  const owner = await createUser()
+  const ws = await workspaceOf(owner)
+  const goal = await api(owner.token, 'POST', `${ws.base}/goals`, { name: 'Food bank', current: 3120, target: 5000, format: 'currency', currency: 'USD' })
+  const popup = await api(owner.token, 'POST', `${ws.base}/popups`, {
+    name: 'Appeal',
+    kind: 'modal',
+    data: {
+      root: { props: { background: '#ffffff', color: '#16171a', font: '', headingFont: '', width: 480, padding: 32, align: 'left', close: true } },
+      content: [
+        { type: 'Goal', props: { id: 'Goal-1', goal: goal.id, text: '{left} to go', shape: 'thermometer', milestones: true, barColor: '#c8102e', trackColor: '#f1f1ee', length: 220, height: 14 } },
+        { type: 'Goal', props: { id: 'Goal-2', goal: goal.id } },
+      ],
+    },
+  })
+  await injectToken(page, owner.token)
+  await page.goto(`${ws.url}/popups/${popup.id}`)
+  await expect(page.getByText('Unsaved changes')).toHaveCount(0)
+
+  // Saved from the first goal…
+  await canvas(page).locator('.mp-n-Goal-1').click()
+  await settings(page).getByRole('button', { name: 'Save this look' }).click()
+  await settings(page).getByLabel('Look name').fill('Appeal thermometer')
+  await settings(page).getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Saved the look “Appeal thermometer”')).toBeVisible()
+  const [look] = await api(owner.token, 'GET', `${ws.base}/looks?kind=goal`)
+  expect(look.settings).toMatchObject({ shape: 'thermometer', milestones: true, barColor: '#c8102e', text: '{left} to go', length: 220 })
+
+  // …copied onto the second.
+  const second = canvas(page).locator('.mp-n-Goal-2')
+  await second.click()
+  await expect(second).not.toHaveClass(/mp-goal-thermo/)
+  await settings(page).getByLabel('Saved look (sets the look below)').selectOption({ label: 'Appeal thermometer' })
+  await expect(second).toHaveClass(/mp-goal-thermo/)
+  await expect(settings(page).getByLabel('Saved look (sets the look below)')).toHaveValue('{"value":""}')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
+  const saved = await api(owner.token, 'GET', `${ws.base}/popups/${popup.id}`)
+  expect(saved.data.content[1].props).toMatchObject({ shape: 'thermometer', milestones: true, barColor: '#c8102e', text: '{left} to go', length: 220 })
+
+  // The Goals page lists it, and the email image starts from it (keeping its own width and font).
+  await page.goto(`${ws.url}/goals`)
+  await expect(page.getByText('Thermometer, milestones')).toBeVisible()
+  await page.getByRole('button', { name: 'Email image of Food bank' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Start from a look').selectOption({ label: 'Appeal thermometer' })
+  await expect(dialog.getByLabel('Shape')).toHaveValue('thermometer')
+  await expect(dialog.getByLabel('Fill', { exact: true })).toHaveValue('#C8102E')
+  await expect(dialog.getByLabel('Width (px)', { exact: true })).toHaveValue('480')
+})

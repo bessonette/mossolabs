@@ -17,7 +17,9 @@ import { GOAL_TOKENS } from '@/lib/embed/live'
 import { revalidateLogic, useAppForm } from '@/lib/form'
 import { fmtNum, plural } from '@/lib/format'
 import { GIF_FONTS, gifFontOptions, type GifBrand } from '@/lib/live-elements'
-import { GOAL_SHAPE_LABELS, GOAL_SHAPES } from '@/lib/looks/goal'
+import { GOAL_SHAPE_LABELS, GOAL_SHAPES, goalImageFromLook, goalLookFromImage, type GoalLookSettings, type GoalSavedLook } from '@/lib/looks/goal'
+import { NativeSelect } from '@/components/ui/native-select'
+import { SaveLook } from './save-look'
 import { UPLOAD_FONT } from '@/lib/looks/countdown'
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -45,6 +47,8 @@ const schema = z.object({
 })
 type Values = z.infer<typeof schema>
 const NUMBERS = ['width', 'height', 'radius', 'segments', 'length', 'size'] as const
+/** The fields a saved look sets ("Start from a look"); the rest are the image's own. */
+const LOOK_FIELDS = ['shape', 'segments', 'length', 'size', 'milestones', 'height', 'radius', 'text', 'supporters_text', 'fill', 'track', 'color'] as const
 
 const valuesOf = (look: GoalImageLook): Values => ({
   ...look,
@@ -72,6 +76,10 @@ export interface GoalEmailDialogProps {
   fonts?: readonly Pick<Font, 'key' | 'name' | 'weight'>[]
   /** The client's brand colours (`gifBrandColours`), offered as one click: the accent fills the bar. */
   brand?: GifBrand
+  /** The client's saved goal looks, to start from. */
+  looks?: readonly GoalSavedLook[]
+  /** Saves the look in the form as one of the client's goal looks. Without, no "Save as look". */
+  onSaveLook?: (name: string, settings: Partial<GoalLookSettings>) => Promise<unknown>
   error?: unknown
   isPending?: boolean
 }
@@ -95,7 +103,7 @@ export function GoalEmailDialog({ open, onOpenChange, goal, ...props }: GoalEmai
   )
 }
 
-function EmailForm({ goal, preview, onSave, onCancel, brand, fonts = [], error, isPending }: Omit<GoalEmailDialogProps, 'open' | 'onOpenChange' | 'goal'> & { goal: Goal; onCancel: () => void }) {
+function EmailForm({ goal, preview, onSave, onCancel, brand, fonts = [], looks = [], onSaveLook, error, isPending }: Omit<GoalEmailDialogProps, 'open' | 'onOpenChange' | 'goal'> & { goal: Goal; onCancel: () => void }) {
   const form = useAppForm({
     defaultValues: valuesOf(goal.image),
     validationLogic: revalidateLogic(),
@@ -121,6 +129,14 @@ function EmailForm({ goal, preview, onSave, onCancel, brand, fonts = [], error, 
       {(f) => <f.TextField label={label} type="number" inputMode="numeric" min={min} max={max} serverError={apiError?.fieldError(`image.${key}`)} />}
     </form.AppField>
   )
+  /** Copies a saved look's shared keys over the form; the image's own (width, font, background) stay. */
+  const startFrom = (choice: string) => {
+    const saved = looks.find((l) => `look:${l.id}` === choice)
+    if (!saved) return
+    const current = schema.safeParse(form.state.values)
+    const next = valuesOf(goalImageFromLook(saved.settings, current.success ? lookOf(current.data) : goal.image))
+    for (const key of LOOK_FIELDS) form.setFieldValue(key, next[key] as never)
+  }
   const tag = (width: string) => goalTag({ ...goal, image: { ...goal.image, width: Number(width) || goal.image.width } })
 
   return (
@@ -144,8 +160,17 @@ function EmailForm({ goal, preview, onSave, onCancel, brand, fonts = [], error, 
       )}
       <form.Subscribe selector={(s) => s.values}>{(values) => <Preview values={values} preview={preview} />}</form.Subscribe>
 
-      {brand && (brand.background || brand.color || brand.accent) && (
-        <div className="-mb-2 flex justify-end">
+      <div className="-mb-2 flex flex-wrap items-start justify-end gap-2">
+        {looks.length > 0 && (
+          <NativeSelect aria-label="Start from a look" size="sm" className="mr-auto w-56" value="" onChange={(e) => startFrom(e.target.value)} placeholder="Start from a look…">
+            {looks.map((l) => (
+              <option key={l.id} value={`look:${l.id}`}>
+                {l.name}
+              </option>
+            ))}
+          </NativeSelect>
+        )}
+        {brand && (brand.background || brand.color || brand.accent) && (
           <Button
             type="button"
             variant="outline"
@@ -159,8 +184,16 @@ function EmailForm({ goal, preview, onSave, onCancel, brand, fonts = [], error, 
           >
             Use brand colours
           </Button>
-        </div>
-      )}
+        )}
+        {onSaveLook && (
+          <SaveLook
+            onSave={(name) => {
+              const values = schema.safeParse(form.state.values)
+              return values.success ? onSaveLook(name, goalLookFromImage(lookOf(values.data))) : Promise.reject(new Error('Fix the look first.'))
+            }}
+          />
+        )}
+      </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <form.AppField name="shape">{(f) => <f.SelectField label="Shape" options={toOptions(GOAL_SHAPES, GOAL_SHAPE_LABELS)} />}</form.AppField>
         {number('width', 'Width (px)', 240, 600)}

@@ -82,4 +82,15 @@ test('a client’s font: uploaded, drawn in an email image, loaded on the site',
   const heading = site.locator('mosso-embed').getByRole('heading', { name: 'Winter roast' })
   expect(await heading.evaluate((h) => getComputedStyle(h).fontFamily)).toContain(`Mosso F${font.id}`)
   await visitor.close()
+
+  // Back on the Fonts page: where it is used, and what deleting it would change.
+  await page.goto(`/a/northwind-studio/w/${ws.slug}/fonts`)
+  const row = page.getByRole('row', { name: /Aurora Display/ })
+  await expect(row).toContainText('1 pop-up (1 live), 1 goal image')
+  await row.getByRole('button', { name: 'Delete Aurora Display 400' }).click()
+  const confirm = page.getByRole('dialog')
+  await expect(confirm).toContainText('Live on the client’s site in “Brand type”')
+  await expect(confirm).toContainText('In the email image of “Food bank”, including emails already sent')
+  await confirm.getByRole('button', { name: 'Cancel' }).click()
+  await expect(confirm).toBeHidden()
 })

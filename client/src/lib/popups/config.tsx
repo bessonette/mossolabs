@@ -26,7 +26,7 @@ import {
 import { FIELD_COMPONENTS, FORM_EXTRAS, TEXT_KINDS, TEXT_KIND_LABELS } from './form-schema'
 import { CheckView, EmailView, FormView, SelectView, TextInputView } from './forms'
 import { CountdownView, GoalView } from './live'
-import { GOAL_LIMITS, GOAL_LOOK_DEFAULTS, GOAL_SHAPE_LABELS, GOAL_SHAPES, type GoalLook } from '@/lib/looks/goal'
+import { GOAL_LIMITS, GOAL_LOOK_DEFAULTS, GOAL_SHAPE_LABELS, GOAL_SHAPES, goalLookProps, type GoalLook, type GoalSavedLook } from '@/lib/looks/goal'
 import { DEFAULT_GOAL_TEXT } from './live-context'
 import { href, idClass, imageSrc, oneOf, text } from './sanitize'
 
@@ -67,7 +67,21 @@ export type PopupProps = {
     saveLook?: null
     align: Align
   } & CountdownLookProps
-  Goal: { goal: number | null; text: string; position: 'above' | 'below'; height: number; barColor: string; trackColor: string; color: string; radius: number; align: Align } & GoalLook
+  Goal: {
+    goal: number | null
+    text: string
+    position: 'above' | 'below'
+    height: number
+    barColor: string
+    trackColor: string
+    color: string
+    radius: number
+    align: Align
+    /** A saved look (`look:{id}`); applied, it goes back to ''. */
+    preset?: '' | `look:${number}`
+    /** The "Save this look" control: never set. */
+    saveLook?: null
+  } & GoalLook
   Form: {
     fields: Slot
     layout: 'stacked' | 'inline'
@@ -140,8 +154,10 @@ export interface PopupConfigOptions {
   goalField?: (label: string) => Field<number | null>
   /** The client's saved countdown looks, offered with the presets. */
   looks?: readonly SavedLook[]
-  /** A control that saves the selected countdown's look; the editor passes it. Without, none. */
-  saveLookField?: (label: string) => Field<null | undefined>
+  /** The client's saved goal looks, offered in a goal's Look. */
+  goalLooks?: readonly GoalSavedLook[]
+  /** A control that saves the selected countdown's or goal's look; the editor passes it. Without, none. */
+  saveLookField?: (label: string, kind: 'countdown' | 'goal') => Field<null | undefined>
 }
 
 const alignField = (label = 'Align', withInherit = true) =>
@@ -156,7 +172,7 @@ const number = (label: string, min: number, max: number) => ({ type: 'number', l
 
 const UNIT_OPTIONS: { label: string; value: CountdownUnits }[] = COUNTDOWN_UNITS.map((value) => ({ label: COUNTDOWN_UNIT_LABELS[value], value }))
 
-export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, fontField, editorStyles: EditorStyles, countdownField, goalField, looks = [], saveLookField }: PopupConfigOptions = {}): Config<{
+export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, fontField, editorStyles: EditorStyles, countdownField, goalField, looks = [], goalLooks = [], saveLookField }: PopupConfigOptions = {}): Config<{
   components: PopupProps
   root: PopupRootProps
 }> {
@@ -361,7 +377,7 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, fontFiel
               ...looks.map((l) => ({ label: `Saved: ${l.name}`, value: `look:${l.id}` as const })),
             ],
           },
-          ...(saveLookField ? { saveLook: saveLookField('Save this look') } : {}),
+          ...(saveLookField ? { saveLook: saveLookField('Save this look', 'countdown') } : {}),
           layout: { type: 'select', label: 'Layout', options: CD_LAYOUTS.map((value) => ({ label: CD_LAYOUT_LABELS[value], value })) },
           font: fontPicker('Number font', 'Inherit'),
           weight: { type: 'select', label: 'Number weight', options: [400, 500, 600, 700, 800, 900].map((w) => ({ label: String(w), value: w })) },
@@ -410,6 +426,16 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, fontFiel
         inline: true,
         fields: {
           goal: goalPicker('Goal'),
+          ...(goalLooks.length
+            ? {
+                preset: {
+                  type: 'select' as const,
+                  label: 'Saved look (sets the look below)',
+                  options: [{ label: 'Choose a saved look…', value: '' as const }, ...goalLooks.map((l) => ({ label: l.name, value: `look:${l.id}` as const }))],
+                },
+              }
+            : {}),
+          ...(saveLookField ? { saveLook: saveLookField('Save this look', 'goal') } : {}),
           shape: { type: 'select', label: 'Shape', options: GOAL_SHAPES.map((value) => ({ label: GOAL_SHAPE_LABELS[value], value })) },
           text: { type: 'text', label: 'Text ({current}, {target}, {percent}, {left}, {supporters})' },
           position: { type: 'radio', label: 'Text (bar and ring)', options: [{ label: 'Above', value: 'above' }, { label: 'Below', value: 'below' }] },
@@ -438,6 +464,12 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, fontFiel
           align: '',
           // The original bar: a goal saved before shapes loads as what it was (document.ts compares alike).
           ...GOAL_LOOK_DEFAULTS,
+        },
+        // Choosing a saved look copies it onto the element (a look deleted since changes nothing).
+        resolveData: (data, { changed }) => {
+          if (!changed.preset || !data.props.preset) return data
+          const saved = goalLooks.find((l) => `look:${l.id}` === data.props.preset)
+          return { ...data, props: { ...data.props, ...(saved ? goalLookProps(saved.settings) : {}), preset: '' } }
         },
         render: ({ id, goal, text: t, position, shape, milestones, supportersText, animate, puck }) => (
           <GoalView

@@ -9,6 +9,7 @@ use App\Models\Agency;
 use App\Models\Font;
 use App\Models\Workspace;
 use App\Services\Fonts\FontStore;
+use App\Services\Fonts\FontUsage;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
@@ -21,13 +22,16 @@ class FontController extends Controller
     /**
      * List fonts
      *
-     * By name, then weight.
+     * By name, then weight, each with `used_by`: the pop-ups (draft or live) and the countdown and
+     * goal email images that use it.
      */
-    public function index(Agency $agency, Workspace $workspace)
+    public function index(Agency $agency, Workspace $workspace, FontUsage $usage)
     {
         Gate::authorize('build', $workspace);
+        $uses = $usage->of($workspace);
 
-        return FontResource::collection($workspace->fonts()->with('confirmedBy')->orderBy('name')->orderBy('weight')->get());
+        return FontResource::collection($workspace->fonts()->with('confirmedBy')->orderBy('name')->orderBy('weight')->get()
+            ->each(fn (Font $f) => $f->usedBy = $uses[$f->id] ?? FontUsage::none()));
     }
 
     /**

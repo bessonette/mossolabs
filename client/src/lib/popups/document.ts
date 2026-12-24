@@ -121,11 +121,11 @@ function comparable(content: readonly unknown[]): unknown[] {
     const node = n as Node
     const props: Record<string, unknown> = {}
     for (const [k, v] of Object.entries(node.props ?? {})) props[k] = Array.isArray(v) ? comparable(v) : v
+    // `preset` is only the picker's state ('' once applied).
+    if ((node.type === 'Goal' || node.type === 'Countdown') && !props.preset) delete props.preset
     // A goal saved before shapes gets them on load: the original bar, written out.
     if (node.type === 'Goal') return { ...node, props: { ...GOAL_LOOK_DEFAULTS, ...props } }
     if (node.type !== 'Countdown') return { ...node, props }
-    // `preset` is only the picker's state ('' once applied).
-    if (!props.preset) delete props.preset
     return { ...node, props: props.layout === undefined ? { ...COUNTDOWN_STYLE_DEFAULTS, ...props } : props }
   })
 }

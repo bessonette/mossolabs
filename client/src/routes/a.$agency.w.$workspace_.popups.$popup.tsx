@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { PublishControls } from '@/components/popups/publish-controls'
 import { NativeSelect } from '@/components/ui/native-select'
 import { useAgency, useCanWrite } from '@/hooks/useAgencies'
-import { useLooks, useSaveLook } from '@/hooks/useLooks'
+import { useLooks, useSaveLook, type StoreLookBody } from '@/hooks/useLooks'
 import { useFonts } from '@/hooks/useFonts'
 import { useSaveShortcut, useUnsavedChangesGuard } from '@/hooks/useEditorGuards'
 import { useCountdowns, useGoals } from '@/hooks/useLiveElements'
@@ -25,7 +25,6 @@ import { canManage, POPUP_KIND_LABELS, POPUP_KINDS, toOptions } from '@/lib/cons
 import { plural } from '@/lib/format'
 import { errorMessage } from '@/lib/errors'
 import { nodes, popupDefaults, sameDocument, savedForm, type PopupDocument } from '@/lib/popups'
-import type { CountdownStyle } from '@/lib/looks/countdown'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace_/popups/$popup')({
   staticData: { fullHeight: true },
@@ -78,12 +77,13 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
   const live = useMemo(() => ({ countdowns: countdowns.data ?? [], goals: goals.data ?? [] }), [countdowns.data, goals.data])
   const manage = useMemo(() => ({ countdowns: `/a/${agency}/w/${workspace}/countdowns`, goals: `/a/${agency}/w/${workspace}/goals` }), [agency, workspace])
   const looks = useLooks(agency, workspace)
+  const goalLooks = useLooks(agency, workspace, 'goal')
   const fonts = useFonts(agency, workspace)
   const { mutateAsync: createLook } = useSaveLook(agency, workspace)
   const canWrite = useCanWrite(agency)
   // Stable, so the editor's config (which offers the looks) is not rebuilt on every render.
   const saveLook = useCallback(
-    (name: string, settings: CountdownStyle) => createLook({ body: { kind: 'countdown', name, settings } }).then((l) => toast.success(`Saved the look “${l.name}”`)),
+    (look: StoreLookBody) => createLook({ body: look }).then((l) => toast.success(`Saved the look “${l.name}”`)),
     [createLook],
   )
 
@@ -155,6 +155,7 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
           live={live}
           manage={manage}
           looks={looks.data}
+          goalLooks={goalLooks.data}
           onSaveLook={canWrite ? saveLook : undefined}
           fonts={fonts.data}
           onChange={(data) => setDraft((d) => ({ ...d, data }))}

@@ -15,6 +15,7 @@
  * in a hook or route.
  */
 import type { CountdownStyle } from '@/lib/looks/countdown'
+import type { GoalLookSettings } from '@/lib/looks/goal'
 import type { PopupDocument } from '@/lib/popups/document'
 import type { components, paths } from './schema'
 
@@ -92,7 +93,9 @@ export type GoalFormat = Schemas['GoalFormat']
  * A client's saved look. Its settings are lib/looks' schema, set keys only (the server checks each
  * key by kind with rules Scramble cannot read, so they are typed here).
  */
-export type Look = Omit<Schemas['LookResource'], 'settings'> & { settings: Partial<CountdownStyle> }
+/** A saved look's settings, by kind (lib/looks: countdown.ts, goal.ts). */
+type LookSettings = { countdown: Partial<CountdownStyle>; goal: Partial<GoalLookSettings> }
+export type Look<K extends Schemas['LookKind'] = 'countdown'> = Omit<Schemas['LookResource'], 'settings' | 'kind'> & { kind: K; settings: LookSettings[K] }
 export type LookKind = Schemas['LookKind']
 /** A pop-up that uses a countdown or goal (`live`: a live pop-up shows it). */
 export type LiveElementUse = Countdown['used_by'][number]
@@ -127,8 +130,10 @@ export type UpdatePopupBody = Omit<Schemas['UpdatePopupRequest'], 'data'> & { da
 // Scramble drops `nullable` inside the `gif` array: `gif.labels` may be null (no labels).
 export type StoreCountdownBody = Omit<Schemas['StoreCountdownRequest'], 'gif'> & { gif?: Partial<CountdownLook> | null }
 export type UpdateCountdownBody = Omit<Schemas['UpdateCountdownRequest'], 'gif'> & { gif?: Partial<CountdownLook> | null }
-export type StoreLookBody = Omit<Schemas['StoreLookRequest'], 'settings'> & { settings: Partial<CountdownStyle> }
-export type UpdateLookBody = { name?: string; settings?: Partial<CountdownStyle> }
+export type StoreLookBody =
+  | (Omit<Schemas['StoreLookRequest'], 'settings' | 'kind'> & { kind: 'countdown'; settings: Partial<CountdownStyle> })
+  | (Omit<Schemas['StoreLookRequest'], 'settings' | 'kind'> & { kind: 'goal'; settings: Partial<GoalLookSettings> })
+export type UpdateLookBody = { name?: string; settings?: Partial<CountdownStyle> | Partial<GoalLookSettings> }
 export type StoreGoalBody = Omit<Schemas['StoreGoalRequest'], 'image'> & { image?: Partial<GoalImageLook> | null }
 export type UpdateGoalBody = Omit<Schemas['UpdateGoalRequest'], 'image'> & { image?: Partial<GoalImageLook> | null }
 export type StoreBlockBody = Schemas['StoreBlockRequest']

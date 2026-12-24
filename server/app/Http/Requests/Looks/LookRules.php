@@ -24,11 +24,15 @@ class LookRules
     {
         return match ($kind) {
             LookKind::Countdown => self::countdown($required),
+            LookKind::Goal => self::goal($required),
         };
     }
 
     /** The settings' keys whose value is a string ('' is "not set"). */
-    public const STRINGS = ['font', 'color', 'background', 'border', 'labelColor'];
+    public const STRINGS = ['font', 'color', 'background', 'border', 'labelColor', 'text', 'supportersText', 'barColor', 'trackColor'];
+
+    /** The settings' keys whose value is a yes or no. */
+    private const BOOLEANS = ['split', 'shadow', 'milestones', 'animate'];
 
     /**
      * @return array<string, mixed>
@@ -59,6 +63,35 @@ class LookRules
     }
 
     /**
+     * A goal's look as its pop-up element wears it (shape, sizes, texts, colours); the goal's
+     * email image takes the keys it has in common (lib/looks/goal.ts `goalImageFromLook`).
+     *
+     * @return array<string, mixed>
+     */
+    private static function goal(bool $required): array
+    {
+        $colour = ['sometimes', 'nullable', 'string', self::HEX];
+
+        return [
+            'settings' => [$required ? 'required' : 'sometimes', 'array:shape,segments,length,size,milestones,animate,text,position,supportersText,height,radius,barColor,trackColor,color'],
+            'settings.shape' => ['sometimes', Rule::in(['bar', 'segments', 'thermometer', 'ring'])],
+            'settings.segments' => ['sometimes', 'integer', 'between:2,20'],
+            'settings.length' => ['sometimes', 'integer', 'between:80,400'],
+            'settings.size' => ['sometimes', 'integer', 'between:60,240'],
+            'settings.milestones' => ['sometimes', 'boolean'],
+            'settings.animate' => ['sometimes', 'boolean'],
+            'settings.text' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'settings.position' => ['sometimes', Rule::in(['above', 'below'])],
+            'settings.supportersText' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'settings.height' => ['sometimes', 'integer', 'between:4,40'],
+            'settings.radius' => ['sometimes', 'integer', 'between:0,20'],
+            'settings.barColor' => $colour,
+            'settings.trackColor' => $colour,
+            'settings.color' => $colour,
+        ];
+    }
+
+    /**
      * The settings as stored: typed, '' for an unset string (an empty one arrives as null).
      *
      * @param  array<string, mixed>  $settings
@@ -69,7 +102,9 @@ class LookRules
         foreach ($settings as $key => $value) {
             $settings[$key] = match (true) {
                 in_array($key, self::STRINGS, true) => trim((string) $value),
-                in_array($key, ['split', 'shadow'], true) => (bool) $value,
+                // A countdown's `animate` is a word; a goal's is a yes or no.
+                in_array($key, self::BOOLEANS, true) && is_bool($value) => $value,
+                in_array($key, self::BOOLEANS, true) && in_array($value, [0, 1, '0', '1'], true) => (bool) $value,
                 is_numeric($value) => (int) $value,
                 default => $value,
             };

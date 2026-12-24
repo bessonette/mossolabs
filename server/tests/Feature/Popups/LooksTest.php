@@ -56,6 +56,42 @@ class LooksTest extends TestCase
         $this->assertSame(1, Look::count());
     }
 
+    public function test_goal_looks_are_their_own_kind(): void
+    {
+        $member = $this->memberOf($this->workspace->agency);
+        $this->workspace->users()->attach($member);
+        Sanctum::actingAs($member);
+
+        $settings = ['shape' => 'thermometer', 'milestones' => true, 'animate' => true, 'barColor' => '#C8102E', 'trackColor' => null, 'text' => '{left} to go', 'supportersText' => '{supporters} donors', 'position' => 'above', 'length' => 220, 'height' => 14, 'radius' => 7, 'segments' => 10, 'size' => 120, 'color' => '#16171A'];
+        $this->postJson(self::BASE, ['kind' => 'goal', 'name' => 'Appeal thermometer', 'settings' => $settings])->assertCreated()
+            ->assertJsonPath('kind', 'goal')
+            // A yes or no stays one (a countdown's `animate` is a word), an emptied colour is ''.
+            ->assertJsonPath('settings.animate', true)
+            ->assertJsonPath('settings.milestones', true)
+            ->assertJsonPath('settings.trackColor', '')
+            ->assertJsonPath('settings.length', 220);
+        // The same name in another kind is another look.
+        $this->postJson(self::BASE, ['kind' => 'countdown', 'name' => 'Appeal thermometer', 'settings' => ['layout' => 'units']])->assertCreated();
+        $this->postJson(self::BASE, ['kind' => 'goal', 'name' => 'Appeal thermometer', 'settings' => ['shape' => 'ring']])->assertUnprocessable()->assertJsonValidationErrors('name');
+
+        $this->assertSame(['goal'], array_column($this->getJson(self::BASE.'?kind=goal')->json(), 'kind'));
+        $this->assertSame(['countdown'], array_column($this->getJson(self::BASE.'?kind=countdown')->json(), 'kind'));
+
+        // Each kind takes only its own keys and values.
+        foreach ([
+            ['layout' => 'digits'],
+            ['shape' => 'blob'],
+            ['segments' => 50],
+            ['animate' => 'flip'],
+            ['barColor' => 'red'],
+            ['position' => 'left'],
+            ['text' => str_repeat('a', 121)],
+        ] as $bad) {
+            $this->postJson(self::BASE, ['kind' => 'goal', 'name' => 'Bad '.json_encode($bad), 'settings' => $bad])->assertUnprocessable();
+        }
+        $this->postJson(self::BASE, ['kind' => 'countdown', 'name' => 'Bad', 'settings' => ['shape' => 'ring']])->assertUnprocessable();
+    }
+
     public function test_validation(): void
     {
         Sanctum::actingAs($this->ownerOf($this->workspace->agency));

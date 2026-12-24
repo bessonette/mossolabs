@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn } from 'storybook/test'
 import { GoalEmailDialog } from './goal-email-dialog'
 import type { GoalImageLook } from '@/lib/api-client/types'
-import { goalsFixture, serverError, validationError } from '@/lib/fixtures'
+import { goalLooksFixture, goalsFixture, serverError, validationError } from '@/lib/fixtures'
 import { fontStackOf } from '@/lib/looks/countdown'
 import { ApiError } from '@/lib/api'
 
@@ -36,6 +36,7 @@ export const WithBrand: Story = { args: { brand: { background: '#F3EEE7', color:
 /** A ring: its own width and size. */
 export const Ring: Story = { args: { goal: { ...goalsFixture[1], image: { ...goalsFixture[1].image, shape: 'ring', height: 12 } } } }
 export const Saving: Story = { args: { isPending: true } }
+export const WithLooks: Story = { args: { looks: goalLooksFixture, onSaveLook: fn(() => Promise.resolve()) } }
 export const NotAManager: Story = {
   args: { goal: goalsFixture[0], error: new ApiError(403, 'This goal is in emails opened in the last 30 days, so only owners and admins change how its image looks. You can change its numbers.', {}) },
 }

@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { GoalDialog } from '@/components/popups/goal-dialog'
 import { GoalEmailDialog } from '@/components/popups/goal-email-dialog'
 import { GoalTable } from '@/components/popups/goal-table'
+import { SavedLooks } from '@/components/popups/saved-looks'
 import { EmptyState, ErrorAlert, PageLoader } from '@/components/query-state'
 import { SectionHeader } from '@/components/section-header'
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import { useCanWrite } from '@/hooks/useAgencies'
 import { previewGoalImage, useDeleteLiveElement, useGoals, useSaveGoal, type Goal, type GoalImageLook } from '@/hooks/useLiveElements'
 import { useStyles } from '@/hooks/useStyles'
 import { useFonts } from '@/hooks/useFonts'
+import { useDeleteLook, useLooks, useSaveLook, type Look } from '@/hooks/useLooks'
 import { plural } from '@/lib/format'
 import { gifBrandColours, usedByText } from '@/lib/live-elements'
 import { resolveSettings } from '@/lib/mjml/settings'
@@ -34,6 +36,10 @@ function GoalsPage() {
   const saveImage = useSaveGoal(agency, workspace)
   const styles = useStyles(agency, workspace)
   const fonts = useFonts(agency, workspace)
+  const looks = useLooks(agency, workspace, 'goal')
+  const saveLook = useSaveLook(agency, workspace)
+  const deleteLook = useDeleteLook(agency, workspace)
+  const [deletingLook, setDeletingLook] = useState<Look<'goal'> | null>(null)
   const brand = useMemo(() => {
     const base = styles.data?.find((s) => s.is_base)
     return base ? gifBrandColours(resolveSettings(base.settings).colors) : undefined
@@ -83,6 +89,16 @@ function GoalsPage() {
         <GoalTable goals={goals.data} onEdit={setEditing} onEmail={setEmailing} onDelete={setDeleting} />
       )}
 
+      {!!looks.data?.length && (
+        <section className="mt-10">
+          <SectionHeader
+            title="Saved looks"
+            description="Styles to copy onto a pop-up’s goal (its Saved look) or a goal’s email image (Start from a look). Changing a look later changes nothing already styled."
+          />
+          <SavedLooks kind="goal" looks={looks.data} onDelete={canWrite ? (l) => setDeletingLook(looks.data.find((x) => x.id === l.id) ?? null) : undefined} />
+        </section>
+      )}
+
       <GoalDialog
         open={editing !== undefined}
         onOpenChange={(open) => {
@@ -118,6 +134,12 @@ function GoalsPage() {
         preview={preview}
         brand={brand}
         fonts={fonts.data}
+        looks={looks.data}
+        onSaveLook={
+          canWrite
+            ? (name, settings) => saveLook.mutateAsync({ body: { kind: 'goal', name, settings } }).then((l) => toast.success(`Saved the look “${l.name}”`))
+            : undefined
+        }
         error={saveImage.error}
         isPending={saveImage.isPending}
         onSave={(image) =>
@@ -159,6 +181,30 @@ function GoalsPage() {
             onSuccess: () => {
               toast.success(`Deleted “${deleting.name}”`)
               setDeleting(null)
+            },
+          })
+        }
+      />
+      <ConfirmDialog
+        open={!!deletingLook}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletingLook(null)
+            deleteLook.reset()
+          }
+        }}
+        title="Delete this look?"
+        description={deletingLook ? `“${deletingLook.name}” will no longer be offered. Goals styled with it keep their look.` : undefined}
+        confirmLabel="Delete look"
+        variant="destructive"
+        isPending={deleteLook.isPending}
+        error={deleteLook.error}
+        onConfirm={() =>
+          deletingLook &&
+          deleteLook.mutate(deletingLook.id, {
+            onSuccess: () => {
+              toast.success(`Deleted the look “${deletingLook.name}”`)
+              setDeletingLook(null)
             },
           })
         }

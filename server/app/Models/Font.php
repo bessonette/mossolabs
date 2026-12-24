@@ -41,6 +41,13 @@ class Font extends Model
 
     public const FORMATS = ['ttf' => 'font/ttf', 'otf' => 'font/otf'];
 
+    /**
+     * Where it is used (FontUsage), set by the controller for the resource.
+     *
+     * @var array{popups: list<array{id: int, name: string, live: bool}>, countdowns: list<array{id: int, name: string}>, goals: list<array{id: int, name: string}>}
+     */
+    public array $usedBy = ['popups' => [], 'countdowns' => [], 'goals' => []];
+
     protected static function booted(): void
     {
         static::creating(fn (Font $font) => $font->public_id ??= Str::lower(Str::random(24)));

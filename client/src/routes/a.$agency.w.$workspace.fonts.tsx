@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { useAgency, useCanWrite } from '@/hooks/useAgencies'
 import { useDeleteFont, useFonts, useUploadFont, type Font } from '@/hooks/useFonts'
 import { canManage } from '@/lib/constants'
+import { fontDeleteText } from '@/lib/font-usage'
 import { plural } from '@/lib/format'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace/fonts')({
@@ -86,7 +87,7 @@ function FontsPage() {
           }
         }}
         title="Delete this font?"
-        description={deleting ? `Pop-ups and images that use “${deleting.name}” will show their other fonts instead. This can't be undone.` : undefined}
+        description={deleting ? fontDeleteText(deleting) : undefined}
         confirmLabel="Delete font"
         variant="destructive"
         isPending={remove.isPending}

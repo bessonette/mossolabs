@@ -2462,7 +2462,7 @@
         "/agencies/{agency}/workspaces/{workspace}/fonts": {
             "get": {
                 "operationId": "font.index",
-                "description": "By name, then weight.",
+                "description": "By name, then weight, each with `used_by`: the pop-ups (draft or live) and the countdown and\ngoal email images that use it.",
                 "summary": "List fonts",
                 "tags": [
                     "Font"
@@ -8228,6 +8228,74 @@
                     "licence_confirmed_at": {
                         "type": "string"
                     },
+                    "used_by": {
+                        "type": "object",
+                        "properties": {
+                            "popups": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        },
+                                        "live": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "name",
+                                        "live"
+                                    ]
+                                }
+                            },
+                            "countdowns": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "name"
+                                    ]
+                                }
+                            },
+                            "goals": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "id": {
+                                            "type": "integer"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "name"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "popups",
+                            "countdowns",
+                            "goals"
+                        ]
+                    },
                     "created_at": {
                         "type": "string"
                     }
@@ -8243,6 +8311,7 @@
                     "url",
                     "licence_confirmed_by",
                     "licence_confirmed_at",
+                    "used_by",
                     "created_at"
                 ],
                 "title": "FontResource"
@@ -8840,9 +8909,10 @@
             },
             "LookKind": {
                 "type": "string",
-                "description": "What a saved look styles.\n| |\n|---|\n| `countdown` <br/> A countdown: lib/looks/countdown.ts `CountdownStyle`. |",
+                "description": "What a saved look styles.\n| |\n|---|\n| `countdown` <br/> A countdown: lib/looks/countdown.ts `CountdownStyle`. |\n| `goal` <br/> A goal: lib/looks/goal.ts `GoalLookSettings` (the pop-up element's look; the email image maps it). |",
                 "enum": [
-                    "countdown"
+                    "countdown",
+                    "goal"
                 ],
                 "title": "LookKind"
             },
@@ -12140,6 +12210,93 @@
                     "settings": {
                         "type": "object",
                         "properties": {
+                            "shape": {
+                                "type": "string",
+                                "enum": [
+                                    "bar",
+                                    "segments",
+                                    "thermometer",
+                                    "ring"
+                                ]
+                            },
+                            "segments": {
+                                "type": "integer",
+                                "minimum": 2,
+                                "maximum": 20
+                            },
+                            "length": {
+                                "type": "integer",
+                                "minimum": 80,
+                                "maximum": 400
+                            },
+                            "size": {
+                                "type": "integer",
+                                "minimum": 60,
+                                "maximum": 240
+                            },
+                            "milestones": {
+                                "type": "boolean"
+                            },
+                            "animate": {
+                                "type": "boolean",
+                                "enum": [
+                                    "none",
+                                    "flip",
+                                    "slide"
+                                ]
+                            },
+                            "text": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 120
+                            },
+                            "position": {
+                                "type": "string",
+                                "enum": [
+                                    "above",
+                                    "below"
+                                ]
+                            },
+                            "supportersText": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 120
+                            },
+                            "height": {
+                                "type": "integer",
+                                "minimum": 4,
+                                "maximum": 40
+                            },
+                            "radius": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 20
+                            },
+                            "barColor": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                            },
+                            "trackColor": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                            },
+                            "color": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                            },
                             "layout": {
                                 "type": "string",
                                 "enum": [
@@ -12162,18 +12319,6 @@
                                 "minimum": 400,
                                 "maximum": 900
                             },
-                            "size": {
-                                "type": "integer",
-                                "minimum": 12,
-                                "maximum": 96
-                            },
-                            "color": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
-                            },
                             "background": {
                                 "type": [
                                     "string",
@@ -12183,11 +12328,6 @@
                             },
                             "split": {
                                 "type": "boolean"
-                            },
-                            "radius": {
-                                "type": "integer",
-                                "minimum": 0,
-                                "maximum": 24
                             },
                             "border": {
                                 "type": [
@@ -12214,14 +12354,6 @@
                                 "enum": [
                                     "none",
                                     "colon"
-                                ]
-                            },
-                            "animate": {
-                                "type": "string",
-                                "enum": [
-                                    "none",
-                                    "flip",
-                                    "slide"
                                 ]
                             },
                             "labelSize": {

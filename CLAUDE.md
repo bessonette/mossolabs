@@ -335,6 +335,8 @@ navigates away).
     delete**. Our server serves fonts to live sites, public at `GET /f/{public_id}.{ttf|otf}` and
     `/f/b/{key}.woff2` (`routes/fonts.php`, `FontFileController`, `throttle:font-file`): `Access-Control-Allow-Origin: *`
     (fonts need CORS), never credentials, cached a year as immutable (a new upload gets a new address).
+    The list carries `used_by` (`FontUsage`: draft and live pop-ups, countdown and goal email images), shown on
+    the Fonts page and in its delete confirmation; deleting still works, each falls back.
     Publishing keeps the families the render reports (`fonts`) that exist for this workspace as
     `published_fonts` (`[{family, url, weight}]`, `Fonts::forSite`), and the config sends them per pop-up.
 - **Projects** (a workspace owns `Project`s; routes `…/workspaces/{workspace}/projects/{project}` with
@@ -580,13 +582,16 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
     plain numbers: the script serves every live pop-up, so keep every path. Puck's selects hold each option's
     value as JSON (`{"value":"x"}`): in e2e, `selectOption({ label })`. A preset's tiles are pale on a near-white
     surface (`tileOn`).
-  - **Saved looks** (a workspace owns `Look`s: `kind` (`LookKind`, `countdown` today), `name` unique per kind,
+  - **Saved looks** (a workspace owns `Look`s: `kind` (`LookKind`: `countdown`, `goal`), `name` unique per kind,
     `settings` in the shared camelCase schema, set keys only; routes `…/workspaces/{workspace}/looks/{id}`,
     `?kind=`, `build`; `LookRules` checks each key by kind). Using one copies it, never links: changing or
     deleting a look changes nothing already styled. The Countdown's Preset lists them (`look:{id}`), and "Save
     this look" is a custom Puck field that reads the selected element with `createUsePuck`; the email dialog's
     "Start from a look" and "Save as look" map them onto the GIF's keys with `gifFromStyle` / `styleFromGif`
     (`lib/looks/countdown.ts`; a site font maps to the bundled one of that family, else sans, serif or mono).
+    A goal look (`GoalLookSettings`, `lib/looks/goal.ts`) is the pop-up Goal element's look; the element's "Saved
+    look" and "Save this look" use it, and the goal email dialog maps it with `goalImageFromLook` /
+    `goalLookFromImage` (only the keys both have; the image keeps its width, font and background).
   - **Fonts in the editor** (`lib/popups/fonts.ts`, pure, shared with the render and the script): `fontsUsed(doc)`
     reads the panel's `font` / `headingFont` and every element's `font`; `FontField` (a select of the bundled
     fonts and the client's uploads, or a site font typed by name) is the Puck field for them, given to the config

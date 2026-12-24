@@ -727,7 +727,8 @@ export interface paths {
         };
         /**
          * List fonts
-         * @description By name, then weight.
+         * @description By name, then weight, each with `used_by`: the pop-ups (draft or live) and the countdown and
+         *     goal email images that use it.
          */
         get: operations["font.index"];
         put?: never;
@@ -2227,6 +2228,21 @@ export interface components {
                 name: string;
             } | null;
             licence_confirmed_at: string;
+            used_by: {
+                popups: {
+                    id: number;
+                    name: string;
+                    live: boolean;
+                }[];
+                countdowns: {
+                    id: number;
+                    name: string;
+                }[];
+                goals: {
+                    id: number;
+                    name: string;
+                }[];
+            };
             created_at: string;
         };
         /**
@@ -2388,9 +2404,10 @@ export interface components {
          *     | |
          *     |---|
          *     | `countdown` <br/> A countdown: lib/looks/countdown.ts `CountdownStyle`. |
+         *     | `goal` <br/> A goal: lib/looks/goal.ts `GoalLookSettings` (the pop-up element's look; the email image maps it). |
          * @enum {string}
          */
-        LookKind: "countdown";
+        LookKind: "countdown" | "goal";
         /** LookResource */
         LookResource: {
             id: number;
@@ -3359,22 +3376,34 @@ export interface components {
             name?: string;
             settings?: {
                 /** @enum {string} */
+                shape?: "bar" | "segments" | "thermometer" | "ring";
+                segments?: number;
+                length?: number;
+                size?: number;
+                milestones?: boolean;
+                /** @enum {boolean} */
+                animate?: "none" | "flip" | "slide";
+                text?: string | null;
+                /** @enum {string} */
+                position?: "above" | "below";
+                supportersText?: string | null;
+                height?: number;
+                radius?: number;
+                barColor?: string | null;
+                trackColor?: string | null;
+                color?: string | null;
+                /** @enum {string} */
                 layout?: "boxes" | "units" | "digits" | "inline";
                 font?: string | null;
                 weight?: number;
-                size?: number;
-                color?: string | null;
                 background?: string | null;
                 split?: boolean;
-                radius?: number;
                 border?: string | null;
                 shadow?: boolean;
                 gap?: number;
                 digitGap?: number;
                 /** @enum {string} */
                 separator?: "none" | "colon";
-                /** @enum {string} */
-                animate?: "none" | "flip" | "slide";
                 labelSize?: number;
                 labelColor?: string | null;
             };

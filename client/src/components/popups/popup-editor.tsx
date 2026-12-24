@@ -22,11 +22,9 @@ import { FontField } from "./font-field";
 import { BASE_URL } from "@/lib/api";
 import { LivePicker } from "./live-picker";
 import { SaveLook } from "./save-look";
-import {
-  countdownStyle,
-  type CountdownStyle,
-  type SavedLook,
-} from "@/lib/looks/countdown";
+import { countdownStyle, type SavedLook } from "@/lib/looks/countdown";
+import { goalLookOf, type GoalSavedLook } from "@/lib/looks/goal";
+import type { StoreLookBody } from "@/lib/api-client/types";
 
 /** The widths the canvas shows the page at: a phone, and a laptop. */
 const POPUP_VIEWPORTS = { phone: 375, desktop: 1280 } as const;
@@ -164,11 +162,17 @@ const usePuck = createUsePuck();
 
 /** Saves a look; the editor's caller gives it (useSaveLook). */
 const SaveLookContext = createContext<
-  ((name: string, settings: CountdownStyle) => Promise<unknown>) | null
+  ((look: StoreLookBody) => Promise<unknown>) | null
 >(null);
 
-/** "Save this look": the selected countdown's look, saved as one of the client's looks. */
-function SaveLookField({ readOnly }: { readOnly?: boolean }) {
+/** "Save this look": the selected countdown's or goal's look, saved as one of the client's looks. */
+function SaveLookField({
+  readOnly,
+  kind,
+}: {
+  readOnly?: boolean;
+  kind: "countdown" | "goal";
+}) {
   const onSave = useContext(SaveLookContext);
   const props = usePuck(
     (s) => s.selectedItem?.props as Record<string, unknown> | undefined,
@@ -179,16 +183,25 @@ function SaveLookField({ readOnly }: { readOnly?: boolean }) {
       <SaveLook
         label="Save this look"
         disabled={readOnly || !props}
-        onSave={(name) => onSave(name, countdownStyle(props ?? {}))}
+        onSave={(name) =>
+          onSave(
+            kind === "goal"
+              ? { kind, name, settings: goalLookOf(props ?? {}) }
+              : { kind, name, settings: countdownStyle(props ?? {}) },
+          )
+        }
       />
     </div>
   );
 }
 
-const saveLookField = (label: string): Field<null | undefined> => ({
+const saveLookField = (
+  label: string,
+  kind: "countdown" | "goal",
+): Field<null | undefined> => ({
   type: "custom",
   label,
-  render: ({ readOnly }) => <SaveLookField readOnly={readOnly} />,
+  render: ({ readOnly }) => <SaveLookField readOnly={readOnly} kind={kind} />,
 });
 
 const HEADING =
@@ -207,8 +220,10 @@ export interface PopupEditorProps {
   manage?: Partial<Record<keyof LiveData, string>>;
   /** The client's saved countdown looks, offered in a countdown's Preset. */
   looks?: readonly SavedLook[];
-  /** Saves a countdown's look as one of the client's looks. Without, no "Save this look". */
-  onSaveLook?: (name: string, settings: CountdownStyle) => Promise<unknown>;
+  /** The client's saved goal looks, offered in a goal's Saved look. */
+  goalLooks?: readonly GoalSavedLook[];
+  /** Saves a countdown's or goal's look as one of the client's looks. Without, no "Save this look". */
+  onSaveLook?: (look: StoreLookBody) => Promise<unknown>;
   /** The client's uploaded fonts: offered in the font fields and loaded into the canvas. */
   fonts?: readonly ClientFont[];
   className?: string;
@@ -229,6 +244,7 @@ export function PopupEditor({
   live,
   manage,
   looks,
+  goalLooks,
   onSaveLook,
   fonts,
   className,
@@ -243,9 +259,10 @@ export function PopupEditor({
         countdownField: liveField("countdowns"),
         goalField: liveField("goals"),
         looks,
+        goalLooks,
         saveLookField: onSaveLook ? saveLookField : undefined,
       }),
-    [defaults, looks, onSaveLook],
+    [defaults, looks, goalLooks, onSaveLook],
   );
   const liveData = useMemo<LiveData>(
     () => live ?? { countdowns: [], goals: [] },

@@ -2,6 +2,7 @@ import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { Font } from '@/lib/api-client/types'
+import { fontUseText } from '@/lib/font-usage'
 import { fmtBytes, fmtDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -12,7 +13,7 @@ export interface FontTableProps {
   className?: string
 }
 
-/** A client's fonts: name and weight, the file, and who confirmed the licence when. */
+/** A client's fonts: name and weight, where each is used, the file, and who confirmed the licence when. */
 export function FontTable({ fonts, onDelete, className }: FontTableProps) {
   return (
     <div className={cn('rounded-xl border', className)}>
@@ -21,6 +22,7 @@ export function FontTable({ fonts, onDelete, className }: FontTableProps) {
           <TableRow>
             <TableHead className="pl-4">Name</TableHead>
             <TableHead>Weight</TableHead>
+            <TableHead>Used by</TableHead>
             <TableHead className="hidden sm:table-cell">File</TableHead>
             <TableHead className="hidden md:table-cell">Licence confirmed</TableHead>
             <TableHead className="pr-4 text-right">
@@ -33,6 +35,7 @@ export function FontTable({ fonts, onDelete, className }: FontTableProps) {
             <TableRow key={f.id}>
               <TableCell className="pl-4 font-medium">{f.name}</TableCell>
               <TableCell className="tabular-nums">{f.weight}</TableCell>
+              <TableCell className={f.used_by.popups.some((p) => p.live) ? undefined : 'text-muted-foreground'}>{fontUseText(f.used_by)}</TableCell>
               <TableCell className="hidden font-mono text-xs text-muted-foreground uppercase sm:table-cell">
                 {f.format} · {fmtBytes(f.size)}
               </TableCell>
