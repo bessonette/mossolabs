@@ -35,6 +35,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $published_rules
  * @property PopupKind|null $published_kind
  * @property array{countdowns?: list<int>, goals?: list<int>}|null $published_refs
+ * @property array{id: string, fields: list<array{id: string, type: string, label: string, required: bool, options: list<string>}>}|null $published_form the form's fields as published (FormSchema), null without one
  * @property string|null $published_hash
  * @property int $version
  * @property Carbon|null $published_at
@@ -50,7 +51,7 @@ class Popup extends Model
      * The components a pop-up may use: the keys of the Puck config in client/src/lib/popups/config.tsx.
      * Keep the two in step (the client's test reads this list).
      */
-    public const COMPONENTS = ['Heading', 'Text', 'Button', 'Image', 'Spacer', 'Columns', 'Countdown', 'Goal'];
+    public const COMPONENTS = ['Heading', 'Text', 'Button', 'Image', 'Spacer', 'Columns', 'Countdown', 'Goal', 'Form', 'EmailField', 'TextField', 'SelectField', 'CheckboxField', 'ConsentField'];
 
     /**
      * Display rules, as every pop-up has them: a missing key is its default.
@@ -153,6 +154,12 @@ class Popup extends Model
         return $this->hasMany(PopupStat::class);
     }
 
+    /** @return HasMany<FormSubmission, $this> */
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(FormSubmission::class);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function publisher(): BelongsTo
     {
@@ -167,6 +174,7 @@ class Popup extends Model
             'published_kind' => PopupKind::class,
             'published_rules' => 'array',
             'published_refs' => 'array',
+            'published_form' => 'array',
             'published_at' => 'datetime',
             'version' => 'integer',
         ];

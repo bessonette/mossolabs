@@ -53,6 +53,21 @@ class WorkspacePolicy
     }
 
     /**
+     * Export or delete the sign-ups from a client's pop-up forms: owners and admins. Everyone
+     * who builds in the workspace sees them.
+     */
+    public function manageSubmissions(User $user, Workspace $workspace): Response
+    {
+        $role = $workspace->agency->roleOf($user);
+
+        return match (true) {
+            $role === null || $this->view($user, $workspace)->denied() => Response::denyAsNotFound(),
+            $role->canManage() => Response::allow(),
+            default => Response::deny('Only owners and admins export or delete sign-ups. Ask one of them.'),
+        };
+    }
+
+    /**
      * Sign a deliverable off (approved, delivered), or take a sign-off back: owners and
      * admins. Everyone else who works in the workspace moves it as far as "in review".
      */

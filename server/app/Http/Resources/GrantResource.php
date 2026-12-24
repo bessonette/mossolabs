@@ -17,7 +17,7 @@ class GrantResource extends JsonResource
      * @scramble-return array{
      *   id: int,
      *   plan: ?string,
-     *   limits: array{workspaces?: int, members?: int, views?: int}|null,
+     *   limits: array{workspaces?: int, members?: int, views?: int, submissions?: int}|null,
      *   note: string,
      *   active: bool,
      *   ends_at: ?string,

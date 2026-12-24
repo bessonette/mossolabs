@@ -58,6 +58,28 @@ export const BASE_CSS = [
   '.mp-goal-track{height:12px;overflow:hidden;background:rgba(22,23,26,.12)}',
   '.mp-goal-fill{width:0;height:100%;background:currentColor;transition:width .6s ease}',
   '.mp-goal-text{margin:0;font-size:14px}',
+  // Sign-up forms (forms.tsx). Inputs at 16px so phones do not zoom in on them.
+  '.mp-form-wrap{display:block}',
+  '.mp-kind-bar_top .mp-form-wrap,.mp-kind-bar_bottom .mp-form-wrap{flex:0 1 520px}',
+  '.mp-form{position:relative;display:flex;flex-direction:column;gap:10px;margin:0}',
+  `${zone('.mp-form-fields')}{display:flex;flex-direction:column;gap:10px}`,
+  '.mp-form-inline{flex-direction:row;flex-wrap:wrap;align-items:flex-end}',
+  `${zone('.mp-form-inline .mp-form-fields')}{flex:1 1 220px;flex-direction:row;flex-wrap:wrap}`,
+  '.mp-form-inline .mp-field{flex:1 1 180px}',
+  '.mp-field{display:flex;flex-direction:column;gap:4px;margin:0;font-size:14px;text-align:left}',
+  '.mp-field-label{font-weight:600}',
+  '.mp-labels-hidden .mp-field-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
+  '.mp-input{display:block;width:100%;min-height:44px;margin:0;padding:10px 12px;border:1px solid rgba(22,23,26,.35);border-radius:0;background:#ffffff;color:#16171a;font:inherit;font-size:16px;line-height:1.2}',
+  '.mp-input:focus{outline:2px solid currentColor;outline-offset:1px}',
+  '.mp-input[aria-invalid=true]{border-color:#9b2c1f}',
+  '.mp-check{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:14px;text-align:left;cursor:pointer}',
+  '.mp-check input{flex:none;width:18px;height:18px;margin:1px 0 0}',
+  '.mp-consent{font-size:12px;opacity:.85}',
+  '.mp-hp{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0!important}',
+  '.mp-form-submit{border:0;font:inherit;font-weight:600}',
+  '.mp-form-submit[disabled]{opacity:.6;cursor:progress}',
+  '.mp-form-error{margin:0;font-size:13px;color:#9b2c1f}',
+  '.mp-form-done{margin:0;font-size:16px;white-space:pre-line}',
   // Editor only (never in a published pop-up): what an element still needs.
   '.mp-editor-note{flex-basis:100%;font:12px/1.4 system-ui,sans-serif;color:#9b2c1f}',
 ].join('\n')
@@ -125,6 +147,22 @@ const NODE_CSS: Record<string, NodeCss> = {
       rule(`.${c} .mp-goal-track`, { height: `${size(p.height, 4, 40, 12)}px`, background: color(p.trackColor), 'border-radius': `${size(p.radius, 0, 20, 0)}px` }),
       rule(`.${c} .mp-goal-fill`, { background: color(p.barColor), 'border-radius': `${size(p.radius, 0, 20, 0)}px` }),
       rule(`.${c} .mp-goal-text`, { color: color(p.color), 'text-align': align(p.align) }),
+    ].join(''),
+  Form: (p, c) =>
+    [
+      rule(`.${c}-submit`, {
+        background: color(p.buttonBackground, '#16171a'),
+        color: color(p.buttonColor, '#ffffff'),
+        'border-radius': `${size(p.radius, 0, 48, 0)}px`,
+        display: p.full === true && p.layout !== 'inline' ? 'block' : false,
+        width: p.full === true && p.layout !== 'inline' ? '100%' : false,
+      }),
+      rule(`.${c} .mp-input`, {
+        background: color(p.fieldBackground),
+        color: color(p.fieldColor),
+        'border-color': color(p.fieldBorder),
+        'border-radius': `${size(p.radius, 0, 48, 0)}px`,
+      }),
     ].join(''),
 }
 

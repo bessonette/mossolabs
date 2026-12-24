@@ -48,29 +48,36 @@ return [
     ],
     'review_multiple' => 3,
 
+    /*
+     * Limits (`limits` below): `workspaces` and `members` are checked where they are added;
+     * `views` is metered (above); `submissions` is the form sign-ups a month (UTC) the agency
+     * can see and export. Sign-ups past it are kept, never refused, and shown once the plan
+     * covers them (FormSubmission::scopeVisible). Decided 2026-12-24: 1k / 5k / 25k.
+     */
+
     'plans' => [
         'solo' => [
             'name' => 'Solo',
             'summary' => 'One person, up to 3 clients.',
-            'limits' => ['workspaces' => 3, 'members' => 1, 'views' => 25_000],
+            'limits' => ['workspaces' => 3, 'members' => 1, 'views' => 25_000, 'submissions' => 1_000],
             'prices' => ['month' => $price('solo', 'month', 1900), 'year' => $price('solo', 'year', 19000)],
         ],
         'studio' => [
             'name' => 'Studio',
             'summary' => 'Your whole team, up to 10 clients.',
-            'limits' => ['workspaces' => 10, 'members' => null, 'views' => 100_000],
+            'limits' => ['workspaces' => 10, 'members' => null, 'views' => 100_000, 'submissions' => 5_000],
             'prices' => ['month' => $price('studio', 'month', 5900), 'year' => $price('studio', 'year', 59000)],
         ],
         'agency' => [
             'name' => 'Agency',
             'summary' => 'Your whole team, up to 25 clients.',
-            'limits' => ['workspaces' => 25, 'members' => null, 'views' => 500_000],
+            'limits' => ['workspaces' => 25, 'members' => null, 'views' => 500_000, 'submissions' => 25_000],
             'prices' => ['month' => $price('agency', 'month', 14900), 'year' => $price('agency', 'year', 149000)],
         ],
         'scale' => [
             'name' => 'Scale',
             'summary' => 'Unlimited clients, on terms agreed with us.',
-            'limits' => ['workspaces' => null, 'members' => null, 'views' => null],
+            'limits' => ['workspaces' => null, 'members' => null, 'views' => null, 'submissions' => null],
             'prices' => [],
         ],
     ],

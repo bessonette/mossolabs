@@ -671,6 +671,95 @@ export interface paths {
         patch: operations["deliverable.update"];
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List sign-ups
+         * @description Newest first. `popup` (an id) for one pop-up's, `q` to search the email addresses,
+         *     `per_page` (max 100) for pages.
+         */
+        get: operations["submissions.index"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete everything one person sent
+         * @description Owners and admins: every sign-up from `email` in this client, held back ones too (for a
+         *     request to be forgotten). Answers `{deleted}`, the number removed. Logged without the
+         *     address.
+         */
+        delete: operations["submissions.destroy-email"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/submissions/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign-up totals
+         * @description For the list's filters (`popup`, `q`): how many are shown and how many are held back by
+         *     the plan's limit; and the agency's month so far (UTC) against that limit.
+         */
+        get: operations["submissions.overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/submissions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export sign-ups as CSV
+         * @description Owners and admins. The list's filters apply; one column per question, labelled as the
+         *     form last asked it. Logged.
+         */
+        get: operations["submissions.export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/submissions/{submission}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a sign-up
+         * @description Owners and admins. 204.
+         */
+        delete: operations["submissions.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agencies/{agency}/workspaces/{workspace}/goals": {
         parameters: {
             query?: never;
@@ -803,8 +892,8 @@ export interface paths {
          * Publish a pop-up
          * @description Owners and admins, on a plan (402 `not_on_trial` on the trial). Renders the draft as it is
          *     saved now (document, kind, rules) and puts it on the client's website: the embed serves
-         *     this snapshot until the next publish. 422 when the workspace lists no domains or the
-         *     pop-up is empty.
+         *     this snapshot until the next publish. 422 when the workspace lists no domains, the
+         *     pop-up is empty, or its form is not complete (one email field, fields inside the form).
          */
         post: operations["popups.publish"];
         delete?: never;
@@ -843,7 +932,8 @@ export interface paths {
         /**
          * Show a pop-up's stats
          * @description Views, clicks and closes on the client's site per UTC day, for the last `days` days
-         *     (7, 30 or 90; default 30), today included. Counted from what visitors' browsers report.
+         *     (7, 30 or 90; default 30), today included. Counted from what visitors' browsers report;
+         *     `submits` (sign-ups through its form) by the server as it stores them.
          */
         get: operations["popups.stats"];
         put?: never;
@@ -1661,6 +1751,10 @@ export interface components {
                     used: number;
                     limit: number | null;
                 };
+                submissions: {
+                    used: number;
+                    limit: number | null;
+                };
             };
             metered: {
                 meter: string;
@@ -1700,6 +1794,7 @@ export interface components {
                     workspaces: number | null;
                     members: number | null;
                     views: number | null;
+                    submissions: number | null;
                 };
                 prices: {
                     month: number;
@@ -1873,6 +1968,24 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        /** FormSubmissionResource */
+        FormSubmissionResource: {
+            id: number;
+            popup_id: number | null;
+            popup_name: string;
+            email: string;
+            fields: {
+                id: string;
+                type: string;
+                label: string;
+                value: string | boolean;
+            }[];
+            consent_text: string | null;
+            consented_at: string | null;
+            page: string | null;
+            created_at: string;
+            updated_at: string;
+        };
         /**
          * GoalFormat
          * @description How a goal's numbers are written.
@@ -1907,6 +2020,7 @@ export interface components {
                 workspaces?: number;
                 members?: number;
                 views?: number;
+                submissions?: number;
             } | null;
             note: string;
             active: boolean;
@@ -2072,12 +2186,14 @@ export interface components {
                 views: number;
                 clicks: number;
                 closes: number;
+                submits: number;
             };
             daily: {
                 day: string;
                 views: number;
                 clicks: number;
                 closes: number;
+                submits: number;
             }[];
         };
         /**
@@ -2096,6 +2212,7 @@ export interface components {
             published_at: string | null;
             views_30d: number;
             clicks_30d: number;
+            submits_30d: number;
             created_at: string;
             updated_at: string;
         };
@@ -2350,10 +2467,10 @@ export interface components {
                 color?: string;
                 label_color?: string;
                 labels?: {
-                    d?: string;
-                    h?: string;
-                    m?: string;
-                    s?: string;
+                    d?: string | null;
+                    h?: string | null;
+                    m?: string | null;
+                    s?: string | null;
                 };
             };
         };
@@ -2403,6 +2520,8 @@ export interface components {
                 members?: number | null;
                 /** @description Views a month (metered; see config/billing.php `meters`). */
                 views?: number | null;
+                /** @description Form sign-ups a month the agency sees (past it they are kept but held back). */
+                submissions?: number | null;
             };
             /** @description Why: a comp, a custom deal, a longer trial. Shown to other staff. */
             note: string;
@@ -2630,6 +2749,20 @@ export interface components {
             created_at: string;
             updated_at: string;
         };
+        /** SubmissionsDeletedResource */
+        SubmissionsDeletedResource: {
+            deleted: number;
+        };
+        /** SubmissionsOverviewResource */
+        SubmissionsOverviewResource: {
+            visible: number;
+            held: number;
+            month: {
+                used: number;
+                limit: number | null;
+            };
+            plan_name: string | null;
+        };
         /**
          * SyncWorkspaceMembersRequest
          * @description PUT /agencies/{agency}/workspaces/{workspace}/members.
@@ -2732,10 +2865,10 @@ export interface components {
                 color?: string;
                 label_color?: string;
                 labels?: {
-                    d?: string;
-                    h?: string;
-                    m?: string;
-                    s?: string;
+                    d?: string | null;
+                    h?: string | null;
+                    m?: string | null;
+                    s?: string | null;
                 };
             };
         };
@@ -4307,6 +4440,162 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "submissions.index": {
+        parameters: {
+            query?: {
+                popup?: number;
+                q?: string | null;
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `FormSubmissionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormSubmissionResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "submissions.destroy-email": {
+        parameters: {
+            query: {
+                email: string;
+            };
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SubmissionsDeletedResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionsDeletedResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "submissions.overview": {
+        parameters: {
+            query?: {
+                popup?: number;
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `SubmissionsOverviewResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionsOverviewResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "submissions.export": {
+        parameters: {
+            query?: {
+                popup?: number;
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv; charset=utf-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "submissions.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The submission ID */
+                submission: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
         };
     };
     "goal.index": {

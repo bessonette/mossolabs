@@ -13,8 +13,8 @@ class PopupStatsResource extends JsonResource
      *   days: int,
      *   from: string,
      *   to: string,
-     *   totals: array{views: int, clicks: int, closes: int},
-     *   daily: array<array{day: string, views: int, clicks: int, closes: int}>,
+     *   totals: array{views: int, clicks: int, closes: int, submits: int},
+     *   daily: array<array{day: string, views: int, clicks: int, closes: int, submits: int}>,
      * }
      */
     public function toArray(Request $request): array

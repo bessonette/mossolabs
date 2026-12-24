@@ -144,6 +144,12 @@ class Workspace extends Model
         return $this->hasMany(Popup::class);
     }
 
+    /** @return HasMany<FormSubmission, $this> */
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(FormSubmission::class);
+    }
+
     /** @return HasMany<Countdown, $this> */
     public function countdowns(): HasMany
     {

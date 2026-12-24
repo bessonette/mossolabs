@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 export interface UsageMeterProps {
   /** What is counted, for the label and the sentence. */
-  noun: 'workspaces' | 'members'
+  noun: 'workspaces' | 'members' | 'submissions'
   used: number
   /**
    * The plan's limit: a number draws the bar, `null` is unlimited, `undefined` means there is no
@@ -13,7 +13,7 @@ export interface UsageMeterProps {
   className?: string
 }
 
-const LABELS = { workspaces: 'Clients', members: 'People' } as const
+const LABELS = { workspaces: 'Clients', members: 'People', submissions: 'Sign-ups this month' } as const
 
 /** "3 of 10 clients" with a bar, or "Unlimited people" with the count beside it. */
 export function UsageMeter({ noun, used, limit, className }: UsageMeterProps) {

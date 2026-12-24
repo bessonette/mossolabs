@@ -50,8 +50,8 @@ final readonly class Entitlements
             $plan !== null => config("billing.plans.$plan.limits", []),
             // Paying for a price this config does not list (a retired plan, a bad env):
             // never lock a paying customer out over our own configuration.
-            $status !== BillingStatus::Lapsed => ['workspaces' => null, 'members' => null, 'views' => null],
-            default => ['workspaces' => 0, 'members' => 0, 'views' => 0],
+            $status !== BillingStatus::Lapsed => ['workspaces' => null, 'members' => null, 'views' => null, 'submissions' => null],
+            default => ['workspaces' => 0, 'members' => 0, 'views' => 0, 'submissions' => 0],
         };
         foreach ($grant?->limits ?? [] as $key => $value) {
             // A grant only ever raises a limit.

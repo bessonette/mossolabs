@@ -51,6 +51,10 @@ export type Popup = Omit<Schemas['PopupResource'], 'data'> & { data: PopupDocume
 export type PopupSummary = Schemas['PopupSummaryResource']
 export type PopupRules = Schemas['PopupResource']['rules']
 export type PopupStats = Schemas['PopupStatsResource']
+export type FormSubmission = Schemas['FormSubmissionResource']
+export type SubmissionField = FormSubmission['fields'][number]
+export type SubmissionsOverview = Schemas['SubmissionsOverviewResource']
+export type SubmissionsDeleted = Schemas['SubmissionsDeletedResource']
 export type LinkCheck = Schemas['LinkCheckResource']
 export type StyleSettings = Style['settings']
 export type Invite = Schemas['InviteResource']
@@ -103,6 +107,11 @@ export type StoreTemplateBody = Schemas['StoreTemplateRequest']
 export type UpdateTemplateBody = Schemas['UpdateTemplateRequest']
 export type CheckLinksBody = Schemas['CheckLinksRequest']
 export type UpdatePreviewDataBody = Schemas['UpdatePreviewDataRequest']
+/**
+ * A list endpoint with `?per_page=` (Laravel's paginator envelope). Scramble documents such a
+ * route by its plain array, so the envelope is declared here; `meta` is what we read of it.
+ */
+export type Paginated<T> = { data: T[]; meta: { current_page: number; last_page: number; per_page: number; total: number } }
 export type StorePopupBody = Omit<Schemas['StorePopupRequest'], 'data'> & { data?: PopupDocument | null }
 export type UpdatePopupBody = Omit<Schemas['UpdatePopupRequest'], 'data'> & { data?: PopupDocument }
 // Scramble drops `nullable` inside the `gif` array: `gif.labels` may be null (no labels).

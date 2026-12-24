@@ -1,0 +1,32 @@
+meta {
+  name: Sign-up totals
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/submissions/overview
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~popup: 
+  ~q: 
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  For the list's filters (`popup`, `q`): how many are shown and how many are held back by
+  the plan's limit; and the agency's month so far (UTC) against that limit.
+}

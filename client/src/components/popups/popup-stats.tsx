@@ -29,11 +29,14 @@ export interface PopupStatsPanelProps {
   onDaysChange: (days: StatsRange) => void
   isPending?: boolean
   error?: unknown
+  /** The pop-up has a sign-up form: show its sign-ups (also shown whenever there are some). */
+  hasForm?: boolean
 }
 
-/** A published pop-up's views, clicks and closes on the client's site, by day. */
-export function PopupStatsPanel({ stats, days, onDaysChange, isPending, error }: PopupStatsPanelProps) {
+/** A published pop-up's views, clicks and closes on the client's site, by day, and its form's sign-ups. */
+export function PopupStatsPanel({ stats, days, onDaysChange, isPending, error, hasForm }: PopupStatsPanelProps) {
   const [asTable, setAsTable] = useState(false)
+  const signups = Boolean(hasForm || (stats && stats.totals.submits > 0))
 
   return (
     <div className="flex flex-col gap-5">
@@ -50,15 +53,18 @@ export function PopupStatsPanel({ stats, days, onDaysChange, isPending, error }:
         <PageLoader />
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-px border bg-border sm:grid-cols-4">
+          <dl className={cn('grid grid-cols-2 gap-px border bg-border', signups ? 'sm:grid-cols-3' : 'sm:grid-cols-4')}>
             <Figure label="Views" value={fmtNum(stats.totals.views)} />
             <Figure label="Clicks" value={fmtNum(stats.totals.clicks)} />
             <Figure label="Click rate" value={clickRate(stats.totals.views, stats.totals.clicks)} />
             <Figure label="Closes" value={fmtNum(stats.totals.closes)} />
+            {signups && <Figure label="Sign-ups" value={fmtNum(stats.totals.submits)} />}
+            {signups && <Figure label="Sign-up rate" value={clickRate(stats.totals.views, stats.totals.submits)} />}
           </dl>
-          {asTable ? <DailyTable stats={stats} /> : <ViewsChart stats={stats} />}
+          {asTable ? <DailyTable stats={stats} signups={signups} /> : <ViewsChart stats={stats} />}
           <p className="text-sm text-muted-foreground">
             Days in UTC. Counted from what visitors’ browsers report, so blockers can hide some. A view is one showing; the pop-up’s rules decide how often a visitor sees it.
+            {signups && ' Sign-ups are counted by the server as they are stored: one per person a day.'}
           </p>
         </>
       )}
@@ -129,17 +135,17 @@ function ViewsChart({ stats }: { stats: PopupStats }) {
       </div>
       {/* The same numbers for screen readers. */}
       <div className="sr-only">
-        <DailyTable stats={stats} />
+        <DailyTable stats={stats} signups={stats.totals.submits > 0} />
       </div>
     </figure>
   )
 }
 
-function DailyTable({ stats }: { stats: PopupStats }) {
+function DailyTable({ stats, signups }: { stats: PopupStats; signups: boolean }) {
   return (
     <div className="max-h-72 overflow-auto border">
       <table className="w-full text-sm tabular-nums">
-        <caption className="sr-only">Views, clicks and closes per day</caption>
+        <caption className="sr-only">Views, clicks and closes{signups ? ', and sign-ups,' : ''} per day</caption>
         <thead className="sticky top-0 bg-muted text-left">
           <tr>
             <th scope="col" className="px-3 py-2 font-medium">Day</th>
@@ -147,6 +153,7 @@ function DailyTable({ stats }: { stats: PopupStats }) {
             <th scope="col" className="px-3 py-2 text-right font-medium">Clicks</th>
             <th scope="col" className="px-3 py-2 text-right font-medium">Click rate</th>
             <th scope="col" className="px-3 py-2 text-right font-medium">Closes</th>
+            {signups && <th scope="col" className="px-3 py-2 text-right font-medium">Sign-ups</th>}
           </tr>
         </thead>
         <tbody>
@@ -157,6 +164,7 @@ function DailyTable({ stats }: { stats: PopupStats }) {
               <td className="px-3 py-1.5 text-right">{fmtNum(d.clicks)}</td>
               <td className="px-3 py-1.5 text-right">{clickRate(d.views, d.clicks)}</td>
               <td className="px-3 py-1.5 text-right">{fmtNum(d.closes)}</td>
+              {signups && <td className="px-3 py-1.5 text-right">{fmtNum(d.submits)}</td>}
             </tr>
           ))}
         </tbody>

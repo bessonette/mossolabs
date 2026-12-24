@@ -89,7 +89,7 @@ export function PlanPicker({
               </p>
               <p className="text-sm text-muted-foreground">{plan.summary}</p>
               <ul className="flex flex-col gap-1.5 text-sm">
-                {(['workspaces', 'members'] as const).map((k) => (
+                {(['workspaces', 'members', 'submissions'] as const).map((k) => (
                   <li key={k} className="flex items-center gap-2">
                     <Check className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                     {fmtLimit(plan.limits[k], k)}

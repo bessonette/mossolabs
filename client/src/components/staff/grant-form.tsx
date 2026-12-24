@@ -11,6 +11,7 @@ interface Values {
   workspaces: string
   members: string
   views: string
+  submissions: string
   note: string
   ends_on: string
 }
@@ -27,6 +28,12 @@ const optionalViews = z
   .trim()
   .refine((v) => v === '' || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= VIEWS_MAX), 'Enter a whole number of views, or leave it empty.')
 
+const SUBMISSIONS_MAX = 100_000_000
+const optionalSubmissions = z
+  .string()
+  .trim()
+  .refine((v) => v === '' || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= SUBMISSIONS_MAX), 'Enter a whole number of sign-ups, or leave it empty.')
+
 /** Today as `yyyy-mm-dd` in local time, what a date input gives. */
 const today = () => {
   const d = new Date()
@@ -39,16 +46,17 @@ const schema = z
     workspaces: optionalLimit,
     members: optionalLimit,
     views: optionalViews,
+    submissions: optionalSubmissions,
     note: z.string().trim().min(1, 'Say why. Other staff read it.').max(255, 'Keep the note under 255 characters.'),
     ends_on: z.string().refine((v) => v === '' || v >= today(), 'Pick today or a later date, or leave it empty.'),
   })
-  .refine((v) => v.plan !== '' || v.workspaces.trim() !== '' || v.members.trim() !== '' || v.views.trim() !== '', {
+  .refine((v) => v.plan !== '' || [v.workspaces, v.members, v.views, v.submissions].some((l) => l.trim() !== ''), {
     message: 'Choose a plan or raise a limit.',
     path: ['plan'],
   })
 
 const PLAN_OPTIONS: Option[] = [{ value: '', label: 'No plan change' }, ...toOptions(PLANS, PLAN_LABELS)]
-const FIELDS = ['plan', 'limits', 'limits.workspaces', 'limits.members', 'limits.views', 'note', 'ends_at'] as const
+const FIELDS = ['plan', 'limits', 'limits.workspaces', 'limits.members', 'limits.views', 'limits.submissions', 'note', 'ends_at'] as const
 
 /** The form's values as the API's body: empty limits left out, the end date at the end of that day. */
 function toGrantBody(value: Values): StoreGrantBody {
@@ -56,6 +64,7 @@ function toGrantBody(value: Values): StoreGrantBody {
     ...(value.workspaces.trim() ? { workspaces: Number(value.workspaces.trim()) } : {}),
     ...(value.members.trim() ? { members: Number(value.members.trim()) } : {}),
     ...(value.views.trim() ? { views: Number(value.views.trim()) } : {}),
+    ...(value.submissions.trim() ? { submissions: Number(value.submissions.trim()) } : {}),
   }
   const limits = Object.keys(raised).length ? raised : undefined
   return {
@@ -79,7 +88,7 @@ export interface GrantFormProps {
  */
 export function GrantForm({ onSubmit, error, isPending, className }: GrantFormProps) {
   const form = useAppForm({
-    defaultValues: { plan: '', workspaces: '', members: '', views: '', note: '', ends_on: '' } as Values,
+    defaultValues: { plan: '', workspaces: '', members: '', views: '', submissions: '', note: '', ends_on: '' } as Values,
     validationLogic: revalidateLogic(),
     validators: { onDynamic: schema },
     onSubmit: ({ value }) => onSubmit(toGrantBody(value)),
@@ -108,7 +117,7 @@ export function GrantForm({ onSubmit, error, isPending, className }: GrantFormPr
           />
         )}
       </form.AppField>
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2">
         <form.AppField name="workspaces">
           {(f) => (
             <f.TextField
@@ -145,6 +154,19 @@ export function GrantForm({ onSubmit, error, isPending, className }: GrantFormPr
               max={VIEWS_MAX}
               description="Raises the allowance before overage."
               serverError={server('limits.views')}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="submissions">
+          {(f) => (
+            <f.TextField
+              label="Sign-ups a month (optional)"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={SUBMISSIONS_MAX}
+              description="Raises how many the agency sees."
+              serverError={server('limits.submissions')}
             />
           )}
         </form.AppField>

@@ -103,7 +103,7 @@ test('publish a pop-up, see it on the client’s site, count views, clicks and c
   // The numbers: two views, one click, one close.
   await expect(async () => {
     const stats = await api(token, 'GET', `${base}/popups/${popup.id}/stats?days=7`)
-    expect(stats.totals).toEqual({ views: 2, clicks: 1, closes: 1 })
+    expect(stats.totals).toEqual({ views: 2, clicks: 1, closes: 1, submits: 0 })
   }).toPass({ timeout: 10_000 })
   await page.getByRole('button', { name: 'Stats' }).click()
   const statsDialog = page.getByRole('dialog', { name: 'Stats' })
@@ -231,4 +231,100 @@ test('countdowns and goals: made on their pages, shown live on the site, changed
   await page.goto(`/a/northwind-studio/w/${ws.slug}/goals`)
   await expect(page.getByRole('row', { name: /Food bank/ })).toContainText('$4,800 of $5,000 (96%)')
   await expect(page.getByRole('row', { name: /Food bank/ })).toContainText('1 pop-up, 1 live')
+})
+
+test('a sign-up form: published, filled in on the site, read, exported and deleted under Sign-ups', async ({ page, browser }) => {
+  const token = await apiLogin('admin')
+  const domain = `club-${uid()}.example`
+  const agency = '/agencies/northwind-studio'
+  const ws = await api(token, 'POST', `${agency}/workspaces`, { name: `Club ${uid()}` })
+  const base = `${agency}/workspaces/${ws.slug}`
+  await api(token, 'PATCH', base, { embed_domains: [domain] })
+  const popup = await api(token, 'POST', `${base}/popups`, {
+    name: 'Coffee club',
+    kind: 'modal',
+    rules: { trigger: 'load', frequency: 'always' },
+    data: {
+      root: { props: { close: true } },
+      content: [
+        { type: 'Heading', props: { id: 'Heading-1', text: 'Join the coffee club', level: 'h2' } },
+        {
+          type: 'Form',
+          props: {
+            id: 'Form-1',
+            button: 'Join the club',
+            done: 'You are in.',
+            layout: 'stacked',
+            labels: 'above',
+            fields: [
+              { type: 'EmailField', props: { id: 'EmailField-1', label: 'Email', placeholder: 'you@example.com' } },
+              { type: 'TextField', props: { id: 'TextField-1', label: 'First name', required: false, kind: 'given-name' } },
+              { type: 'SelectField', props: { id: 'SelectField-1', label: 'Brews with', options: 'Pour-over\nEspresso', required: true } },
+              { type: 'ConsentField', props: { id: 'ConsentField-1', text: 'I agree to receive emails.', required: true } },
+            ],
+          },
+        },
+      ],
+    },
+  })
+  await api(token, 'POST', `${base}/popups/${popup.id}/publish`)
+
+  // A visitor signs up. The browser's own checks hold the form until it is complete.
+  const visitor = await browser.newContext()
+  await serveSite(visitor, domain, ws.embed_key)
+  const site = await visitor.newPage()
+  const tokenFetched = site.waitForResponse((r) => r.url().includes(`/forms/${popup.id}/token`))
+  await site.goto(`http://${domain}/`)
+  const embed = site.locator('mosso-embed')
+  await expect(embed.getByRole('heading', { name: 'Join the coffee club' })).toBeVisible()
+  await tokenFetched
+  await embed.getByRole('textbox', { name: 'Email' }).fill('Maya@Example.com')
+  await embed.getByLabel('First name').fill('Maya')
+  await embed.getByLabel('Brews with').selectOption('Espresso')
+  await embed.getByRole('button', { name: 'Join the club' }).click()
+  await expect(embed.getByText('You are in.')).toBeHidden()
+  await embed.getByLabel('I agree to receive emails.').check()
+  // A form token must be two seconds old.
+  await site.waitForTimeout(2100)
+  const sent = site.waitForResponse((r) => r.url().endsWith(`/forms/${popup.id}`) && r.request().method() === 'POST')
+  await embed.getByRole('button', { name: 'Join the club' }).click()
+  expect((await sent).status()).toBe(200)
+  await expect(embed.getByText('You are in.')).toBeVisible()
+  await expect(embed.getByRole('textbox', { name: 'Email' })).toBeHidden()
+  // Signed up: it does not ask again, even set to show every time.
+  await site.reload()
+  await expect(site.getByRole('heading', { name: 'The shop' })).toBeVisible()
+  await site.waitForTimeout(1000)
+  await expect(embed).toHaveCount(0)
+  await visitor.close()
+
+  // Sign-ups: the person, their answers and their consent.
+  await injectToken(page, token)
+  await page.goto(`/a/northwind-studio/w/${ws.slug}/signups`)
+  const row = page.getByRole('row', { name: /maya@example\.com/ })
+  await expect(row).toContainText('Maya')
+  await expect(row).toContainText('Espresso')
+  await expect(row).toContainText('Agreed')
+  await expect(page.getByText('1 sign-up')).toBeVisible()
+
+  // The CSV.
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Export CSV' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(new RegExp(`^${ws.slug}-sign-ups-\\d{4}-\\d{2}-\\d{2}\\.csv$`))
+  const csv = await (await file.createReadStream()).toArray()
+  const text = Buffer.concat(csv).toString('utf8')
+  expect(text).toContain('maya@example.com,"Coffee club",/,Yes,"I agree to receive emails."')
+  expect(text.split('\n')[0]).toBe('"Signed up (UTC)",Email,Pop-up,Page,Consent,"Consent wording","Consented at (UTC)","First name","Brews with"')
+
+  // Stats count it.
+  const stats = await api(token, 'GET', `${base}/popups/${popup.id}/stats?days=7`)
+  expect(stats.totals.submits).toBe(1)
+
+  // A request to be forgotten.
+  await page.getByRole('button', { name: 'Delete a person' }).click()
+  await page.getByRole('dialog').getByLabel('Email address').fill('maya@example.com')
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete their sign-ups' }).click()
+  await expect(page.getByText('Deleted 1 sign-up from maya@example.com')).toBeVisible()
+  await expect(page.getByText('No sign-ups yet')).toBeVisible()
 })

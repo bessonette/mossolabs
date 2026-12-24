@@ -33,7 +33,7 @@ export const Yearly: Story = { args: { interval: 'year' } }
 export const EverythingFits: Story = {
   args: {
     plans: billingFixture.plans.map((p) => ({ ...p, fits: true })),
-    usage: { workspaces: { used: 1, limit: 10 }, members: { used: 1, limit: null } },
+    usage: { workspaces: { used: 1, limit: 10 }, members: { used: 1, limit: null }, submissions: { used: 0, limit: 5_000 } },
   },
 }
 export const OpeningCheckout: Story = { args: { pendingPlan: 'studio' } }

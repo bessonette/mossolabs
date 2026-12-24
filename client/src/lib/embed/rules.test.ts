@@ -73,6 +73,12 @@ describe('devices, dates and frequency', () => {
     expect(eligible({ rules: { ...RULES, frequency: 'once' } }, { ...visit, lastShown: NOW - DAY })).toBe(false)
   })
 
+  it('never asks someone who signed up through it again', () => {
+    const visit = { path: '/shop', viewportWidth: 1280, now: NOW, lastShown: NOW - 400 * DAY }
+    expect(eligible({ rules: { ...RULES, frequency: 'always' } }, { ...visit, signedUp: true })).toBe(false)
+    expect(eligible({ rules: { ...RULES, frequency: 'always' } }, { ...visit, signedUp: false })).toBe(true)
+  })
+
   it('gives each kind its place', () => {
     expect(['modal', 'slide_in', 'fullscreen', 'bar_top', 'bar_bottom'].map((k) => slotOf(k as never))).toEqual(['box', 'box', 'box', 'top', 'bottom'])
   })

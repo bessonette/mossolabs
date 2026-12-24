@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\FormSubmission;
 use Illuminate\Support\Facades\Schedule;
 
 // Sanctum only checks expiry at auth time; this deletes the rows.
@@ -12,3 +13,6 @@ Schedule::command('billing:usage')->dailyAt('03:00')->timezone('UTC')->withoutOv
 // The database cache store keeps expired entries until they are read again; the pop-up view
 // dedupe writes many that never are.
 Schedule::command('cache:prune-database')->hourly()->withoutOverlapping()->onOneServer();
+
+// Sign-ups from pop-up forms are kept 12 months (config/forms.php), then deleted.
+Schedule::command('model:prune', ['--model' => [FormSubmission::class]])->daily()->withoutOverlapping()->onOneServer();

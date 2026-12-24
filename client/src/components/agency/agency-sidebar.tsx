@@ -1,5 +1,5 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import { ArrowLeft, Blocks, Building2, CreditCard, History, Image, ListChecks, Mail, MailPlus, MessageSquare, Palette, Settings, Target, Timer, Users, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Blocks, Building2, CreditCard, History, Image, Inbox, ListChecks, Mail, MailPlus, MessageSquare, Palette, Settings, Target, Timer, Users, type LucideIcon } from 'lucide-react'
 import { RoleBadge } from '@/components/status-badge'
 import type { Agency } from '@/lib/api-client/types'
 import { canManage, isOwner } from '@/lib/constants'
@@ -21,6 +21,7 @@ const ADMIN = [
 const CLIENT = [
   { section: '', to: '/a/$agency/w/$workspace', label: 'Emails', icon: Mail, managers: false },
   { section: 'popups', to: '/a/$agency/w/$workspace/popups', label: 'Pop-ups', icon: MessageSquare, managers: false },
+  { section: 'signups', to: '/a/$agency/w/$workspace/signups', label: 'Sign-ups', icon: Inbox, managers: false },
   { section: 'countdowns', to: '/a/$agency/w/$workspace/countdowns', label: 'Countdowns', icon: Timer, managers: false },
   { section: 'goals', to: '/a/$agency/w/$workspace/goals', label: 'Goals', icon: Target, managers: false },
   { section: 'projects', to: '/a/$agency/w/$workspace/projects', label: 'Projects', icon: ListChecks, managers: false },

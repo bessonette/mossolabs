@@ -48,10 +48,12 @@ export interface VisitContext {
   viewportWidth: number
   now: number
   lastShown: number | null
+  /** This visitor signed up through its form (their browser keeps that): it never asks again. */
+  signedUp?: boolean
 }
 
 export const eligible = (p: Pick<EmbedPopup, 'rules'>, v: VisitContext): boolean =>
-  onPage(p.rules, v.path) && onDevice(p.rules, v.viewportWidth) && inWindow(p.rules, v.now) && dueByFrequency(p.rules, v.lastShown, v.now)
+  !v.signedUp && onPage(p.rules, v.path) && onDevice(p.rules, v.viewportWidth) && inWindow(p.rules, v.now) && dueByFrequency(p.rules, v.lastShown, v.now)
 
 /** Where a pop-up sits: at most one box (modal, slide-in, full screen) and one bar per edge at a time. */
 export const slotOf = (kind: EmbedPopup['kind']): 'box' | 'top' | 'bottom' => (kind === 'bar_top' ? 'top' : kind === 'bar_bottom' ? 'bottom' : 'box')

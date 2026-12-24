@@ -59,3 +59,29 @@ export interface EmbedEvent {
   v: number
   t: 'view' | 'click' | 'close'
 }
+
+/**
+ * Sign-up forms (server/app/Http/Controllers/EmbedFormController.php). The script fetches a token
+ * when a pop-up with a form shows (`GET /e/{key}/forms/{popup}/token`) and sends it with the
+ * sign-up, as text/plain JSON (a simple request): `POST /e/{key}/forms/{popup}`.
+ */
+export interface EmbedFormToken {
+  token: string
+}
+
+export interface EmbedSignUp {
+  token: string
+  /** By input name (the field element's id): text, a dropdown's option, or a checkbox's state. */
+  fields: Record<string, string | boolean>
+  /** The honeypot: always empty from a person. */
+  hp: string
+  /** The page's path (no query string). */
+  page: string
+}
+
+/** 200 `{ok: true}`; otherwise a message for the visitor and, for a 422, one per field id. 409: already sent. */
+export interface EmbedSignUpAnswer {
+  ok?: true
+  message?: string
+  errors?: Record<string, string>
+}

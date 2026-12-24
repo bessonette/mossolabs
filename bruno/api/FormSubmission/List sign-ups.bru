@@ -1,0 +1,33 @@
+meta {
+  name: List sign-ups
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/submissions
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~popup: 
+  ~q: 
+  ~per_page: 1
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Newest first. `popup` (an id) for one pop-up's, `q` to search the email addresses,
+  `per_page` (max 100) for pages.
+}

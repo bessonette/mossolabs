@@ -2156,6 +2156,360 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/submissions": {
+            "get": {
+                "operationId": "submissions.index",
+                "description": "Newest first. `popup` (an id) for one pop-up's, `q` to search the email addresses,\n`per_page` (max 100) for pages.",
+                "summary": "List sign-ups",
+                "tags": [
+                    "FormSubmission"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "popup",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 254
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `FormSubmissionResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/FormSubmissionResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "submissions.destroy-email",
+                "description": "Owners and admins: every sign-up from `email` in this client, held back ones too (for a\nrequest to be forgotten). Answers `{deleted}`, the number removed. Logged without the\naddress.",
+                "summary": "Delete everything one person sent",
+                "tags": [
+                    "FormSubmission"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "email",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 254
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SubmissionsDeletedResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SubmissionsDeletedResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/submissions/overview": {
+            "get": {
+                "operationId": "submissions.overview",
+                "description": "For the list's filters (`popup`, `q`): how many are shown and how many are held back by\nthe plan's limit; and the agency's month so far (UTC) against that limit.",
+                "summary": "Sign-up totals",
+                "tags": [
+                    "FormSubmission"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "popup",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 254
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`SubmissionsOverviewResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SubmissionsOverviewResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/submissions/export": {
+            "get": {
+                "operationId": "submissions.export",
+                "description": "Owners and admins. The list's filters apply; one column per question, labelled as the\nform last asked it. Logged.",
+                "summary": "Export sign-ups as CSV",
+                "tags": [
+                    "FormSubmission"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "popup",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 254
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "text/csv; charset=utf-8": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/submissions/{submission}": {
+            "delete": {
+                "operationId": "submissions.destroy",
+                "description": "Owners and admins. 204.",
+                "summary": "Delete a sign-up",
+                "tags": [
+                    "FormSubmission"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "submission",
+                        "in": "path",
+                        "required": true,
+                        "description": "The submission ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/agencies/{agency}/workspaces/{workspace}/goals": {
             "get": {
                 "operationId": "goal.index",
@@ -2666,7 +3020,7 @@
         "/agencies/{agency}/workspaces/{workspace}/popups/{popup}/publish": {
             "post": {
                 "operationId": "popups.publish",
-                "description": "Owners and admins, on a plan (402 `not_on_trial` on the trial). Renders the draft as it is\nsaved now (document, kind, rules) and puts it on the client's website: the embed serves\nthis snapshot until the next publish. 422 when the workspace lists no domains or the\npop-up is empty.",
+                "description": "Owners and admins, on a plan (402 `not_on_trial` on the trial). Renders the draft as it is\nsaved now (document, kind, rules) and puts it on the client's website: the embed serves\nthis snapshot until the next publish. 422 when the workspace lists no domains, the\npop-up is empty, or its form is not complete (one email field, fields inside the form).",
                 "summary": "Publish a pop-up",
                 "tags": [
                     "Popup"
@@ -2786,7 +3140,7 @@
         "/agencies/{agency}/workspaces/{workspace}/popups/{popup}/stats": {
             "get": {
                 "operationId": "popups.stats",
-                "description": "Views, clicks and closes on the client's site per UTC day, for the last `days` days\n(7, 30 or 90; default 30), today included. Counted from what visitors' browsers report.",
+                "description": "Views, clicks and closes on the client's site per UTC day, for the last `days` days\n(7, 30 or 90; default 30), today included. Counted from what visitors' browsers report;\n`submits` (sign-ups through its form) by the server as it stores them.",
                 "summary": "Show a pop-up's stats",
                 "tags": [
                     "Popup"
@@ -5867,11 +6221,30 @@
                                     "used",
                                     "limit"
                                 ]
+                            },
+                            "submissions": {
+                                "type": "object",
+                                "properties": {
+                                    "used": {
+                                        "type": "integer"
+                                    },
+                                    "limit": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "used",
+                                    "limit"
+                                ]
                             }
                         },
                         "required": [
                             "workspaces",
-                            "members"
+                            "members",
+                            "submissions"
                         ]
                     },
                     "metered": {
@@ -6037,12 +6410,19 @@
                                                 "integer",
                                                 "null"
                                             ]
+                                        },
+                                        "submissions": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
                                         }
                                     },
                                     "required": [
                                         "workspaces",
                                         "members",
-                                        "views"
+                                        "views",
+                                        "submissions"
                                     ]
                                 },
                                 "prices": {
@@ -6580,6 +6960,92 @@
                 ],
                 "title": "ForgotPasswordRequest"
             },
+            "FormSubmissionResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "popup_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "popup_name": {
+                        "type": "string"
+                    },
+                    "email": {
+                        "type": "string"
+                    },
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string"
+                                },
+                                "type": {
+                                    "type": "string"
+                                },
+                                "label": {
+                                    "type": "string"
+                                },
+                                "value": {
+                                    "type": [
+                                        "string",
+                                        "boolean"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "type",
+                                "label",
+                                "value"
+                            ]
+                        }
+                    },
+                    "consent_text": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "consented_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "page": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "popup_id",
+                    "popup_name",
+                    "email",
+                    "fields",
+                    "consent_text",
+                    "consented_at",
+                    "page",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "FormSubmissionResource"
+            },
             "GoalFormat": {
                 "type": "string",
                 "description": "How a goal's numbers are written.\n| |\n|---|\n| `number` <br/> 1,240 |\n| `currency` <br/> $1,240 (the goal's `currency`) |",
@@ -6680,6 +7146,9 @@
                                 "type": "integer"
                             },
                             "views": {
+                                "type": "integer"
+                            },
+                            "submissions": {
                                 "type": "integer"
                             }
                         }
@@ -7185,12 +7654,16 @@
                             },
                             "closes": {
                                 "type": "integer"
+                            },
+                            "submits": {
+                                "type": "integer"
                             }
                         },
                         "required": [
                             "views",
                             "clicks",
-                            "closes"
+                            "closes",
+                            "submits"
                         ]
                     },
                     "daily": {
@@ -7209,13 +7682,17 @@
                                 },
                                 "closes": {
                                     "type": "integer"
+                                },
+                                "submits": {
+                                    "type": "integer"
                                 }
                             },
                             "required": [
                                 "day",
                                 "views",
                                 "clicks",
-                                "closes"
+                                "closes",
+                                "submits"
                             ]
                         }
                     }
@@ -7269,6 +7746,9 @@
                     "clicks_30d": {
                         "type": "integer"
                     },
+                    "submits_30d": {
+                        "type": "integer"
+                    },
                     "created_at": {
                         "type": "string"
                     },
@@ -7285,6 +7765,7 @@
                     "published_at",
                     "views_30d",
                     "clicks_30d",
+                    "submits_30d",
                     "created_at",
                     "updated_at"
                 ],
@@ -8093,19 +8574,31 @@
                                 "type": "object",
                                 "properties": {
                                     "d": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
                                         "maxLength": 16
                                     },
                                     "h": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
                                         "maxLength": 16
                                     },
                                     "m": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
                                         "maxLength": 16
                                     },
                                     "s": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
                                         "maxLength": 16
                                     }
                                 }
@@ -8255,6 +8748,15 @@
                                 "description": "Views a month (metered; see config/billing.php `meters`).",
                                 "minimum": 1,
                                 "maximum": 1000000000
+                            },
+                            "submissions": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "description": "Form sign-ups a month the agency sees (past it they are kept but held back).",
+                                "minimum": 1,
+                                "maximum": 100000000
                             }
                         }
                     },
@@ -9109,6 +9611,60 @@
                 ],
                 "title": "StyleResource"
             },
+            "SubmissionsDeletedResource": {
+                "type": "object",
+                "properties": {
+                    "deleted": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "deleted"
+                ],
+                "title": "SubmissionsDeletedResource"
+            },
+            "SubmissionsOverviewResource": {
+                "type": "object",
+                "properties": {
+                    "visible": {
+                        "type": "integer"
+                    },
+                    "held": {
+                        "type": "integer"
+                    },
+                    "month": {
+                        "type": "object",
+                        "properties": {
+                            "used": {
+                                "type": "integer"
+                            },
+                            "limit": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "used",
+                            "limit"
+                        ]
+                    },
+                    "plan_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "visible",
+                    "held",
+                    "month",
+                    "plan_name"
+                ],
+                "title": "SubmissionsOverviewResource"
+            },
             "SyncWorkspaceMembersRequest": {
                 "type": "object",
                 "description": "PUT /agencies/{agency}/workspaces/{workspace}/members.",
@@ -9479,19 +10035,31 @@
                                 "type": "object",
                                 "properties": {
                                     "d": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
                                         "maxLength": 16
                                     },
                                     "h": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
                                         "maxLength": 16
                                     },
                                     "m": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
                                         "maxLength": 16
                                     },
                                     "s": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
                                         "maxLength": 16
                                     }
                                 }

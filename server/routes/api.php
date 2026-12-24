@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\BlockController;
 use App\Http\Controllers\Api\CountdownController;
 use App\Http\Controllers\Api\DeliverableController;
+use App\Http\Controllers\Api\FormSubmissionController;
 use App\Http\Controllers\Api\GoalController;
 use App\Http\Controllers\Api\InviteController;
 use App\Http\Controllers\Api\LinkCheckController;
@@ -123,6 +124,13 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
             Route::post('popups/{popup}/pause', [PopupController::class, 'pause'])->name('popups.pause');
             Route::get('popups/{popup}/stats', [PopupController::class, 'stats'])->name('popups.stats');
             Route::post('countdowns/preview', [CountdownController::class, 'preview'])->name('countdowns.preview');
+
+            // Sign-ups from pop-up forms: everyone who builds sees them, managers export and delete.
+            Route::get('submissions', [FormSubmissionController::class, 'index'])->name('submissions.index');
+            Route::get('submissions/overview', [FormSubmissionController::class, 'overview'])->name('submissions.overview');
+            Route::get('submissions/export', [FormSubmissionController::class, 'export'])->name('submissions.export');
+            Route::delete('submissions', [FormSubmissionController::class, 'destroyEmail'])->name('submissions.destroy-email');
+            Route::delete('submissions/{submission}', [FormSubmissionController::class, 'destroy'])->name('submissions.destroy');
 
             foreach (['templates' => TemplateController::class, 'blocks' => BlockController::class, 'styles' => StyleController::class, 'popups' => PopupController::class, 'countdowns' => CountdownController::class, 'goals' => GoalController::class] as $name => $controller) {
                 $key = '{'.rtrim($name, 's').'}';

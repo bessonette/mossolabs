@@ -1,0 +1,32 @@
+meta {
+  name: Delete everything one person sent
+  type: http
+  seq: 2
+}
+
+delete {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/submissions
+  body: none
+  auth: inherit
+}
+
+params:query {
+  email: 
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Owners and admins: every sign-up from `email` in this client, held back ones too (for a
+  request to be forgotten). Answers `{deleted}`, the number removed. Logged without the
+  address.
+}

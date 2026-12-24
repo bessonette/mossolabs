@@ -7,6 +7,7 @@ use App\Billing\Entitlements;
 use App\Billing\Usage;
 use App\Enums\UsageMonthStatus;
 use App\Models\Agency;
+use App\Models\FormSubmission;
 use App\Models\UsageInvoice;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -35,6 +36,7 @@ class BillingResource extends JsonResource
      *   usage: array{
      *     workspaces: array{used: int, limit: ?int},
      *     members: array{used: int, limit: ?int},
+     *     submissions: array{used: int, limit: ?int},
      *   },
      *   metered: array<array{meter: string, name: string, period: string, from: string, to: string, used: int, billable: int, included: ?int, overage: int, per: int, unit_amount: int, units: int, amount: int, billed: bool, review_at: ?int}>,
      *   usage_invoices: array<array{id: int, meter: string, period: string, used: int, included: int, overage: int, units: int, amount: int, currency: string, status: UsageMonthStatus}>,
@@ -43,7 +45,7 @@ class BillingResource extends JsonResource
      *     key: string,
      *     name: string,
      *     summary: string,
-     *     limits: array{workspaces: ?int, members: ?int, views: ?int},
+     *     limits: array{workspaces: ?int, members: ?int, views: ?int, submissions: ?int},
      *     prices: array{month: int, year: int}|null,
      *     fits: bool,
      *   }>,
@@ -69,6 +71,8 @@ class BillingResource extends JsonResource
             'usage' => [
                 'workspaces' => ['used' => $workspaces, 'limit' => $e->limit('workspaces')],
                 'members' => ['used' => $members, 'limit' => $e->limit('members')],
+                // Sign-ups from pop-up forms this month (UTC): past the limit they are kept but held back.
+                'submissions' => ['used' => FormSubmission::where('agency_id', $this->id)->where('created_at', '>=', now()->utc()->startOfMonth())->count(), 'limit' => $e->limit('submissions')],
             ],
             // This month so far (UTC), against what the plan includes.
             'metered' => collect(array_keys(config('billing.meters')))->map(fn (string $meter) => app(Usage::class)->summary($this->resource, $meter, null, $e))->all(),

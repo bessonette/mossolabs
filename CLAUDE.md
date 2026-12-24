@@ -240,6 +240,22 @@ navigates away).
     audit: keep that in mind before billing on them. `GET …/popups/{id}/stats?days=7|30|90` reads them
     (`build`), and the list carries `views_30d` / `clicks_30d`.
   - Pop-up images are hosted by the client (an https URL); we do not serve images to live sites.
+  - **Sign-up forms** (a `Form` element whose `fields` slot holds `EmailField`, `TextField`, `SelectField`,
+    `CheckboxField`, `ConsentField`): the render reads the form (`formSchema`, `lib/popups/form-schema.ts`) and
+    publishing stores it (`popups.published_form`, checked by `FormSchema`) or refuses with the render's `problems`
+    (one form, one Email field, every field inside it). The embed script fetches a form token as the pop-up shows
+    (`GET /e/{key}/forms/{popup}/token`) and sends the answers as text/plain JSON (`POST /e/{key}/forms/{popup}`,
+    `EmbedFormController`, `throttle:embed-form`: 10 a minute, 60 an hour per IP and site). `FormIntake` keeps every
+    layer: the origin and a served pop-up with a form, a honeypot (`mp_hp`; filled = thanked and dropped), the token
+    (`FormTokens`: signed, at least 2 s old, an hour at most, used once, and only once the answers pass), only the
+    published form's fields as text within limits, ceilings per pop-up a day and per agency a month
+    (`config/forms.php`), and the same email on the same pop-up the same UTC day updates that sign-up. A
+    `FormSubmission` keeps each answer with the label it was asked under and the consent wording; it is personal
+    data: never in the activity log (exports and deletes are logged, with a count), deleted after 12 months
+    (`model:prune`, daily). Past the plan's `submissions` limit a sign-up is kept but held back (`included`,
+    `month_seq`, `scopeVisible`) until the plan covers it; never refused for the limit. Routes
+    `…/workspaces/{workspace}/submissions` (list, `overview`, `export` as CSV with formula cells escaped, delete
+    one, delete by `email`): `build` to see, `WorkspacePolicy::manageSubmissions` (managers) to export or delete.
   - **Live elements** (`Countdown`, `Goal`; routes `…/workspaces/{workspace}/countdowns|goals/{id}`, `build`): data a
     pop-up shows that changes without a publish. An element names one by id (`countdown` / `goal` prop); the
     snapshot holds only its place (`data-mp-countdown`, `data-mp-goal`), publishing checks every one is set and
@@ -289,8 +305,9 @@ navigates away).
   - **Lapsed is read-only, not locked:** the `writable` middleware on the `agencies/{agency}` group answers 402
     `{message, code: read_only}` to members for anything but GET and DELETE (billing routes exempt; non-members
     still get the policy's 404). Open, export and delete always work. MCP writes call `McpContext::ensureWritable()`.
-  - **Limits** (`workspaces`, `members`, and the metered `views`; null = unlimited): call `ensureRoom($key, $used)` where the thing is
-    created (402 `limit_reached`). A new limit is a key in every plan's `limits` plus that one call.
+  - **Limits** (`workspaces`, `members`, the metered `views`, and `submissions`; null = unlimited): call `ensureRoom($key, $used)` where the thing is
+    created (402 `limit_reached`). A new limit is a key in every plan's `limits` plus that one call. `submissions`
+    (form sign-ups a month: 1k / 5k / 25k, Scale unlimited) is the exception: never refused, held back past it.
   - Plans and prices live in `config/billing.php`; Stripe price ids come from `STRIPE_PRICE_{PLAN}_{MONTH|YEAR}`.
     Scale has no price: staff grant it. Checkout refuses a plan smaller than what the agency already has.
   - We hold no card data: `BillingController` (owners only, `AgencyPolicy::manageBilling`) returns URLs for Stripe
@@ -383,7 +400,7 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   and workspaces under `/a/$agency/w/$workspace`.
 - **Navigation is one level at a time.** The top bar says where you are (`ContextCrumbs`: agency / client, each a
   switcher); `AgencySidebar` lists the pages of that level only: the agency's (Clients, Projects, then Members,
-  Invites, Activity, Settings, Billing), or, inside a client, that client's sections (Emails, Pop-ups, Countdowns, Goals, Projects,
+  Invites, Activity, Settings, Billing), or, inside a client, that client's sections (Emails, Pop-ups, Sign-ups, Countdowns, Goals, Projects,
   Blocks, Images, Styles, Settings) with "All clients" to go back. A new section is one entry in `agency-sidebar.tsx`;
   never add a second row of tabs under it. Full-height pages (the editors) have no sidebar.
 - **Words people read:** a workspace is a "client" and a template an "email" in every label, heading and message
@@ -453,6 +470,9 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
     reorders keys).
   - `render.tsx` (`renderPopup`, Puck's `Render` + `renderToStaticMarkup`) is the published HTML; the server runs it
     (`client/render/popup.ts`). Not exported from the index.
+  - Form and its fields (`forms.tsx`, `form-schema.ts`): plain HTML, each input named by its element's id, a
+    hidden honeypot, the thank-you (`data-mp-form-done`) hidden until the script shows it. Field elements go only
+    in a Form's slot (Columns disallow them; publishing refuses a stray one).
   - Countdown and Goal (`live.tsx`, `live-context.ts`): with no `LiveContext` (the published render) they draw
     only their place; in the editor `PopupEditor` provides the workspace's countdowns and goals, so the canvas
     ticks, and its pickers (`LivePicker`) list them. What one shows at a moment is `lib/embed/live.ts` (pure,
@@ -461,7 +481,8 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   - **The embed script** (`src/embed/loader.ts`, plain DOM, no React; `lib/embed/rules.ts` decides who sees what,
     unit-tested): mounts each pop-up in an open shadow root of a `mosso-embed` element with a constructed
     stylesheet (`adoptedStyleSheets`), so a site's CSS and CSP (no inline styles) do not touch it, one per slot
-    (box, top, bottom). It records what was shown in `localStorage` (`mosso:p{id}`) and nothing else; no
+    (box, top, bottom). It records what was shown in `localStorage` (`mosso:p{id}`), an evergreen countdown's start
+    (`mosso:c{id}`) and a sign-up (`mosso:s{id}`: that pop-up never shows to them again), and nothing else; no
     cookies. `e2e/embed.spec.ts` runs it on a fake client site served by Playwright.
   - Publish, Pause, the display rules and Stats sit in the editor's toolbar (`PublishControls`,
     `DisplayRulesDialog`, `PopupStatsPanel`); the domains and the snippet in the client's Settings (`WebsiteForm`).
@@ -531,7 +552,7 @@ Seeded users (password `passwordpassword`): `staff@mossolabs.example` (staff, in
 Northwind Studio (`northwind-studio`), `owner@`, `admin@` and `member@mossolabs.example`. Its workspaces are Aurora
 Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee only. Aurora Coffee has a brand
 style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, an image `hero.jpg`, two templates
-("December offer" wears Holiday), two pop-ups ("Winter roast", a draft modal, and "Free shipping bar", a live top bar with a month of stats; its website is `auroracoffee.example`), two
+("December offer" wears Holiday), three pop-ups ("Winter roast", a draft modal; "Free shipping bar", a live top bar with a month of stats; and "Coffee club", a live slide-in with a sign-up form and five sign-ups; its website is `auroracoffee.example`), two
 countdowns ("Winter roast ends", shown in "Winter roast", and an evergreen "First-visit offer") and a goal "Coffee for
 the food bank" ("Winter roast ends" has an email image look and a week of opens), and a project "Winter roast launch" with four deliverables in different states.
 
@@ -595,7 +616,8 @@ the client's website (Puck), whose source of truth is its Puck document.
   agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
   (Passport), so an agent connects without a pasted token; MCP tools for styles; goal values from an API or an integration (set by hand today); MCP
-  tools for countdowns and goals; ESP sending.
+  tools for countdowns and goals; ESP sending; sending sign-ups on (webhooks, ESP lists) and Cloudflare
+  Turnstile on forms.
   `legacy-platform/` (gitignored) is the previous prototype: take
   ideas from it, not code. It evaluates user MJML as Blade (remote code execution) and never enforces tenancy.
 

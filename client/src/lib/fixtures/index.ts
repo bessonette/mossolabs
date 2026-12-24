@@ -3,6 +3,8 @@
 import { ApiError } from '@/lib/api'
 import type {
   Countdown,
+  FormSubmission,
+  SubmissionsOverview,
   Goal,
   Activity,
   Agency,
@@ -78,10 +80,10 @@ export const lapsedSummaryFixture: BillingSummary = { status: 'lapsed', plan: nu
 
 /** The plans on offer (config/billing.php), for an agency with 3 workspaces and 4 people. */
 export const billingPlansFixture: Billing['plans'] = [
-  { key: 'solo', name: 'Solo', summary: 'One person, up to 3 clients.', limits: { workspaces: 3, members: 1, views: 25_000 }, prices: { month: 1900, year: 19000 }, fits: false },
-  { key: 'studio', name: 'Studio', summary: 'Your whole team, up to 10 clients.', limits: { workspaces: 10, members: null, views: 100_000 }, prices: { month: 5900, year: 59000 }, fits: true },
-  { key: 'agency', name: 'Agency', summary: 'Your whole team, up to 25 clients.', limits: { workspaces: 25, members: null, views: 500_000 }, prices: { month: 14900, year: 149000 }, fits: true },
-  { key: 'scale', name: 'Scale', summary: 'Unlimited clients, on terms agreed with us.', limits: { workspaces: null, members: null, views: null }, prices: null, fits: true },
+  { key: 'solo', name: 'Solo', summary: 'One person, up to 3 clients.', limits: { workspaces: 3, members: 1, views: 25_000, submissions: 1_000 }, prices: { month: 1900, year: 19000 }, fits: false },
+  { key: 'studio', name: 'Studio', summary: 'Your whole team, up to 10 clients.', limits: { workspaces: 10, members: null, views: 100_000, submissions: 5_000 }, prices: { month: 5900, year: 59000 }, fits: true },
+  { key: 'agency', name: 'Agency', summary: 'Your whole team, up to 25 clients.', limits: { workspaces: 25, members: null, views: 500_000, submissions: 25_000 }, prices: { month: 14900, year: 149000 }, fits: true },
+  { key: 'scale', name: 'Scale', summary: 'Unlimited clients, on terms agreed with us.', limits: { workspaces: null, members: null, views: null, submissions: null }, prices: null, fits: true },
 ]
 
 /** The views meter in December 2026 on Studio (100,000 included): under, then over. */
@@ -130,7 +132,7 @@ export const billingFixture: Billing = {
   cancelled: false,
   has_subscription: false,
   has_customer: false,
-  usage: { workspaces: { used: 3, limit: 10 }, members: { used: 4, limit: null } },
+  usage: { workspaces: { used: 3, limit: 10 }, members: { used: 4, limit: null }, submissions: { used: 412, limit: 5_000 } },
   metered: [{ ...meteredFixture, used: 0, billable: 0, billed: false }],
   usage_invoices: [],
   currency: 'usd',
@@ -153,7 +155,7 @@ export const compedBillingFixture: Billing = {
   ...billingFixture,
   ...billingSummaryFixture,
   interval: null,
-  usage: { workspaces: { used: 3, limit: 25 }, members: { used: 4, limit: null } },
+  usage: { workspaces: { used: 3, limit: 25 }, members: { used: 4, limit: null }, submissions: { used: 1_930, limit: 25_000 } },
   metered: [{ ...meteredOverFixture, included: 500_000, used: 514_000, billable: 0, overage: 0, units: 0, amount: 0, billed: false }],
 }
 /** The trial ended with no plan: read-only, limits at zero. */
@@ -161,7 +163,7 @@ export const lapsedBillingFixture: Billing = {
   ...billingFixture,
   ...lapsedSummaryFixture,
   has_customer: true,
-  usage: { workspaces: { used: 3, limit: 0 }, members: { used: 4, limit: 0 } },
+  usage: { workspaces: { used: 3, limit: 0 }, members: { used: 4, limit: 0 }, submissions: { used: 0, limit: 0 } },
   metered: [{ ...meteredFixture, used: 0, included: 0, billed: false }],
 }
 
@@ -821,10 +823,10 @@ export const popupStatsFixture: PopupStats = (() => {
   const daily = Array.from({ length: 30 }, (_, i) => {
     const day = new Date(Date.UTC(2026, 10, 24 + i)).toISOString().slice(0, 10)
     const views = i < 9 ? 0 : Math.round(380 + 220 * Math.sin(i / 1.2) + (i === 10 ? 900 : 0) + i * 12)
-    return { day, views, clicks: Math.round(views * 0.031), closes: Math.round(views * 0.42) }
+    return { day, views, clicks: Math.round(views * 0.031), closes: Math.round(views * 0.42), submits: Math.round(views * 0.018) }
   })
-  const sum = (k: 'views' | 'clicks' | 'closes') => daily.reduce((n, d) => n + d[k], 0)
-  return { days: 30, from: daily[0].day, to: daily[29].day, totals: { views: sum('views'), clicks: sum('clicks'), closes: sum('closes') }, daily }
+  const sum = (k: 'views' | 'clicks' | 'closes' | 'submits') => daily.reduce((n, d) => n + d[k], 0)
+  return { days: 30, from: daily[0].day, to: daily[29].day, totals: { views: sum('views'), clicks: sum('clicks'), closes: sum('closes'), submits: sum('submits') }, daily }
 })()
 
 export const popupRulesFixture: PopupRules = {
@@ -864,9 +866,9 @@ export const livePopupFixture: Popup = {
 }
 
 export const popupsFixture: PopupSummary[] = [
-  { ...builderDates, id: 1, name: 'Winter roast', kind: 'modal', status: 'draft', version: 0, published_at: null, views_30d: 0, clicks_30d: 0 },
-  { ...builderDates, id: 2, name: 'Free shipping bar', kind: 'bar_top', status: 'live', version: 2, published_at: '2026-12-18T10:00:00.000000Z', views_30d: 12840, clicks_30d: 391 },
-  { ...builderDates, id: 3, name: 'Newsletter nudge', kind: 'slide_in', status: 'paused', version: 1, published_at: '2026-12-01T10:00:00.000000Z', views_30d: 2210, clicks_30d: 0 },
+  { ...builderDates, id: 1, name: 'Winter roast', kind: 'modal', status: 'draft', version: 0, published_at: null, views_30d: 0, clicks_30d: 0, submits_30d: 0 },
+  { ...builderDates, id: 2, name: 'Free shipping bar', kind: 'bar_top', status: 'live', version: 2, published_at: '2026-12-18T10:00:00.000000Z', views_30d: 12840, clicks_30d: 391, submits_30d: 0 },
+  { ...builderDates, id: 3, name: 'Newsletter nudge', kind: 'slide_in', status: 'paused', version: 1, published_at: '2026-12-01T10:00:00.000000Z', views_30d: 2210, clicks_30d: 0, submits_30d: 46 },
 ]
 
 // ---- Countdowns and goals ---------------------------------------------------------------
@@ -906,3 +908,52 @@ export const goalsFixture: Goal[] = [
   },
   { id: 8, name: 'Pledges', current: 412, target: 1000, format: 'number', currency: null, used_by: [], created_at: '2026-12-01T10:00:00.000000Z', updated_at: '2026-12-01T10:00:00.000000Z' },
 ]
+
+// ---- Sign-ups (pop-up forms) ------------------------------------------------------------------
+
+const signUp = (id: number, email: string, extra: Partial<FormSubmission> = {}): FormSubmission => ({
+  id,
+  popup_id: 1,
+  popup_name: 'Winter roast',
+  email,
+  fields: [
+    { id: 'EmailField-1', type: 'email', label: 'Email', value: email },
+    { id: 'TextField-1', type: 'text', label: 'First name', value: email.split('@')[0].replace(/^./, (c) => c.toUpperCase()) },
+    { id: 'SelectField-1', type: 'select', label: 'Brews with', value: 'Pour-over' },
+    { id: 'ConsentField-1', type: 'consent', label: 'I agree to receive emails from Aurora Coffee.', value: true },
+  ],
+  consent_text: 'I agree to receive emails from Aurora Coffee.',
+  consented_at: '2026-12-20T14:02:11.000000Z',
+  page: '/shop/winter-roast',
+  created_at: '2026-12-20T14:02:11.000000Z',
+  updated_at: '2026-12-20T14:02:11.000000Z',
+  ...extra,
+})
+
+export const submissionsFixture: FormSubmission[] = [
+  signUp(3, 'maya@example.com', { created_at: '2026-12-22T09:15:00.000000Z' }),
+  signUp(2, 'jonas@example.com', {
+    popup_id: null,
+    popup_name: 'Autumn list (deleted)',
+    consent_text: null,
+    consented_at: null,
+    page: null,
+    fields: [
+      { id: 'EmailField-1', type: 'email', label: 'Email', value: 'jonas@example.com' },
+      { id: 'CheckboxField-1', type: 'checkbox', label: 'Send me the monthly roundup', value: false },
+    ],
+  }),
+  signUp(1, 'ada@example.com'),
+]
+
+export const submissionsOverviewFixture: SubmissionsOverview = { visible: 3, held: 0, month: { used: 412, limit: 5000 }, plan_name: 'Studio' }
+
+/** Saw the consent box and left it unticked. */
+export const declinedSubmissionFixture: FormSubmission = signUp(4, 'lea@example.com', {
+  consent_text: null,
+  consented_at: null,
+  fields: [
+    { id: 'EmailField-1', type: 'email', label: 'Email', value: 'lea@example.com' },
+    { id: 'ConsentField-1', type: 'consent', label: 'I agree to receive emails from Aurora Coffee.', value: false },
+  ],
+})

@@ -11,6 +11,11 @@
  * It reports each showing, click and close (POST /e/{key}/events): the pop-up's id, version and
  * what happened, nothing about the visitor or the page.
  *
+ * A pop-up with a sign-up form (`data-mp-form`) fetches a form token as it shows and sends the
+ * answers with it (POST /e/{key}/forms/{id}). Then the form gives way to its thank-you, and
+ * `mosso:s{id}` keeps that visitor from being asked again. What the visitor typed goes only to
+ * our server, and the server's messages are shown as text.
+ *
  * Countdowns and goals are filled in from the config (their values as they are now) before a
  * pop-up shows; a countdown ticks every second and, at zero, does what its `after` says. An
  * evergreen countdown starts on this visitor's first view of it (`mosso:c{id}` in localStorage).
@@ -20,7 +25,7 @@
  * own server render (text escaped, links checked), never anything from the page or a visitor.
  * Bundled by `npm run build:render` into server/resources/embed/loader.js.
  */
-import type { EmbedConfig, EmbedCountdown, EmbedEvent, EmbedGoal, EmbedPopup } from '@/lib/embed/contract'
+import type { EmbedConfig, EmbedCountdown, EmbedEvent, EmbedFormToken, EmbedGoal, EmbedPopup, EmbedSignUp, EmbedSignUpAnswer } from '@/lib/embed/contract'
 import { COUNTDOWN_UNITS, countdownEnd, countdownParts, goalFillCss, goalShare, goalText, pad, type CountdownUnit } from '@/lib/embed/live'
 import { eligible, slotOf } from '@/lib/embed/rules'
 
@@ -159,6 +164,86 @@ function fillLive(root: ShadowRoot, sheet: CSSStyleSheet, onEnded: () => void): 
 
 /** Set by start(): where to report events. Fire and forget; `keepalive` lets a click's report outlive the page. */
 let report: (p: EmbedPopup, t: EmbedEvent['t']) => void = () => undefined
+/** Set by start(): `{base}/e/{key}`, where the forms send. */
+let site = ''
+
+const NOT_SENT = 'This form could not be sent. Try again in a moment.'
+
+/** Wires the pop-up's sign-up form, if it has one: a token now, the answers on submit. */
+function wireForm(root: ShadowRoot, p: EmbedPopup): void {
+  const form = root.querySelector<HTMLFormElement>('form[data-mp-form]')
+  if (!form || !site) return
+  const done = root.querySelector<HTMLElement>('[data-mp-form-done]')
+  const error = form.querySelector<HTMLElement>('[data-mp-form-error]')
+  const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')
+
+  const fetchToken = (): Promise<string | null> =>
+    fetch(`${site}/forms/${p.id}/token`, { credentials: 'omit', mode: 'cors' })
+      .then((r) => (r.ok ? (r.json() as Promise<EmbedFormToken>) : null))
+      .then((d) => (d && typeof d.token === 'string' ? d.token : null))
+      .catch(() => null)
+  let token = fetchToken()
+  const say = (message: string) => {
+    if (!error) return
+    error.textContent = message
+    error.hidden = message === ''
+  }
+
+  let busy = false
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (busy) return
+    busy = true
+    if (button) button.disabled = true
+    say('')
+    form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'))
+
+    const fields: EmbedSignUp['fields'] = {}
+    let hp = ''
+    for (const el of Array.from(form.elements)) {
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLSelectElement) || !el.name) continue
+      if (el.name === 'mp_hp') hp = el.value
+      else fields[el.name] = el instanceof HTMLInputElement && el.type === 'checkbox' ? el.checked : el.value
+    }
+
+    const send = async () => {
+      const t = await token
+      if (!t) {
+        token = fetchToken()
+        return say(NOT_SENT)
+      }
+      const body: EmbedSignUp = { token: t, fields, hp, page: window.location.pathname }
+      const res = await fetch(`${site}/forms/${p.id}`, { method: 'POST', body: JSON.stringify(body), credentials: 'omit', mode: 'cors', headers: { 'Content-Type': 'text/plain' } })
+      const answer = (await res.json().catch(() => ({}))) as EmbedSignUpAnswer
+      // 409: this token already signed someone up (a second click): that is a sign-up too.
+      if (res.ok || res.status === 409) {
+        form.hidden = true
+        if (done) done.hidden = false
+        storage.set(`s${p.id}`, String(Date.now()))
+        return
+      }
+      if (res.status === 422 && answer.errors) {
+        const ids = Object.keys(answer.errors)
+        ids.forEach((id) => {
+          const el = form.elements.namedItem(id)
+          if (el instanceof HTMLElement) el.setAttribute('aria-invalid', 'true')
+        })
+        const first = form.elements.namedItem(ids[0] ?? '')
+        if (first instanceof HTMLElement) first.focus()
+        return say(typeof answer.errors[ids[0]] === 'string' ? answer.errors[ids[0]] : NOT_SENT)
+      }
+      // The token was refused (expired, not this pop-up's) or the form is gone: a new one for a retry.
+      if (res.status === 403 || res.status === 404) token = fetchToken()
+      say(typeof answer.message === 'string' ? answer.message : NOT_SENT)
+    }
+    send()
+      .catch(() => say(NOT_SENT))
+      .finally(() => {
+        busy = false
+        if (button) button.disabled = false
+      })
+  })
+}
 
 function mount(p: EmbedPopup): void {
   const slot = slotOf(p.kind)
@@ -205,6 +290,8 @@ function mount(p: EmbedPopup): void {
     return mountNext(slot)
   }
 
+  wireForm(root, p)
+
   root.addEventListener('click', (e) => {
     const target = e.target instanceof Element ? e.target : null
     if (!target) return
@@ -220,7 +307,7 @@ function mount(p: EmbedPopup): void {
   report(p, 'view')
 
   if (blocking) {
-    const first = root.querySelector<HTMLElement>('a[href], button')
+    const first = root.querySelector<HTMLElement>('input:not([tabindex="-1"]), select, a[href], button')
     first?.focus({ preventScroll: true })
   }
 }
@@ -283,6 +370,7 @@ async function start(script: HTMLScriptElement | null): Promise<void> {
   const key = script?.dataset.site
   if (!script || !key || !/^[a-z0-9]{8,32}$/.test(key)) return
   const base = new URL(script.src).origin
+  site = `${base}/e/${key}`
 
   report = (p, t) => {
     const body = JSON.stringify({ events: [{ p: p.id, v: p.version, t } satisfies EmbedEvent] })
@@ -302,7 +390,7 @@ async function start(script: HTMLScriptElement | null): Promise<void> {
 
   for (const p of config.popups ?? []) {
     const last = Number(storage.get(`p${p.id}`)) || null
-    const visit = { path: window.location.pathname, viewportWidth: window.innerWidth, now, lastShown: last }
+    const visit = { path: window.location.pathname, viewportWidth: window.innerWidth, now, lastShown: last, signedUp: storage.get(`s${p.id}`) !== null }
     if (eligible(p, visit) && !endedOut(p)) arm(p, () => mount(p))
   }
 }

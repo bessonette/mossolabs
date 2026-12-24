@@ -22,7 +22,7 @@ import { isApiError } from '@/lib/api'
 import { canManage, POPUP_KIND_LABELS, POPUP_KINDS, toOptions } from '@/lib/constants'
 import { plural } from '@/lib/format'
 import { errorMessage } from '@/lib/errors'
-import { popupDefaults, sameDocument, savedForm, type PopupDocument } from '@/lib/popups'
+import { nodes, popupDefaults, sameDocument, savedForm, type PopupDocument } from '@/lib/popups'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace_/popups/$popup')({
   staticData: { fullHeight: true },
@@ -92,6 +92,7 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
   const [confirmPublish, setConfirmPublish] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
   const [statsOpen, setStatsOpen] = useState(false)
+  const hasForm = useMemo(() => [...nodes(draft.data.content ?? [])].some((n) => n.type === 'Form'), [draft.data])
   const [statsDays, setStatsDays] = useState<StatsRange>(30)
   const stats = usePopupStats(agency, workspace, popup.id, statsDays, statsOpen)
   const site = domains.length === 0 ? 'the client’s site' : domains.length === 1 ? domains[0] : `${domains[0]} and ${plural(domains.length - 1, 'other domain')}`
@@ -143,7 +144,12 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
             <DialogTitle>Stats</DialogTitle>
             <DialogDescription>“{popup.name}” on the client’s site.</DialogDescription>
           </DialogHeader>
-          <PopupStatsPanel stats={stats.data} days={statsDays} onDaysChange={setStatsDays} isPending={stats.isPending} error={stats.error} />
+          <PopupStatsPanel stats={stats.data} days={statsDays} onDaysChange={setStatsDays} isPending={stats.isPending} error={stats.error} hasForm={hasForm} />
+          {hasForm && (
+            <Link to="/a/$agency/w/$workspace/signups" params={{ agency, workspace }} search={{ popup: popup.id }} className="text-sm underline underline-offset-4">
+              See this pop-up’s sign-ups
+            </Link>
+          )}
         </DialogContent>
       </Dialog>
       <DisplayRulesDialog

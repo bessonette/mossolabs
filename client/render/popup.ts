@@ -4,7 +4,7 @@
  * server/resources/render/popup.cjs by `npm run build:render`. App\\Services\\PopupRenderer is
  * the only caller.
  *
- *   {"doc":{root,content},"kind":"modal"} -> {"html":…,"css":…}
+ *   {"doc":{root,content},"kind":"modal"} -> {"html":…,"css":…,"form":{…}|null,"problems":[…]}
  *
  * It reads no files and opens no sockets.
  */

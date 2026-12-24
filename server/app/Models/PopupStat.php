@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property int $views
  * @property int $clicks
  * @property int $closes
+ * @property int $submits sign-ups through its form (FormIntake)
  */
 class PopupStat extends Model
 {
@@ -26,7 +27,7 @@ class PopupStat extends Model
 
     protected function casts(): array
     {
-        return ['views' => 'integer', 'clicks' => 'integer', 'closes' => 'integer'];
+        return ['views' => 'integer', 'clicks' => 'integer', 'closes' => 'integer', 'submits' => 'integer'];
     }
 
     /** Stored as a plain `Y-m-d` (as the upsert writes it), so ranges compare the same on SQLite and Postgres. */

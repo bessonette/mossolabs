@@ -25,6 +25,7 @@ class PopupSummaryResource extends JsonResource
      *   published_at: ?string,
      *   views_30d: int,
      *   clicks_30d: int,
+     *   submits_30d: int,
      *   created_at: string,
      *   updated_at: string,
      * }
@@ -41,6 +42,7 @@ class PopupSummaryResource extends JsonResource
             // On the client's site over the last 30 UTC days (PopupController::index sums them).
             'views_30d' => (int) ($this->views_30d ?? 0),
             'clicks_30d' => (int) ($this->clicks_30d ?? 0),
+            'submits_30d' => (int) ($this->submits_30d ?? 0),
             'created_at' => $this->created_at?->toJSON(),
             'updated_at' => $this->updated_at?->toJSON(),
         ];

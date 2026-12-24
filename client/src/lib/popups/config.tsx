@@ -5,6 +5,8 @@ import { ALIGNS } from './css'
 import { FALLBACK_DEFAULTS, type PopupDefaults } from './document'
 import { COUNTDOWN_UNITS, type CountdownUnits } from '@/lib/embed/live'
 import { COUNTDOWN_UNIT_LABELS } from '@/lib/live-elements'
+import { FIELD_COMPONENTS, FORM_EXTRAS, TEXT_KINDS, TEXT_KIND_LABELS } from './form-schema'
+import { CheckView, EmailView, FormView, SelectView, TextInputView } from './forms'
 import { CountdownView, GoalView } from './live'
 import { DEFAULT_GOAL_TEXT } from './live-context'
 import { href, idClass, imageSrc, oneOf, text } from './sanitize'
@@ -19,7 +21,8 @@ import { href, idClass, imageSrc, oneOf, text } from './sanitize'
  * - every element is `inline` (it takes Puck's drag ref itself) so the editor adds no wrapper
  *   the published pop-up does not have.
  * Data attributes the embed script reads: `data-mp-click` (a tracked click, by element id),
- * `data-mp-close`, and the places of live elements (`data-mp-countdown`, `data-mp-goal`: live.tsx).
+ * `data-mp-close`, the places of live elements (`data-mp-countdown`, `data-mp-goal`: live.tsx)
+ * and the sign-up form (`data-mp-form`: forms.tsx).
  */
 
 type Align = '' | (typeof ALIGNS)[number]
@@ -46,6 +49,25 @@ export type PopupProps = {
     align: Align
   }
   Goal: { goal: number | null; text: string; position: 'above' | 'below'; height: number; barColor: string; trackColor: string; color: string; radius: number; align: Align }
+  Form: {
+    fields: Slot
+    layout: 'stacked' | 'inline'
+    labels: 'above' | 'hidden'
+    button: string
+    buttonBackground: string
+    buttonColor: string
+    radius: number
+    full: boolean
+    fieldBackground: string
+    fieldColor: string
+    fieldBorder: string
+    done: string
+  }
+  EmailField: { label: string; placeholder: string }
+  TextField: { label: string; placeholder: string; required: boolean; kind: (typeof TEXT_KINDS)[number] }
+  SelectField: { label: string; placeholder: string; options: string; required: boolean }
+  CheckboxField: { label: string; required: boolean }
+  ConsentField: { text: string; required: boolean }
 }
 
 export type PopupRootProps = {
@@ -102,6 +124,7 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
     categories: {
       content: { title: 'Content', components: ['Heading', 'Text', 'Button', 'Image'] },
       live: { title: 'Live data', components: ['Countdown', 'Goal'] },
+      form: { title: 'Sign-up form', components: ['Form', ...FIELD_COMPONENTS] },
       layout: { title: 'Layout', components: ['Columns', 'Spacer'] },
     },
     root: {
@@ -251,8 +274,8 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
         label: 'Columns',
         inline: true,
         fields: {
-          left: { type: 'slot', label: 'Left', disallow: ['Columns'] },
-          right: { type: 'slot', label: 'Right', disallow: ['Columns'] },
+          left: { type: 'slot', label: 'Left', disallow: ['Columns', ...FIELD_COMPONENTS] },
+          right: { type: 'slot', label: 'Right', disallow: ['Columns', ...FIELD_COMPONENTS] },
           gap: number('Gap (px)', 0, 64),
           stack: yesNo('Stack on phones'),
         },
@@ -323,6 +346,93 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
           align: '',
         },
         render: ({ id, goal, text: t, position, puck }) => <GoalView id={id} goal={goal} text={t} position={position} dragRef={puck.dragRef} editing={puck.isEditing} />,
+      },
+      Form: {
+        label: 'Form',
+        inline: true,
+        fields: {
+          fields: { type: 'slot', label: 'Fields', allow: [...FIELD_COMPONENTS, ...FORM_EXTRAS] },
+          layout: { type: 'radio', label: 'Layout', options: [{ label: 'Stacked', value: 'stacked' }, { label: 'One row', value: 'inline' }] },
+          labels: { type: 'radio', label: 'Labels', options: [{ label: 'Above', value: 'above' }, { label: 'Hidden', value: 'hidden' }] },
+          button: { type: 'text', label: 'Button' },
+          buttonBackground: colour('Button background'),
+          buttonColor: colour('Button text colour'),
+          radius: number('Corner radius (px)', 0, 48),
+          full: yesNo('Full-width button'),
+          fieldBackground: colour('Field background'),
+          fieldColor: colour('Field text colour'),
+          fieldBorder: colour('Field border'),
+          done: { type: 'textarea', label: 'Thank-you message' },
+        },
+        defaultProps: {
+          fields: [
+            // No id: Puck gives each inserted element its own.
+            { type: 'EmailField', props: { label: 'Email', placeholder: 'you@example.com' } },
+          ] as unknown as Slot,
+          layout: 'stacked',
+          labels: 'above',
+          button: 'Sign up',
+          buttonBackground: defaults.buttonBackground,
+          buttonColor: defaults.buttonColor,
+          radius: defaults.buttonRadius,
+          full: true,
+          fieldBackground: '',
+          fieldColor: '',
+          fieldBorder: '',
+          done: 'Thanks. You are on the list.',
+        },
+        render: ({ id, fields: Fields, layout, labels, button, done, puck }) => (
+          <FormView id={id} Fields={Fields} layout={layout} labels={labels} button={button} done={done} dragRef={puck.dragRef} editing={puck.isEditing} />
+        ),
+      },
+      EmailField: {
+        label: 'Email',
+        inline: true,
+        fields: { label: { type: 'text', label: 'Label' }, placeholder: { type: 'text', label: 'Placeholder' } },
+        defaultProps: { label: 'Email', placeholder: 'you@example.com' },
+        render: ({ id, label, placeholder, puck }) => <EmailView id={id} label={label} placeholder={placeholder} required dragRef={puck.dragRef} editing={puck.isEditing} />,
+      },
+      TextField: {
+        label: 'Text field',
+        inline: true,
+        fields: {
+          label: { type: 'text', label: 'Label' },
+          placeholder: { type: 'text', label: 'Placeholder' },
+          kind: { type: 'select', label: 'Asks for', options: TEXT_KINDS.map((value) => ({ label: TEXT_KIND_LABELS[value], value })) },
+          required: yesNo('Required'),
+        },
+        defaultProps: { label: 'First name', placeholder: '', required: false, kind: 'given-name' },
+        render: ({ id, label, placeholder, required, kind, puck }) => (
+          <TextInputView id={id} label={label} placeholder={placeholder} required={required} kind={kind} dragRef={puck.dragRef} editing={puck.isEditing} />
+        ),
+      },
+      SelectField: {
+        label: 'Dropdown',
+        inline: true,
+        fields: {
+          label: { type: 'text', label: 'Label' },
+          options: { type: 'textarea', label: 'Options (one per line)' },
+          placeholder: { type: 'text', label: 'Placeholder' },
+          required: yesNo('Required'),
+        },
+        defaultProps: { label: 'Interested in', options: 'Coffee\nTea', placeholder: 'Choose…', required: false },
+        render: ({ id, label, options, placeholder, required, puck }) => (
+          <SelectView id={id} label={label} options={options} placeholder={placeholder} required={required} dragRef={puck.dragRef} editing={puck.isEditing} />
+        ),
+      },
+      CheckboxField: {
+        label: 'Checkbox',
+        inline: true,
+        fields: { label: { type: 'text', label: 'Label' }, required: yesNo('Required') },
+        defaultProps: { label: 'Send me the monthly roundup', required: false },
+        render: ({ id, label, required, puck }) => <CheckView id={id} label={label} required={required} dragRef={puck.dragRef} editing={puck.isEditing} />,
+      },
+      ConsentField: {
+        label: 'Consent',
+        inline: true,
+        fields: { text: { type: 'textarea', label: 'Wording (stored with each sign-up)' }, required: yesNo('Required') },
+        defaultProps: { text: 'I agree to receive emails. I can unsubscribe at any time.', required: true },
+        render: ({ id, text: t, required, puck }) => <CheckView id={id} label={t} required={required} consent dragRef={puck.dragRef} editing={puck.isEditing} />,
       },
     },
   }

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\PopupStatus;
 use App\Models\Popup;
 use App\Models\User;
+use App\Services\Forms\FormSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -32,14 +33,21 @@ class PopupPublisher
         $refs = $this->liveRefs($popup);
 
         try {
-            ['html' => $html, 'css' => $css] = $this->renderer->render($popup->data, $popup->kind);
+            ['html' => $html, 'css' => $css, 'form' => $form, 'problems' => $problems] = $this->renderer->render($popup->data, $popup->kind);
+            if ($problems !== []) {
+                throw ValidationException::withMessages(['popup' => $problems[0]]);
+            }
+            $schema = $form === null ? null : FormSchema::from($form);
+            if ($form !== null && $schema === null) {
+                throw new RenderFailed('The render returned a form FormSchema does not accept.');
+            }
         } catch (RenderFailed $e) {
             report($e);
             // Nothing the person publishing can fix: say so, keep the draft, keep what is live.
             throw new HttpException(503, 'The pop-up could not be prepared for the site, so nothing was published. Try again in a minute.', $e);
         }
 
-        DB::transaction(function () use ($popup, $user, $html, $css, $refs) {
+        DB::transaction(function () use ($popup, $user, $html, $css, $refs, $schema) {
             $popup->forceFill([
                 'status' => PopupStatus::Live,
                 'published_html' => $html,
@@ -47,6 +55,8 @@ class PopupPublisher
                 'published_rules' => $popup->rules,
                 'published_kind' => $popup->kind,
                 'published_refs' => $refs,
+                // What a sign-up through its form may carry (FormIntake holds each to it).
+                'published_form' => $schema,
                 'published_hash' => $popup->draftHash(),
                 'version' => $popup->version + 1,
                 'published_at' => now(),

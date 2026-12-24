@@ -35,8 +35,13 @@ export function daysLeft(endsAt: string | null | undefined, now: Date = new Date
 /** "today" / "tomorrow" / "in 3 days", for a count from `daysLeft`. */
 export const inDays = (days: number): string => (days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`)
 
-type Noun = 'workspaces' | 'members' | 'views'
-const NOUNS: Record<Noun, [string, string]> = { workspaces: ['client', 'clients'], members: ['person', 'people'], views: ['view a month', 'views a month'] }
+type Noun = 'workspaces' | 'members' | 'views' | 'submissions'
+const NOUNS: Record<Noun, [string, string]> = {
+  workspaces: ['client', 'clients'],
+  members: ['person', 'people'],
+  views: ['view a month', 'views a month'],
+  submissions: ['sign-up a month', 'sign-ups a month'],
+}
 
 /** "10 clients" / "1 person" / "Unlimited people": a plan's limit for one thing. */
 export function fmtLimit(limit: number | null | undefined, noun: Noun): string {

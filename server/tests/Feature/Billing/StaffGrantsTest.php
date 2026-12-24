@@ -61,6 +61,10 @@ class StaffGrantsTest extends TestCase
         $entitlements = $this->agency->fresh()->entitlements();
         $this->assertSame(['active', 'studio', 14], [$entitlements->status->value, $entitlements->plan, $entitlements->limit('workspaces')]);
         $this->assertNull($entitlements->limit('members'));
+
+        // Sign-ups a month too (a custom deal for a client with a big list).
+        $this->postJson($this->url(), ['limits' => ['submissions' => 50_000], 'note' => 'Big list'])->assertCreated()->assertJsonPath('limits', ['submissions' => 50_000]);
+        $this->assertSame(50_000, $this->agency->fresh()->entitlements()->limit('submissions'));
     }
 
     public function test_a_grant_ends_by_itself(): void

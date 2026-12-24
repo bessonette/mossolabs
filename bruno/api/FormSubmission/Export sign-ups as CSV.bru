@@ -1,0 +1,32 @@
+meta {
+  name: Export sign-ups as CSV
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/submissions/export
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~popup: 
+  ~q: 
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Owners and admins. The list's filters apply; one column per question, labelled as the
+  form last asked it. Logged.
+}

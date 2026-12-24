@@ -8,6 +8,8 @@ use App\Models\Agency;
 use App\Models\Asset;
 use App\Models\Countdown;
 use App\Models\CountdownStat;
+use App\Models\FormSubmission;
+use App\Models\Popup;
 use App\Models\PopupStat;
 use App\Models\User;
 use App\Models\Workspace;
@@ -61,6 +63,13 @@ class DatabaseSeeder extends Seeder
 
         // The bar is live (rendered by the real pop-up render, like a publish from the editor).
         $bar = app(PopupPublisher::class)->publish($aurora->popups()->where('kind', 'bar_top')->sole(), $admin);
+        // The coffee club's form is live too, with a few sign-ups.
+        $club = app(PopupPublisher::class)->publish($aurora->popups()->where('name', 'Coffee club')->sole(), $admin);
+        $this->signUps($club);
+        foreach (range(5, 1) as $ago) {
+            // One sign-up a day (signUps) from a couple of hundred showings.
+            PopupStat::create(['popup_id' => $club->id, 'workspace_id' => $aurora->id, 'day' => now()->utc()->subDays($ago), 'views' => 160 + $ago * 17, 'clicks' => 0, 'closes' => 90 + $ago * 9, 'submits' => 1]);
+        }
         // A month of numbers for it (Stats), as if it had been live that long.
         $terms = $agency->forgetEntitlements()->entitlements();
         foreach (range(29, 0) as $ago) {
@@ -264,5 +273,51 @@ class DatabaseSeeder extends Seeder
                 ],
             ],
         ]);
+        $workspace->popups()->create([
+            'name' => 'Coffee club',
+            'kind' => 'slide_in',
+            'rules' => ['trigger' => 'scroll', 'scroll' => 40],
+            'data' => [
+                'root' => $root(['width' => 360, 'padding' => 24]),
+                'content' => [
+                    ['type' => 'Heading', 'props' => ['id' => 'Heading-club', 'text' => 'Join the coffee club', 'level' => 'h3', 'color' => '', 'align' => '']],
+                    ['type' => 'Text', 'props' => ['id' => 'Text-club', 'text' => 'New roasts first, and ten percent off your first bag.', 'size' => 15, 'color' => '', 'align' => '']],
+                    ['type' => 'Form', 'props' => [
+                        'id' => 'Form-club', 'layout' => 'stacked', 'labels' => 'above', 'button' => 'Join the club',
+                        'buttonBackground' => '#C92A18', 'buttonColor' => '#FFFFFF', 'radius' => 0, 'full' => true,
+                        'fieldBackground' => '', 'fieldColor' => '', 'fieldBorder' => '',
+                        'done' => "You're in. Your code is on its way.",
+                        'fields' => [
+                            ['type' => 'EmailField', 'props' => ['id' => 'EmailField-club', 'label' => 'Email', 'placeholder' => 'you@example.com']],
+                            ['type' => 'TextField', 'props' => ['id' => 'TextField-club', 'label' => 'First name', 'placeholder' => '', 'required' => false, 'kind' => 'given-name']],
+                            ['type' => 'SelectField', 'props' => ['id' => 'SelectField-club', 'label' => 'Brews with', 'options' => "Pour-over\nEspresso\nFrench press", 'placeholder' => 'Choose…', 'required' => false]],
+                            ['type' => 'ConsentField', 'props' => ['id' => 'ConsentField-club', 'text' => 'I agree to receive emails from Aurora Coffee. I can unsubscribe at any time.', 'required' => true]],
+                        ],
+                    ]],
+                ],
+            ],
+        ]);
+    }
+
+    /** A week of sign-ups through the coffee club's form, as FormIntake stores them. */
+    private function signUps(Popup $club): void
+    {
+        $consent = 'I agree to receive emails from Aurora Coffee. I can unsubscribe at any time.';
+        $people = [['maya@example.com', 'Maya', 'Pour-over'], ['jonas@example.com', 'Jonas', 'Espresso'], ['ines@example.com', 'Inés', ''], ['tom@example.com', '', 'French press'], ['priya@example.com', 'Priya', 'Pour-over']];
+        foreach ($people as $i => [$email, $name, $brew]) {
+            $at = now()->subDays(5 - $i)->setTime(9 + $i * 2, 14);
+            FormSubmission::forceCreate([
+                'workspace_id' => $club->workspace_id, 'agency_id' => $club->workspace->agency_id, 'popup_id' => $club->id,
+                'popup_name' => $club->name, 'popup_version' => $club->version, 'email' => $email,
+                'fields' => [
+                    ['id' => 'EmailField-club', 'type' => 'email', 'label' => 'Email', 'value' => $email],
+                    ['id' => 'TextField-club', 'type' => 'text', 'label' => 'First name', 'value' => $name],
+                    ['id' => 'SelectField-club', 'type' => 'select', 'label' => 'Brews with', 'value' => $brew],
+                    ['id' => 'ConsentField-club', 'type' => 'consent', 'label' => $consent, 'value' => true],
+                ],
+                'consent_text' => $consent, 'consented_at' => $at, 'page' => $i % 2 ? '/shop' : '/',
+                'month_seq' => $i + 1, 'included' => true, 'created_at' => $at, 'updated_at' => $at,
+            ]);
+        }
     }
 }

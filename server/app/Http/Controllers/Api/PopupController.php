@@ -42,6 +42,7 @@ class PopupController extends Controller
         return PopupSummaryResource::collection($workspace->popups()
             ->withSum(['stats as views_30d' => $recent], 'views')
             ->withSum(['stats as clicks_30d' => $recent], 'clicks')
+            ->withSum(['stats as submits_30d' => $recent], 'submits')
             ->latest('updated_at')->latest('id')->get());
     }
 
@@ -89,8 +90,8 @@ class PopupController extends Controller
      *
      * Owners and admins, on a plan (402 `not_on_trial` on the trial). Renders the draft as it is
      * saved now (document, kind, rules) and puts it on the client's website: the embed serves
-     * this snapshot until the next publish. 422 when the workspace lists no domains or the
-     * pop-up is empty.
+     * this snapshot until the next publish. 422 when the workspace lists no domains, the
+     * pop-up is empty, or its form is not complete (one email field, fields inside the form).
      */
     public function publish(Request $request, Agency $agency, Workspace $workspace, Popup $popup, PopupPublisher $publisher): PopupResource
     {
@@ -116,7 +117,8 @@ class PopupController extends Controller
      * Show a pop-up's stats
      *
      * Views, clicks and closes on the client's site per UTC day, for the last `days` days
-     * (7, 30 or 90; default 30), today included. Counted from what visitors' browsers report.
+     * (7, 30 or 90; default 30), today included. Counted from what visitors' browsers report;
+     * `submits` (sign-ups through its form) by the server as it stores them.
      */
     public function stats(Request $request, Agency $agency, Workspace $workspace, Popup $popup, PopupStats $stats): PopupStatsResource
     {

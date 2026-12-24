@@ -165,9 +165,9 @@ class PopupStatsTest extends TestCase
             ->assertJsonPath('days', 7)
             ->assertJsonPath('from', $today->copy()->subDays(6)->toDateString())
             ->assertJsonPath('to', $today->toDateString())
-            ->assertJsonPath('totals', ['views' => 15, 'clicks' => 3, 'closes' => 1])
+            ->assertJsonPath('totals', ['views' => 15, 'clicks' => 3, 'closes' => 1, 'submits' => 0])
             ->assertJsonCount(7, 'daily');
-        $this->assertSame(['day' => $today->toDateString(), 'views' => 10, 'clicks' => 2, 'closes' => 1], $week->json('daily.6'));
+        $this->assertSame(['day' => $today->toDateString(), 'views' => 10, 'clicks' => 2, 'closes' => 1, 'submits' => 0], $week->json('daily.6'));
         $this->assertSame(0, $week->json('daily.0.views'));
 
         $this->getJson(self::BASE."/{$popup->id}/stats")->assertOk()->assertJsonPath('days', 30)->assertJsonPath('totals.views', 15);

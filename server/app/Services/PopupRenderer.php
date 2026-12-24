@@ -15,7 +15,10 @@ class PopupRenderer
 {
     /**
      * @param  array<string, mixed>  $doc
-     * @return array{html: string, css: string}
+     *                                     `form` is the document's form as FormSchema reads it (null without one), `problems`
+     *                                     what stops the document from being published (a form with no email field, a field
+     *                                     outside a form), in words for the person publishing.
+     * @return array{html: string, css: string, form: mixed, problems: list<string>}
      */
     public function render(array $doc, PopupKind $kind): array
     {
@@ -33,6 +36,8 @@ class PopupRenderer
             throw new RenderFailed('The pop-up could not be rendered: '.($out['error'] ?? trim($result->errorOutput()) ?: 'the render process did not answer.'));
         }
 
-        return ['html' => $out['html'], 'css' => $out['css']];
+        $problems = is_array($out['problems'] ?? null) ? array_values(array_filter($out['problems'], 'is_string')) : [];
+
+        return ['html' => $out['html'], 'css' => $out['css'], 'form' => $out['form'] ?? null, 'problems' => $problems];
     }
 }

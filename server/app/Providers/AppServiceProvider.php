@@ -49,6 +49,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('embed', fn (Request $request) => Limit::perMinute(600)->by($request->ip().'|'.$request->route('key')));
         // `throttle:embed-events`: a visitor sends a few events per pop-up shown. Same reasoning.
         RateLimiter::for('embed-events', fn (Request $request) => Limit::perMinute(600)->by($request->ip().'|'.$request->route('key')));
+        // Sign-up forms (EmbedFormController), per IP and site. A token is fetched each time a
+        // pop-up with a form shows; a sign-up is a person typing, so a few a minute is plenty even
+        // for an office behind one address. Throttle keys are hashed before they are stored.
+        RateLimiter::for('embed-form-token', fn (Request $request) => Limit::perMinute(120)->by($request->ip().'|'.$request->route('key')));
+        RateLimiter::for('embed-form', fn (Request $request) => [
+            Limit::perMinute(10)->by('m|'.$request->ip().'|'.$request->route('key')),
+            Limit::perHour(60)->by('h|'.$request->ip().'|'.$request->route('key')),
+        ]);
         // `throttle:countdown-image`: an email's countdown, fetched at each open. Gmail and Apple
         // Mail fetch through proxies, many readers from one address, so this is per IP and high:
         // it stops a flood, not a send. Drawing is cached by the second (CountdownImageController).

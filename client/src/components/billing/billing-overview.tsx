@@ -46,9 +46,11 @@ export function BillingOverview({ billing, onManage, isManaging, primary, now, c
         </div>
       </CardContent>
       <Separator />
-      <CardContent className="grid gap-6 py-6 sm:grid-cols-2">
+      <CardContent className="grid gap-6 py-6 sm:grid-cols-3">
         <UsageMeter noun="workspaces" used={billing.usage.workspaces.used} limit={lapsed ? undefined : billing.usage.workspaces.limit} />
         <UsageMeter noun="members" used={billing.usage.members.used} limit={lapsed ? undefined : billing.usage.members.limit} />
+        {/* Past the limit sign-ups are kept but held back (the client's Sign-ups page says so). */}
+        <UsageMeter noun="submissions" used={billing.usage.submissions.used} limit={lapsed ? undefined : billing.usage.submissions.limit} />
       </CardContent>
       {billing.has_customer && onManage && (
         <>

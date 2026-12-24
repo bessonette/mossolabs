@@ -79,7 +79,10 @@ class PopupStats
     /**
      * The last $days days (UTC, today included), every day present.
      *
-     * @return array{days: int, from: string, to: string, totals: array{views: int, clicks: int, closes: int}, daily: list<array{day: string, views: int, clicks: int, closes: int}>}
+     * `submits`: sign-ups through its form, counted by the server as each is stored (FormIntake),
+     * not reported by the browser.
+     *
+     * @return array{days: int, from: string, to: string, totals: array{views: int, clicks: int, closes: int, submits: int}, daily: list<array{day: string, views: int, clicks: int, closes: int, submits: int}>}
      */
     public function series(Popup $popup, int $days): array
     {
@@ -91,10 +94,10 @@ class PopupStats
             ->get()->keyBy(fn (PopupStat $s) => $s->day->toDateString());
 
         $daily = [];
-        $totals = ['views' => 0, 'clicks' => 0, 'closes' => 0];
+        $totals = ['views' => 0, 'clicks' => 0, 'closes' => 0, 'submits' => 0];
         for ($day = $from->copy(); $day->lte($to); $day->addDay()) {
             $row = $found->get($day->toDateString());
-            $entry = ['day' => $day->toDateString(), 'views' => $row->views ?? 0, 'clicks' => $row->clicks ?? 0, 'closes' => $row->closes ?? 0];
+            $entry = ['day' => $day->toDateString(), 'views' => $row->views ?? 0, 'clicks' => $row->clicks ?? 0, 'closes' => $row->closes ?? 0, 'submits' => $row->submits ?? 0];
             foreach ($totals as $k => $v) {
                 $totals[$k] = $v + $entry[$k];
             }
