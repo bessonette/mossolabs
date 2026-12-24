@@ -160,7 +160,10 @@ test('countdowns and goals: made on their pages, shown live on the site, changed
 
   // A deadline a day away, and a goal.
   const deadline = await api(token, 'POST', `${base}/countdowns`, { name: 'Sale ends', mode: 'deadline', ends_at: new Date(Date.now() + 86_400_000).toISOString(), after: 'text', ended_text: 'The sale is over.' })
-  const goal = await api(token, 'POST', `${base}/goals`, { name: 'Food bank', current: 3120, target: 5000, format: 'currency', currency: 'USD' })
+  const goal = await api(token, 'POST', `${base}/goals`, {
+    name: 'Food bank', current: 3120, target: 5000, format: 'currency', currency: 'USD',
+    supporters: 312, milestones: [{ amount: 2500, label: 'Halfway' }, { amount: 4000, label: 'Match' }],
+  })
 
   const countdown = (id: string, countdown: number, look: Record<string, unknown> = {}) => ({
     type: 'Countdown',
@@ -177,6 +180,8 @@ test('countdowns and goals: made on their pages, shown live on the site, changed
         // On flip tiles, a tile per digit; the deadline keeps the original boxes.
         countdown('Countdown-evergreen', evergreen.id, { layout: 'digits', background: '#ffffff', split: true, animate: 'flip', separator: 'colon' }),
         { type: 'Goal', props: { id: 'Goal-1', goal: goal.id, text: '{current} raised of {target}', position: 'below' } },
+        // The same goal as a thermometer, with its milestones and supporters.
+        { type: 'Goal', props: { id: 'Goal-2', goal: goal.id, text: '{left} to go', shape: 'thermometer', milestones: true, animate: true, supportersText: '{supporters} donors' } },
       ],
     },
   })
@@ -193,6 +198,15 @@ test('countdowns and goals: made on their pages, shown live on the site, changed
 
   const first = await visit()
   await expect(first.embed.getByText('$3,120 raised of $5,000')).toBeVisible()
+  const thermo = first.embed.locator('.mp-goal-thermo')
+  await expect(thermo.getByText('$1,880 to go')).toBeVisible()
+  await expect(thermo.getByText('312 donors')).toBeVisible()
+  await expect(thermo.locator('.mp-goal-mark')).toHaveCount(2)
+  await expect(thermo.locator('.mp-goal-mlabel.mp-reached')).toHaveText('Halfway')
+  await expect(thermo.locator('.mp-goal-mlabel:not(.mp-reached)')).toHaveText('Match')
+  // The fill reaches 62% of the tube (3,120 of 5,000), set by a rule, not a style attribute.
+  await expect.poll(() => thermo.locator('.mp-goal-fill').evaluate((el) => Math.round((el.getBoundingClientRect().height / el.parentElement!.getBoundingClientRect().height) * 100))).toBe(62)
+  await expect(first.embed.locator('[data-mp-goal] [style]')).toHaveCount(0)
   // The deadline is a day away (23 hours and change), and ticks.
   const hours = first.embed.locator('[data-mp-countdown="' + deadline.id + '"] [data-mp-unit="h"]')
   await expect(hours).toHaveText(/^2[34]$/)
@@ -236,6 +250,25 @@ test('countdowns and goals: made on their pages, shown live on the site, changed
   await page.goto(`/a/northwind-studio/w/${ws.slug}/goals`)
   await expect(page.getByRole('row', { name: /Food bank/ })).toContainText('$4,800 of $5,000 (96%)')
   await expect(page.getByRole('row', { name: /Food bank/ })).toContainText('1 pop-up, 1 live')
+
+  // A stretch target, added in the goal's dialog: past the first target, the bar runs on to it.
+  await page.getByRole('button', { name: 'Food bank', exact: true }).click()
+  const goalDialog = page.getByRole('dialog')
+  await expect(goalDialog.getByLabel('Milestone 2 label', { exact: true })).toHaveValue('Match')
+  await goalDialog.getByRole('button', { name: 'Add a stretch target' }).click()
+  await goalDialog.getByLabel('Stretch target 1', { exact: true }).fill('4,000')
+  await goalDialog.getByRole('button', { name: 'Save goal' }).click()
+  await expect(goalDialog.getByText('Set it above the first target.')).toBeVisible()
+  await goalDialog.getByLabel('Stretch target 1', { exact: true }).fill('7,500')
+  await goalDialog.getByLabel('Now', { exact: true }).fill('5,200')
+  await goalDialog.getByRole('button', { name: 'Save goal' }).click()
+  await expect(goalDialog).toBeHidden()
+  await expect(page.getByRole('row', { name: /Food bank/ })).toContainText('$5,200 of $7,500 (69%)')
+  // (The pop-up shows again once the ended countdown no longer takes it away.)
+  await api(token, 'PATCH', `${base}/countdowns/${deadline.id}`, { after: 'text', ended_text: 'The sale is over.' })
+  const fourth = await visit()
+  await expect(fourth.embed.getByText('$5,200 raised of $7,500')).toBeVisible()
+  await fourth.context.close()
 })
 
 test('a sign-up form: published, filled in on the site, read, exported and deleted under Sign-ups', async ({ page, browser }) => {

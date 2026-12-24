@@ -1,5 +1,5 @@
 import type { Countdown, CountdownAfter, CountdownLook, CountdownMode, Goal, GoalFormat, LiveElementUse } from '@/lib/api-client/types'
-import { goalAmount, goalShare, type CountdownUnits } from '@/lib/embed/live'
+import { goalAmount, goalPercent, goalTarget, type CountdownUnits } from '@/lib/embed/live'
 import { plural } from '@/lib/format'
 import { GIF_FONT_INFO, GIF_FONTS, type GifFont } from '@/lib/looks/countdown'
 
@@ -118,9 +118,9 @@ export function countdownSummary(c: Pick<Countdown, 'mode' | 'ends_at' | 'timezo
 export const countdownEnded = (c: Pick<Countdown, 'mode' | 'ends_at'>, now = Date.now()): boolean =>
   c.mode === 'deadline' && !!c.ends_at && Date.parse(c.ends_at) <= now
 
-/** "1,240 of 5,000 (24%)", money when the goal is. */
-export const goalSummary = (g: Pick<Goal, 'current' | 'target' | 'format' | 'currency'>): string =>
-  `${goalAmount(g.current, g)} of ${goalAmount(g.target, g)} (${Math.floor(goalShare(g) * 100)}%)`
+/** "1,240 of 5,000 (24%)", money when the goal is; past the target, of the stretch target it runs to now. */
+export const goalSummary = (g: Pick<Goal, 'current' | 'target' | 'format' | 'currency'> & Partial<Pick<Goal, 'start' | 'stretch'>>): string =>
+  `${goalAmount(g.current, g)} of ${goalAmount(goalTarget(g), g)} (${Math.floor(goalPercent(g) * 100)}%)`
 
 /** "Not used", "2 pop-ups, 1 live". */
 export function usedByText(used: readonly LiveElementUse[]): string {

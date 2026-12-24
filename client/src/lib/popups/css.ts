@@ -1,6 +1,7 @@
 import type { PopupKind } from '@/lib/api-client/types'
 import { type PopupDocument, nodes } from './document'
 import { CD_LIMITS, COUNTDOWN_STYLE_DEFAULTS, countdownStyle, shade, type CountdownStyle } from '@/lib/looks/countdown'
+import { GOAL_LIMITS, GOAL_LOOK_DEFAULTS, GOAL_SHAPES } from '@/lib/looks/goal'
 import { color, font, idClass, oneOf, size } from './sanitize'
 
 /**
@@ -81,6 +82,38 @@ export const BASE_CSS = [
   '.mp-goal-track{height:12px;overflow:hidden;background:rgba(22,23,26,.12)}',
   '.mp-goal-fill{width:0;height:100%;background:currentColor;transition:width .6s ease}',
   '.mp-goal-text{margin:0;font-size:14px}',
+  // Shapes, milestones and the supporters line (goals published before them have none of these classes).
+  '.mp-goal-track{position:relative}',
+  '.mp-goal-mark{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(22,23,26,.45)}',
+  '.mp-goal-mark.mp-reached{background:rgba(255,255,255,.9)}',
+  '.mp-goal-labels{position:relative;height:1.4em;font-size:12px}',
+  '.mp-goal-mlabel{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;opacity:.65}',
+  '.mp-goal-mlabel.mp-reached{opacity:1;font-weight:700}',
+  '.mp-goal-supporters{font-size:13px;opacity:.8}',
+  '.mp-goal-thermo{flex-direction:row;align-items:flex-end;gap:14px}',
+  '.mp-goal-tube{position:relative;display:flex;flex-direction:column;align-items:center;flex:none}',
+  '.mp-goal.mp-goal-thermo .mp-goal-track .mp-goal-fill{position:absolute;left:0;right:0;bottom:0;width:auto;height:calc(var(--mp-p,0)*1%);transition:height .6s ease}',
+  '.mp-goal-thermo .mp-goal-track{width:12px;height:200px}',
+  '.mp-goal-bulb{width:26px;height:26px;margin-top:-3px;border-radius:50%;background:currentColor}',
+  '.mp-goal-thermo .mp-goal-mark{top:auto;left:0;right:0;width:auto;height:2px;margin:0 0 -1px}',
+  // Beside the tube, as tall as it, wide enough for short labels; the texts come after.
+  '.mp-goal-thermo .mp-goal-labels{flex:none;align-self:flex-start;width:7em;height:200px}',
+  '.mp-goal-thermo .mp-goal-mlabel{top:auto;transform:translateY(50%)}',
+  '.mp-goal-side{display:flex;flex-direction:column;gap:4px;padding-bottom:4px}',
+  '.mp-goal-ring{align-items:center}',
+  '.mp-goal-dial{position:relative;width:120px;height:120px}',
+  '.mp-goal-svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}',
+  '.mp-goal-ring-track,.mp-goal-ring-fill{fill:none;stroke-width:10}',
+  '.mp-goal-ring-track{stroke:rgba(22,23,26,.12)}',
+  '.mp-goal-ring-fill{stroke:currentColor;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--mp-t,0));transition:stroke-dashoffset .6s ease}',
+  '.mp-goal-centre{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;font-size:22px;font-weight:700}',
+  '@keyframes mp-goal-in{from{width:0}}',
+  '@keyframes mp-goal-up{from{height:0}}',
+  '@keyframes mp-goal-ring-in{from{stroke-dashoffset:100}}',
+  '.mp-goal-anim .mp-goal-fill{animation:mp-goal-in 1.2s ease-out backwards}',
+  '.mp-goal-anim.mp-goal-thermo .mp-goal-fill{animation-name:mp-goal-up}',
+  '.mp-goal-anim .mp-goal-ring-fill{animation:mp-goal-ring-in 1.2s ease-out backwards}',
+  '@media (prefers-reduced-motion:reduce){.mp-goal-fill,.mp-goal-ring-fill{animation:none!important;transition:none!important}}',
   // Sign-up forms (forms.tsx). Inputs at 16px so phones do not zoom in on them.
   '.mp-form-wrap{display:block}',
   '.mp-kind-bar_top .mp-form-wrap,.mp-kind-bar_bottom .mp-form-wrap{flex:0 1 520px}',
@@ -118,6 +151,44 @@ function rule(selector: string, decls: Record<string, string | number | false | 
     .map(([k, v]) => `${k}:${v}`)
     .join(';')
   return body ? `${selector}{${body}}` : ''
+}
+
+/** A goal: the original bar's rules, then its shape's (segments, thermometer, ring). */
+function goalCss(p: Record<string, unknown>, c: string): string {
+  const shape = oneOf(p.shape, GOAL_SHAPES, 'bar')
+  const h = size(p.height, 4, 40, 12)
+  const r = size(p.radius, 0, 20, 0)
+  const fill = color(p.barColor)
+  const track = color(p.trackColor)
+  const out = [
+    rule(`.${c} .mp-goal-track`, { height: `${h}px`, background: track, 'border-radius': `${r}px` }),
+    rule(`.${c} .mp-goal-fill`, { background: fill, 'border-radius': `${r}px` }),
+    rule(`.${c} .mp-goal-text`, { color: color(p.color), 'text-align': align(p.align) }),
+  ]
+  if (shape === 'segments') {
+    const w = Math.round(10000 / size(p.segments, ...GOAL_LIMITS.segments, GOAL_LOOK_DEFAULTS.segments)) / 100
+    const mask = `repeating-linear-gradient(90deg,#000 0 calc(${w}% - 3px),transparent 0 ${w}%)`
+    out.push(rule(`.${c} .mp-goal-track`, { '-webkit-mask-image': mask, 'mask-image': mask }))
+  } else if (shape === 'thermometer') {
+    const len = size(p.length, ...GOAL_LIMITS.length, GOAL_LOOK_DEFAULTS.length)
+    const bulb = Math.round(h * 2.2)
+    out.push(
+      rule(`.${c} .mp-goal-track`, { width: `${h}px`, height: `${len}px` }),
+      rule(`.${c} .mp-goal-labels`, { height: `${len}px` }),
+      rule(`.${c} .mp-goal-bulb`, { width: `${bulb}px`, height: `${bulb}px`, background: fill }),
+    )
+  } else if (shape === 'ring') {
+    const d = size(p.size, ...GOAL_LIMITS.size, GOAL_LOOK_DEFAULTS.size)
+    // The stroke in the ring's own units (it is drawn 100 across), at most a sixth of it.
+    const sw = Math.min(16, Math.max(2, Math.round((h * 1000) / d) / 10))
+    out.push(
+      rule(`.${c} .mp-goal-dial`, { width: `${d}px`, height: `${d}px` }),
+      rule(`.${c} .mp-goal-ring-track`, { stroke: track, 'stroke-width': sw }),
+      rule(`.${c} .mp-goal-ring-fill`, { stroke: fill, 'stroke-width': sw, 'stroke-linecap': r > 0 ? 'round' : false }),
+      rule(`.${c} .mp-goal-centre`, { color: color(p.color), 'font-size': `${Math.round(d * 0.2)}px` }),
+    )
+  }
+  return out.join('')
 }
 
 /** The panel: colours, fonts, width, padding, alignment. Fonts empty = the site's own. */
@@ -159,12 +230,7 @@ const NODE_CSS: Record<string, NodeCss> = {
   Spacer: (p, c) => rule(`.${c}`, { height: `${size(p.height, 0, 160, 16)}px` }),
   Columns: (p, c) => rule(`${zone(`.${c}`)}`, { gap: `${size(p.gap, 0, 64, 16)}px` }),
   Countdown: (p, c) => countdownCss(countdownStyle(p), align(p.align), c),
-  Goal: (p, c) =>
-    [
-      rule(`.${c} .mp-goal-track`, { height: `${size(p.height, 4, 40, 12)}px`, background: color(p.trackColor), 'border-radius': `${size(p.radius, 0, 20, 0)}px` }),
-      rule(`.${c} .mp-goal-fill`, { background: color(p.barColor), 'border-radius': `${size(p.radius, 0, 20, 0)}px` }),
-      rule(`.${c} .mp-goal-text`, { color: color(p.color), 'text-align': align(p.align) }),
-    ].join(''),
+  Goal: (p, c) => goalCss(p, c),
   Form: (p, c) =>
     [
       rule(`.${c}-submit`, {

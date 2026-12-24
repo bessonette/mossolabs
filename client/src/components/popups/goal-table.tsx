@@ -2,7 +2,7 @@ import { Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { Goal } from '@/lib/api-client/types'
-import { goalShare } from '@/lib/embed/live'
+import { goalPercent } from '@/lib/embed/live'
 import { goalSummary, usedByText } from '@/lib/live-elements'
 import { cn } from '@/lib/utils'
 
@@ -47,7 +47,7 @@ export function GoalTable({ goals, onEdit, onDelete, className }: GoalTableProps
                     aria-valuetext={goalSummary(g)}
                     className="h-1.5 w-full max-w-64 overflow-hidden bg-muted"
                   >
-                    <div className="h-full bg-foreground" style={{ width: `${goalShare(g) * 100}%` }} />
+                    <div className="h-full bg-foreground" style={{ width: `${goalPercent(g) * 100}%` }} />
                   </div>
                   <span className="text-sm tabular-nums">{goalSummary(g)}</span>
                 </div>

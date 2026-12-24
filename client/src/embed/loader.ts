@@ -31,7 +31,7 @@
  * Bundled by `npm run build:render` into server/resources/embed/loader.js.
  */
 import type { EmbedConfig, EmbedCountdown, EmbedEvent, EmbedFormToken, EmbedGoal, EmbedPopup, EmbedSignUp, EmbedSignUpAnswer } from '@/lib/embed/contract'
-import { COUNTDOWN_UNITS, countdownEnd, countdownParts, goalFillCss, goalShare, goalText, pad, type CountdownUnit } from '@/lib/embed/live'
+import { COUNTDOWN_UNITS, countdownEnd, countdownParts, goalFillCss, goalMarks, goalMarksCss, goalText, pad, type CountdownUnit } from '@/lib/embed/live'
 import { eligible, slotOf } from '@/lib/embed/rules'
 
 const STORE = 'mosso:'
@@ -184,13 +184,33 @@ function fillLive(root: ShadowRoot, sheet: CSSStyleSheet, onEnded: () => void): 
       el.hidden = true
       return
     }
-    try {
-      sheet.insertRule(goalFillCss(cls, goalShare(g)), sheet.cssRules.length)
-    } catch {
-      // a rule the browser refuses: the bar stays empty, the text still shows
+    // Milestones: a mark on the bar and a label under it (beside a thermometer) for each, placed by rules.
+    const box = el.querySelector<HTMLElement>('[data-mp-marks]')
+    const marks = box ? goalMarks(g) : []
+    const labels = el.querySelector<HTMLElement>('[data-mp-mark-labels]')
+    marks.forEach((m, i) => {
+      const reached = m.reached ? ' mp-reached' : ''
+      const mark = document.createElement('span')
+      mark.className = `mp-goal-mark mp-goal-mark-${i}${reached}`
+      box?.append(mark)
+      if (m.label && labels) {
+        const label = document.createElement('span')
+        label.className = `mp-goal-mlabel mp-goal-mark-${i}${reached}`
+        label.textContent = m.label
+        labels.append(label)
+      }
+    })
+    for (const rule of [...goalFillCss(cls, g), ...goalMarksCss(cls, marks, el.classList.contains('mp-goal-thermo'))]) {
+      try {
+        sheet.insertRule(rule, sheet.cssRules.length)
+      } catch {
+        // a rule the browser refuses: the bar stays empty, the text still shows
+      }
     }
     el.querySelectorAll<HTMLElement>('[data-mp-goal-text]').forEach((t) => {
       t.textContent = goalText(t.dataset.mpGoalText ?? '', g, navigator.language)
+      // A supporters line for a goal that does not count them.
+      if (t.textContent === '') t.hidden = true
     })
   })
 

@@ -26,6 +26,7 @@ import {
 import { FIELD_COMPONENTS, FORM_EXTRAS, TEXT_KINDS, TEXT_KIND_LABELS } from './form-schema'
 import { CheckView, EmailView, FormView, SelectView, TextInputView } from './forms'
 import { CountdownView, GoalView } from './live'
+import { GOAL_LIMITS, GOAL_LOOK_DEFAULTS, GOAL_SHAPE_LABELS, GOAL_SHAPES, type GoalLook } from '@/lib/looks/goal'
 import { DEFAULT_GOAL_TEXT } from './live-context'
 import { href, idClass, imageSrc, oneOf, text } from './sanitize'
 
@@ -66,7 +67,7 @@ export type PopupProps = {
     saveLook?: null
     align: Align
   } & CountdownLookProps
-  Goal: { goal: number | null; text: string; position: 'above' | 'below'; height: number; barColor: string; trackColor: string; color: string; radius: number; align: Align }
+  Goal: { goal: number | null; text: string; position: 'above' | 'below'; height: number; barColor: string; trackColor: string; color: string; radius: number; align: Align } & GoalLook
   Form: {
     fields: Slot
     layout: 'stacked' | 'inline'
@@ -406,9 +407,16 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
         inline: true,
         fields: {
           goal: goalPicker('Goal'),
-          text: { type: 'text', label: 'Text ({current}, {target}, {percent}, {left})' },
-          position: { type: 'radio', label: 'Text', options: [{ label: 'Above', value: 'above' }, { label: 'Below', value: 'below' }] },
-          height: number('Bar height (px)', 4, 40),
+          shape: { type: 'select', label: 'Shape', options: GOAL_SHAPES.map((value) => ({ label: GOAL_SHAPE_LABELS[value], value })) },
+          text: { type: 'text', label: 'Text ({current}, {target}, {percent}, {left}, {supporters})' },
+          position: { type: 'radio', label: 'Text (bar and ring)', options: [{ label: 'Above', value: 'above' }, { label: 'Below', value: 'below' }] },
+          supportersText: { type: 'text', label: 'Second line', placeholder: '{supporters} donors' },
+          height: number('Thickness (px)', 4, 40),
+          segments: number('Segments', ...GOAL_LIMITS.segments),
+          length: number('Thermometer height (px)', ...GOAL_LIMITS.length),
+          size: number('Ring width (px)', ...GOAL_LIMITS.size),
+          milestones: yesNo('Milestones (not on a ring)'),
+          animate: yesNo('Fill grows in as it shows'),
           barColor: colour('Bar colour'),
           trackColor: colour('Track colour'),
           color: colour('Text colour'),
@@ -425,8 +433,23 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
           color: '',
           radius: 0,
           align: '',
+          // The original bar: a goal saved before shapes loads as what it was (document.ts compares alike).
+          ...GOAL_LOOK_DEFAULTS,
         },
-        render: ({ id, goal, text: t, position, puck }) => <GoalView id={id} goal={goal} text={t} position={position} dragRef={puck.dragRef} editing={puck.isEditing} />,
+        render: ({ id, goal, text: t, position, shape, milestones, supportersText, animate, puck }) => (
+          <GoalView
+            id={id}
+            goal={goal}
+            text={t}
+            position={position}
+            shape={shape}
+            milestones={milestones}
+            supportersText={supportersText}
+            animate={animate}
+            dragRef={puck.dragRef}
+            editing={puck.isEditing}
+          />
+        ),
       },
       Form: {
         label: 'Form',

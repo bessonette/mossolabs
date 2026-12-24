@@ -8096,6 +8096,39 @@
                             "null"
                         ]
                     },
+                    "start": {
+                        "type": "integer"
+                    },
+                    "supporters": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "milestones": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "amount": {
+                                    "type": "integer"
+                                },
+                                "label": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "amount",
+                                "label"
+                            ]
+                        }
+                    },
+                    "stretch": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
                     "used_by": {
                         "type": "array",
                         "items": {
@@ -8132,6 +8165,10 @@
                     "target",
                     "format",
                     "currency",
+                    "start",
+                    "supporters",
+                    "milestones",
+                    "stretch",
                     "used_by",
                     "created_at",
                     "updated_at"
@@ -9817,6 +9854,61 @@
                         ],
                         "description": "ISO 4217 (USD, EUR), for `currency`.",
                         "pattern": "^[A-Z]{3}$"
+                    },
+                    "start": {
+                        "type": "integer",
+                        "description": "The amount the bar starts from (an appeal that begins at 40,000): below the target.",
+                        "minimum": 0,
+                        "maximum": 1000000000000
+                    },
+                    "supporters": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "How many have given: shown with the element's `{supporters}`.",
+                        "minimum": 0,
+                        "maximum": 1000000000000
+                    },
+                    "milestones": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "amount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1000000000000
+                                },
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 60
+                                }
+                            },
+                            "required": [
+                                "amount"
+                            ]
+                        },
+                        "maxItems": 10
+                    },
+                    "stretch": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "description": "Targets after the first, each above it: once one is passed, the bar runs to the next.",
+                        "items": {
+                            "type": "integer",
+                            "maximum": 1000000000000
+                        },
+                        "maxItems": 5,
+                        "uniqueItems": true
                     }
                 },
                 "required": [
@@ -11375,6 +11467,61 @@
                             "null"
                         ],
                         "pattern": "^[A-Z]{3}$"
+                    },
+                    "start": {
+                        "type": "integer",
+                        "description": "The amount the bar starts from (an appeal that begins at 40,000): below the target.",
+                        "minimum": 0,
+                        "maximum": 1000000000000
+                    },
+                    "supporters": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "How many have given: shown with the element's `{supporters}`.",
+                        "minimum": 0,
+                        "maximum": 1000000000000
+                    },
+                    "milestones": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "amount": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 1000000000000
+                                },
+                                "label": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 60
+                                }
+                            },
+                            "required": [
+                                "amount"
+                            ]
+                        },
+                        "maxItems": 10
+                    },
+                    "stretch": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "description": "Targets after the first, each above it: once one is passed, the bar runs to the next.",
+                        "items": {
+                            "type": "integer",
+                            "maximum": 1000000000000
+                        },
+                        "maxItems": 5,
+                        "uniqueItems": true
                     }
                 },
                 "title": "UpdateGoalRequest"

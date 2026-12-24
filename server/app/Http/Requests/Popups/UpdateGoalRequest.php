@@ -19,6 +19,7 @@ class UpdateGoalRequest extends StoreGoalRequest
             'target' => ['sometimes', 'required', 'integer', 'between:1,'.self::MAX],
             'format' => ['sometimes', 'required', Rule::enum(GoalFormat::class)],
             'currency' => ['sometimes', 'nullable', 'required_if:format,currency', 'string', 'regex:/^[A-Z]{3}$/'],
+            ...self::campaignRules(),
         ];
     }
 }

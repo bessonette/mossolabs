@@ -1,6 +1,7 @@
 import { Fragment, useContext, useEffect, useState, type Ref } from 'react'
 import { countdownStyle } from '@/lib/looks/countdown'
-import { COUNTDOWN_UNITS, countdownEnd, countdownParts, goalText, pad, unitsOf, type CountdownUnit } from '@/lib/embed/live'
+import { COUNTDOWN_UNITS, countdownEnd, countdownParts, goalMarks, goalText, pad, unitsOf, type CountdownUnit } from '@/lib/embed/live'
+import { GOAL_SHAPES } from '@/lib/looks/goal'
 import { LiveContext, liveId } from './live-context'
 import { idClass, oneOf, text } from './sanitize'
 
@@ -117,30 +118,110 @@ export interface GoalViewProps {
   goal: unknown
   text: unknown
   position: unknown
+  shape?: unknown
+  milestones?: unknown
+  supportersText?: unknown
+  animate?: unknown
   dragRef?: Ref<HTMLDivElement> | null
   editing: boolean
 }
 
-export function GoalView({ id, goal, text: template, position, dragRef, editing }: GoalViewProps) {
+/**
+ * A goal: a bar (the original), a segmented bar, a thermometer or a ring. Published, it holds only
+ * its place and its texts' templates: the embed script fills in the numbers, the fill
+ * (`goalFillCss`) and the milestones (empty `data-mp-marks` / `data-mp-mark-labels` boxes). In the
+ * editor the same comes from `LiveContext`. A goal saved before shapes renders as it always did.
+ */
+export function GoalView({ id, goal, text: template, position, shape: shapeProp, milestones, supportersText, animate, dragRef, editing }: GoalViewProps) {
   const live = useContext(LiveContext)
   const ref = liveId(goal)
   const g = ref !== null ? live?.goals.find((x) => x.id === ref) : undefined
-  const t = text(template)
-  const line = t ? (
-    <p className="mp-goal-text" data-mp-goal-text={t}>
-      {g ? goalText(t, g) : ''}
-    </p>
-  ) : null
+  const shape = oneOf(shapeProp, GOAL_SHAPES, 'bar')
+  const textLine = (tpl: string, cls: string) => {
+    if (!tpl) return null
+    const filled = g ? goalText(tpl, g) : ''
+    return (
+      <p className={cls} data-mp-goal-text={tpl} hidden={!!g && filled === ''}>
+        {filled}
+      </p>
+    )
+  }
+  const line = textLine(text(template), 'mp-goal-text')
+  const supporters = textLine(text(supportersText), 'mp-goal-text mp-goal-supporters')
   const above = oneOf(position, ['above', 'below'] as const, 'below') === 'above'
 
-  return (
-    <div ref={dragRef} className={`mp-goal ${idClass(id)}`} data-mp-goal={ref ?? ''}>
-      {above && line}
-      <div className="mp-goal-track">
-        <div className="mp-goal-fill" />
+  const showMarks = milestones === true && shape !== 'ring'
+  const marks = g && showMarks ? goalMarks(g) : []
+  const markBox = showMarks ? (
+    <div className="mp-goal-marks" data-mp-marks="">
+      {marks.map((m, i) => (
+        <span key={i} className={`mp-goal-mark mp-goal-mark-${i}${m.reached ? ' mp-reached' : ''}`} />
+      ))}
+    </div>
+  ) : null
+  const labelBox = showMarks ? (
+    <div className="mp-goal-labels" data-mp-mark-labels="">
+      {marks.map((m, i) =>
+        m.label ? (
+          <span key={i} className={`mp-goal-mlabel mp-goal-mark-${i}${m.reached ? ' mp-reached' : ''}`}>
+            {m.label}
+          </span>
+        ) : null,
+      )}
+    </div>
+  ) : null
+  const track = (
+    <div className="mp-goal-track">
+      <div className="mp-goal-fill" />
+      {markBox}
+    </div>
+  )
+  const note = editing && !g && <span className="mp-editor-note">{ref === null ? 'Choose a goal in its settings' : 'This goal was deleted'}</span>
+  const cls = `mp-goal${shape === 'bar' ? '' : ` mp-goal-${shape === 'thermometer' ? 'thermo' : shape}`}${animate === true ? ' mp-goal-anim' : ''} ${idClass(id)}`
+
+  if (shape === 'thermometer') {
+    return (
+      <div ref={dragRef} className={cls} data-mp-goal={ref ?? ''}>
+        <div className="mp-goal-tube">
+          {track}
+          <div className="mp-goal-bulb" />
+        </div>
+        {labelBox}
+        <div className="mp-goal-side">
+          {line}
+          {supporters}
+        </div>
+        {note}
       </div>
+    )
+  }
+  if (shape === 'ring') {
+    return (
+      <div ref={dragRef} className={cls} data-mp-goal={ref ?? ''}>
+        {above && line}
+        <div className="mp-goal-dial">
+          <svg className="mp-goal-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+            <circle className="mp-goal-ring-track" cx="50" cy="50" r="42" pathLength={100} />
+            <circle className="mp-goal-ring-fill" cx="50" cy="50" r="42" pathLength={100} />
+          </svg>
+          <p className="mp-goal-centre" data-mp-goal-text="{percent}">
+            {g ? goalText('{percent}', g) : ''}
+          </p>
+        </div>
+        {!above && line}
+        {supporters}
+        {note}
+      </div>
+    )
+  }
+  return (
+    <div ref={dragRef} className={cls} data-mp-goal={ref ?? ''}>
+      {above && line}
+      {track}
+      {labelBox}
       {!above && line}
-      {editing && !g && <span className="mp-editor-note">{ref === null ? 'Choose a goal in its settings' : 'This goal was deleted'}</span>}
+      {supporters}
+      {note}
     </div>
   )
 }

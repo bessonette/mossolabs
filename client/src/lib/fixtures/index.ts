@@ -914,9 +914,10 @@ export const countdownsFixture: Countdown[] = [
 export const goalsFixture: Goal[] = [
   {
     id: 7, name: 'Coffee for the food bank', current: 3120, target: 5000, format: 'currency', currency: 'USD',
+    start: 0, supporters: 312, milestones: [{ amount: 2500, label: 'Match unlocked' }, { amount: 4000, label: '' }], stretch: [7500],
     used_by: [{ id: 2, name: 'Free shipping bar', live: true }], created_at: '2026-12-01T10:00:00.000000Z', updated_at: '2026-12-20T10:00:00.000000Z',
   },
-  { id: 8, name: 'Pledges', current: 412, target: 1000, format: 'number', currency: null, used_by: [], created_at: '2026-12-01T10:00:00.000000Z', updated_at: '2026-12-01T10:00:00.000000Z' },
+  { id: 8, name: 'Pledges', current: 412, target: 1000, format: 'number', currency: null, start: 0, supporters: null, milestones: [], stretch: [], used_by: [], created_at: '2026-12-01T10:00:00.000000Z', updated_at: '2026-12-01T10:00:00.000000Z' },
 ]
 
 // ---- Sign-ups (pop-up forms) ------------------------------------------------------------------

@@ -40,6 +40,14 @@ export interface EmbedGoal {
   format: GoalFormat
   /** ISO 4217, for `format: currency`. */
   currency: string | null
+  /** Where the bar starts (0 unless the appeal began part way). */
+  start: number
+  /** How many have given; null when not counted. */
+  supporters: number | null
+  /** Marks along the bar, by amount. */
+  milestones: { amount: number; label: string }[]
+  /** Targets after `target`, ascending: once one is passed the bar runs to the next. */
+  stretch: number[]
 }
 
 export interface EmbedConfig {

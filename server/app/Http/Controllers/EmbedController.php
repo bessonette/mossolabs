@@ -90,6 +90,10 @@ class EmbedController extends Controller
                 'target' => $g->target,
                 'format' => $g->format->value,
                 'currency' => $g->currency,
+                'start' => $g->start,
+                'supporters' => $g->supporters,
+                'milestones' => $g->milestones ?? [],
+                'stretch' => $g->stretch ?? [],
             ])->all(),
         ], 200, [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $response->setEtag(hash('xxh128', (string) $response->getContent()));

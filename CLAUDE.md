@@ -289,7 +289,10 @@ navigates away).
     `timezone` is for editing) or is evergreen (`duration` from each visitor's first view, kept in their
     browser); `after` is what happens at zero (`zero`, `text`, `hide`, `hide_popup`). Anyone who builds edits a
     goal's numbers; while a live pop-up shows one, changing a countdown's timing or deleting either is a
-    manager's (403 with its own message). `used_by` lists the pop-ups (draft or live) that use each.
+    manager's (403 with its own message). `used_by` lists the pop-ups (draft or live) that use each. A goal also has
+    a `start` (where the bar begins, below the target), an optional `supporters` count, `milestones`
+    (`[{amount, label}]`, at most 10) and `stretch` targets (above the target, at most 5): past one target the bar
+    measures to the next (`goalTarget`), and `{target}` / `{left}` follow it.
   - **Countdowns in emails:** a deadline countdown is also an animated GIF, drawn at each open by
     `CountdownGif` (GD + `GifEncoder`, fonts bundled in `resources/fonts`): the time left, then a frame a second
     for a minute (only the changed digits), drawn at twice its `gif.width`. MJML names it by its fixed `slug`
@@ -527,8 +530,12 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   - Countdown and Goal (`live.tsx`, `live-context.ts`): with no `LiveContext` (the published render) they draw
     only their place; in the editor `PopupEditor` provides the workspace's countdowns and goals, so the canvas
     ticks, and its pickers (`LivePicker`) list them. What one shows at a moment is `lib/embed/live.ts` (pure,
-    tested), shared with the embed script so both agree. A goal's bar width is a stylesheet rule
-    (`goalFillCss`), never a `style` attribute.
+    tested), shared with the embed script so both agree. A goal's fill is stylesheet rules (`goalFillCss`: the
+    bar's width and `--mp-p`, the percent the thermometer and ring read), never a `style` attribute. Its look
+    (`lib/looks/goal.ts`): `shape` (`bar`, the original; `segments`; `thermometer`; `ring`), milestones marked on
+    it (`data-mp-marks`, filled by the script and the editor from the live goal, `goalMarksCss`), a second line
+    (`supportersText`, hidden while it asks for `{supporters}` and there are none) and `animate` (a fill on show,
+    off for reduced motion). These ARE in `defaultProps`, so `comparable()` reads a missing one as its default.
   - **Countdown looks** (`lib/looks/countdown.ts`, one schema for pop-ups and, in snake_case, the email GIF):
     `layout` (`boxes`, the original; `units`; `digits`, a tile per digit; `inline`), tile colour, `split` (flip-clock
     halves), radius, border, shadow, gaps, colon separators, font and weight (a site font by name), label size and

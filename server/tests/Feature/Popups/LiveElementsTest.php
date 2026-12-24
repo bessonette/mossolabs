@@ -130,6 +130,46 @@ class LiveElementsTest extends TestCase
         $this->patchJson($this->base("goals/$id"), ['format' => 'number'])->assertOk()->assertJsonPath('currency', null);
     }
 
+    public function test_a_goal_has_a_start_supporters_milestones_and_stretch_targets(): void
+    {
+        Sanctum::actingAs($this->adminOf($this->agency));
+        $body = ['name' => 'Appeal', 'current' => 41_000, 'target' => 50_000, 'format' => 'number'];
+
+        $created = $this->postJson($this->base('goals'), $body)->assertCreated();
+        $created->assertJsonPath('start', 0)->assertJsonPath('supporters', null)->assertJsonPath('milestones', [])->assertJsonPath('stretch', []);
+        $id = $created->json('id');
+
+        $this->patchJson($this->base("goals/$id"), [
+            'start' => 40_000,
+            'supporters' => 312,
+            'milestones' => [['amount' => 45_000, 'label' => ' Match unlocked '], ['amount' => 42_000, 'label' => null]],
+            'stretch' => [75_000, 60_000],
+        ])->assertOk()
+            ->assertJsonPath('start', 40_000)
+            ->assertJsonPath('supporters', 312)
+            // By amount, labels trimmed.
+            ->assertJsonPath('milestones', [['amount' => 42_000, 'label' => ''], ['amount' => 45_000, 'label' => 'Match unlocked']])
+            ->assertJsonPath('stretch', [60_000, 75_000]);
+
+        // Moving the number keeps the rest.
+        $this->patchJson($this->base("goals/$id"), ['current' => 52_000])->assertOk()
+            ->assertJsonPath('stretch', [60_000, 75_000])->assertJsonPath('milestones.1.label', 'Match unlocked');
+
+        // Emptied: none.
+        $this->patchJson($this->base("goals/$id"), ['milestones' => [], 'stretch' => null, 'supporters' => null])->assertOk()
+            ->assertJsonPath('milestones', [])->assertJsonPath('stretch', [])->assertJsonPath('supporters', null);
+
+        $this->patchJson($this->base("goals/$id"), ['start' => 50_000])->assertUnprocessable()
+            ->assertJsonValidationErrors(['start' => 'Start the bar below the target.']);
+        $this->patchJson($this->base("goals/$id"), ['stretch' => [45_000]])->assertUnprocessable()
+            ->assertJsonValidationErrors(['stretch.0' => 'above the first target']);
+        $this->patchJson($this->base("goals/$id"), ['stretch' => [60_000, 60_000]])->assertUnprocessable()->assertJsonValidationErrors('stretch.0');
+        $this->patchJson($this->base("goals/$id"), ['milestones' => [['amount' => 'x', 'colour' => 'red']]])->assertUnprocessable()
+            ->assertJsonValidationErrors(['milestones.0', 'milestones.0.amount']);
+        $this->patchJson($this->base("goals/$id"), ['milestones' => array_fill(0, 11, ['amount' => 1])])->assertUnprocessable()->assertJsonValidationErrors('milestones');
+        $this->patchJson($this->base("goals/$id"), ['supporters' => -1])->assertUnprocessable()->assertJsonValidationErrors('supporters');
+    }
+
     public function test_used_by_lists_drafts_and_live_pop_ups(): void
     {
         $countdown = Countdown::factory()->for($this->workspace)->create();
@@ -221,7 +261,7 @@ class LiveElementsTest extends TestCase
         $deadline = Countdown::factory()->for($this->workspace)->create(['ends_at' => '2027-01-31T23:59:00Z', 'after' => 'text', 'ended_text' => 'Over.']);
         $evergreen = Countdown::factory()->for($this->workspace)->evergreen(900)->create();
         $unused = Countdown::factory()->for($this->workspace)->create();
-        $goal = Goal::factory()->for($this->workspace)->create(['current' => 1200, 'target' => 5000, 'format' => 'currency', 'currency' => 'EUR']);
+        $goal = Goal::factory()->for($this->workspace)->create(['current' => 1200, 'target' => 5000, 'format' => 'currency', 'currency' => 'EUR', 'start' => 500, 'supporters' => 31, 'milestones' => [['amount' => 2500, 'label' => 'Halfway']], 'stretch' => [8000]]);
         $popup = $this->live($this->popupWith([]), ['countdowns' => [$deadline->id, $evergreen->id], 'goals' => [$goal->id]]);
         $config = fn () => $this->get("/e/{$this->workspace->embed_key}/config", ['Origin' => 'https://auroracoffee.example'])->assertOk();
 
@@ -231,7 +271,8 @@ class LiveElementsTest extends TestCase
                 ['id' => $deadline->id, 'mode' => 'deadline', 'ends_at' => '2027-01-31T23:59:00.000000Z', 'duration' => null, 'after' => 'text', 'ended_text' => 'Over.'],
                 ['id' => $evergreen->id, 'mode' => 'evergreen', 'ends_at' => null, 'duration' => 900, 'after' => 'zero', 'ended_text' => null],
             ])
-            ->assertJsonPath('goals', [['id' => $goal->id, 'current' => 1200, 'target' => 5000, 'format' => 'currency', 'currency' => 'EUR']]);
+            ->assertJsonPath('goals', [['id' => $goal->id, 'current' => 1200, 'target' => 5000, 'format' => 'currency', 'currency' => 'EUR',
+                'start' => 500, 'supporters' => 31, 'milestones' => [['amount' => 2500, 'label' => 'Halfway']], 'stretch' => [8000]]]);
         $this->assertNotContains($unused->id, array_column($config()->json('countdowns'), 'id'));
 
         // No publish: the next load has the new number.

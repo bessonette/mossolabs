@@ -1,6 +1,7 @@
 import type { Data, DefaultComponentProps, DefaultComponents } from '@puckeditor/core'
 import type { PopupKind, StyleSettings } from '@/lib/api-client/types'
 import { COUNTDOWN_STYLE_DEFAULTS } from '@/lib/looks/countdown'
+import { GOAL_LOOK_DEFAULTS } from '@/lib/looks/goal'
 
 /**
  * A pop-up's Puck document: `{root: {props}, content: [{type, props: {id, …}}]}`. A slot prop
@@ -119,6 +120,8 @@ function comparable(content: readonly unknown[]): unknown[] {
     const node = n as Node
     const props: Record<string, unknown> = {}
     for (const [k, v] of Object.entries(node.props ?? {})) props[k] = Array.isArray(v) ? comparable(v) : v
+    // A goal saved before shapes gets them on load: the original bar, written out.
+    if (node.type === 'Goal') return { ...node, props: { ...GOAL_LOOK_DEFAULTS, ...props } }
     if (node.type !== 'Countdown') return { ...node, props }
     // `preset` is only the picker's state ('' once applied).
     if (!props.preset) delete props.preset

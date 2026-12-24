@@ -51,8 +51,54 @@ export function countdownEnd(c: Pick<EmbedCountdown, 'mode' | 'ends_at' | 'durat
   return firstSeen + c.duration * 1000
 }
 
-/** How far the goal is, 0 to 1 (full at or past the target). */
-export const goalShare = (g: Pick<EmbedGoal, 'current' | 'target'>): number => (g.target > 0 ? Math.min(1, Math.max(0, g.current / g.target)) : 0)
+/** What the goal maths reads; a goal from before starts, supporters and stretch targets has none. */
+type GoalNumbers = Pick<EmbedGoal, 'current' | 'target'> & Partial<Pick<EmbedGoal, 'start' | 'stretch'>>
+
+/**
+ * The target the bar runs to now: the goal's own until it is reached, then the next stretch target
+ * above the current amount (the last one once all are passed).
+ */
+export function goalTarget(g: GoalNumbers): number {
+  if (g.current < g.target) return g.target
+  const next = (g.stretch ?? []).filter((t) => t > g.target).sort((a, b) => a - b)
+  return next.find((t) => t > g.current) ?? next.at(-1) ?? g.target
+}
+
+/** Where the bar starts: `start`, kept below the target. */
+const goalStart = (g: GoalNumbers): number => Math.max(0, Math.min(g.start ?? 0, g.target - 1))
+
+/** How far the goal is, 0 to 1, from where the bar starts to the target it runs to now (full at or past it). */
+export function goalShare(g: GoalNumbers): number {
+  const target = goalTarget(g)
+  const start = goalStart(g)
+  return target > start ? Math.min(1, Math.max(0, (g.current - start) / (target - start))) : 0
+}
+
+/**
+ * How much of the target the bar runs to now is raised, 0 to 1 (full at or past it), counted from 0
+ * whatever the bar's start: the share `{percent}` and the ring show, so it agrees with the amounts.
+ */
+export function goalPercent(g: GoalNumbers): number {
+  const target = goalTarget(g)
+  return target > 0 ? Math.min(1, Math.max(0, g.current / target)) : 0
+}
+
+/** A milestone on the bar: where (0 to 1), its label, and whether the goal has passed it. */
+export interface GoalMark {
+  at: number
+  label: string
+  reached: boolean
+}
+
+/** The milestones the bar shows now: those between where it starts and the target it runs to. */
+export function goalMarks(g: GoalNumbers & Partial<Pick<EmbedGoal, 'milestones'>>): GoalMark[] {
+  const target = goalTarget(g)
+  const start = goalStart(g)
+  if (target <= start) return []
+  return (g.milestones ?? [])
+    .filter((m) => m.amount > start && m.amount < target)
+    .map((m) => ({ at: (m.amount - start) / (target - start), label: m.label, reached: g.current >= m.amount }))
+}
 
 /** A goal's number as text: 1,240 or $1,240 (whole units, in the visitor's language). */
 export function goalAmount(n: number, g: Pick<EmbedGoal, 'format' | 'currency'>, locale?: string): string {
@@ -67,25 +113,44 @@ export function goalAmount(n: number, g: Pick<EmbedGoal, 'format' | 'currency'>,
 }
 
 /** The tokens a Goal element's text may use. */
-export const GOAL_TOKENS = ['{current}', '{target}', '{percent}', '{left}'] as const
+export const GOAL_TOKENS = ['{current}', '{target}', '{percent}', '{left}', '{supporters}'] as const
 
 /**
- * A Goal element's text with its tokens filled: `{current}`, `{target}`, `{percent}` (62%) and
- * `{left}` (what is still to go, never below zero). Anything else is left as written.
+ * A Goal element's text with its tokens filled: `{current}`, `{target}` (the one the bar runs to
+ * now), `{percent}` (62%), `{left}` (what is still to go to it, never below zero) and
+ * `{supporters}` (1,240). Anything else is left as written. A text that asks for the supporters of
+ * a goal that does not count them is '' (so the line is hidden, not "  donors").
  */
-export function goalText(template: string, g: EmbedGoal, locale?: string): string {
+export function goalText(template: string, g: Pick<EmbedGoal, 'current' | 'target' | 'format' | 'currency'> & Partial<EmbedGoal>, locale?: string): string {
+  const supporters = g.supporters ?? null
+  if (supporters === null && template.includes('{supporters}')) return ''
+  const target = goalTarget(g)
   const values: Record<string, string> = {
     '{current}': goalAmount(g.current, g, locale),
-    '{target}': goalAmount(g.target, g, locale),
-    '{percent}': `${Math.floor(goalShare(g) * 100)}%`,
-    '{left}': goalAmount(Math.max(0, g.target - g.current), g, locale),
+    '{target}': goalAmount(target, g, locale),
+    '{percent}': `${Math.floor(goalPercent(g) * 100)}%`,
+    '{left}': goalAmount(Math.max(0, target - g.current), g, locale),
+    '{supporters}': new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(supporters ?? 0),
   }
-  return template.replace(/\{(?:current|target|percent|left)\}/g, (t) => values[t])
+  return template.replace(/\{(?:current|target|percent|left|supporters)\}/g, (t) => values[t])
 }
 
+const clsOf = (cls: string) => cls.replace(/[^A-Za-z0-9_-]/g, '')
+const pct = (share: number) => Math.round(Math.min(1, Math.max(0, share)) * 1000) / 10
+
 /**
- * A goal's bar at `share` (0 to 1), for the element with class `cls` (its `mp-n-…`): the
- * editor's canvas and the embed script add it to the stylesheet (never a `style` attribute).
+ * A goal's fill, for the element with class `cls` (its `mp-n-…`): rules the editor's canvas and the
+ * embed script add to the stylesheet (never a `style` attribute), one at a time. The bar's width (as
+ * pop-ups published before shapes read it) and `--mp-p` (0 to 100, for the thermometer's height) run
+ * from where the bar starts (`goalShare`); `--mp-t`, for the ring, which has no start to show, is
+ * `goalPercent`.
  */
-export const goalFillCss = (cls: string, share: number): string =>
-  `.${cls.replace(/[^A-Za-z0-9_-]/g, '')} .mp-goal-fill{width:${Math.round(Math.min(1, Math.max(0, share)) * 1000) / 10}%}`
+export const goalFillCss = (cls: string, g: GoalNumbers): string[] => {
+  const c = clsOf(cls)
+  const share = pct(goalShare(g))
+  return [`.${c} .mp-goal-fill{width:${share}%}`, `.${c}{--mp-p:${share};--mp-t:${pct(goalPercent(g))}}`]
+}
+
+/** Where each milestone sits: across a bar, up a thermometer (`vertical`). The marks are `.mp-goal-mark-{i}`. */
+export const goalMarksCss = (cls: string, marks: readonly GoalMark[], vertical: boolean): string[] =>
+  marks.map((m, i) => `.${clsOf(cls)} .mp-goal-mark-${i}{${vertical ? 'bottom' : 'left'}:${pct(m.at)}%}`)

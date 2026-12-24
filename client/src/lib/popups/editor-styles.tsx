@@ -1,7 +1,7 @@
 import { useContext } from 'react'
 import { createUsePuck } from '@puckeditor/core'
 import type { PopupKind } from '@/lib/api-client/types'
-import { goalFillCss, goalShare } from '@/lib/embed/live'
+import { goalFillCss, goalMarks, goalMarksCss } from '@/lib/embed/live'
 import { popupCss } from './css'
 import { nodes, type PopupDocument } from './document'
 import { LiveContext, liveId, type LiveData } from './live-context'
@@ -27,13 +27,16 @@ export function EditorStyles({ kind }: { kind: PopupKind }) {
   return <style>{`${STAND_IN_PAGE}\n${popupCss(data, kind)}\n${goalFills(data, live)}`}</style>
 }
 
-/** Each Goal's bar as its goal stands now (on the site the embed script adds the same rules). */
+/** Each Goal's fill and milestones as its goal stands now (on the site the embed script adds the same rules). */
 function goalFills(doc: PopupDocument, live: LiveData | null): string {
   const rules: string[] = []
   for (const n of nodes(doc.content ?? [])) {
     if (n.type !== 'Goal') continue
     const goal = live?.goals.find((g) => g.id === liveId(n.props.goal))
-    if (goal) rules.push(goalFillCss(idClass(n.props.id), goalShare(goal)))
+    if (!goal) continue
+    const cls = idClass(n.props.id)
+    rules.push(...goalFillCss(cls, goal))
+    if (n.props.milestones === true) rules.push(...goalMarksCss(cls, goalMarks(goal), n.props.shape === 'thermometer'))
   }
   return rules.join('\n')
 }

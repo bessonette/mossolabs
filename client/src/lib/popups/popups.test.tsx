@@ -6,6 +6,7 @@ import { POPUP_KINDS } from '@/lib/constants'
 import { BASE_CSS, FALLBACK_DEFAULTS, POPUP_COMPONENTS, nodes, popupConfig, popupCss, popupDefaults, sameDocument, savedForm, starterDocument, type PopupDocument } from '.'
 import { renderPopup } from './render'
 import { COUNTDOWN_STYLE_DEFAULTS } from '@/lib/looks/countdown'
+import { GOAL_LOOK_DEFAULTS } from '@/lib/looks/goal'
 import { color, font, href, idClass, imageSrc, size } from './sanitize'
 import type { PopupKind } from '@/lib/api-client/types'
 
@@ -176,6 +177,42 @@ describe('live elements', () => {
     // The text comes before the bar, and holds no number until the script fills it.
     expect(html).toMatch(/<p class="mp-goal-text"[^>]*><\/p><div class="mp-goal-track">/)
     expect(html).not.toContain('mp-editor-note')
+  })
+
+  it('draw a goal saved before shapes as it always was, and load it as no edit', () => {
+    const html = render(doc([{ type: 'Goal', props: goal }]))
+    expect(html).toContain('<div class="mp-goal mp-n-Goal-1" data-mp-goal="7"><p class="mp-goal-text"')
+    expect(html).not.toMatch(/mp-goal-(marks|labels|supporters|tube|dial)|mp-goal-anim/)
+    expect(popupCss(doc([{ type: 'Goal', props: goal }]), 'modal').slice(BASE_CSS.length)).not.toMatch(/mask-image|bulb|dial/)
+    expect(sameDocument(doc([{ type: 'Goal', props: { ...GOAL_LOOK_DEFAULTS, ...goal } }]), doc([{ type: 'Goal', props: goal }]))).toBe(true)
+  })
+
+  it('draw a goal as a thermometer, a ring or segments, with milestones and a supporters line', () => {
+    const thermo = render(doc([{ type: 'Goal', props: { ...goal, shape: 'thermometer', milestones: true, animate: true, supportersText: '{supporters} donors' } }]))
+    expect(thermo).toContain('class="mp-goal mp-goal-thermo mp-goal-anim mp-n-Goal-1"')
+    // Empty boxes for the script to put the milestones in.
+    expect(thermo).toContain('<div class="mp-goal-tube"><div class="mp-goal-track"><div class="mp-goal-fill"></div><div class="mp-goal-marks" data-mp-marks=""></div></div><div class="mp-goal-bulb"></div></div><div class="mp-goal-labels" data-mp-mark-labels=""></div>')
+    expect(thermo).toContain('<p class="mp-goal-text mp-goal-supporters" data-mp-goal-text="{supporters} donors"></p>')
+    const ring = render(doc([{ type: 'Goal', props: { ...goal, shape: 'ring', milestones: true } }]))
+    expect(ring).toContain('<circle class="mp-goal-ring-fill" cx="50" cy="50" r="42" pathLength="100"></circle>')
+    expect(ring).toContain('data-mp-goal-text="{percent}"')
+    expect(ring).not.toContain('data-mp-marks')
+    for (const html of [thermo, ring]) expect(html).not.toMatch(/\sstyle=/)
+
+    const css = popupCss(
+      doc([
+        { type: 'Goal', props: { id: 'S', shape: 'segments', segments: 8 } },
+        { type: 'Goal', props: { id: 'T', shape: 'thermometer', height: 10, length: 999, barColor: '#c8102e' } },
+        { type: 'Goal', props: { id: 'R', shape: 'ring', height: 12, size: 150, radius: 4, barColor: '#c8102e', trackColor: 'red;}' } },
+      ]),
+      'modal',
+    )
+    expect(css).toContain('.mp-n-S .mp-goal-track{-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 calc(12.5% - 3px),transparent 0 12.5%)')
+    expect(css).toContain('.mp-n-T .mp-goal-track{width:10px;height:400px}')
+    expect(css).toContain('.mp-n-T .mp-goal-bulb{width:22px;height:22px;background:#c8102e}')
+    expect(css).toContain('.mp-n-R .mp-goal-dial{width:150px;height:150px}')
+    expect(css).toContain('.mp-n-R .mp-goal-ring-fill{stroke:#c8102e;stroke-width:8;stroke-linecap:round}')
+    expect(css).toContain('.mp-n-R .mp-goal-ring-track{stroke-width:8}')
   })
 
   it('keep the original boxes for a countdown saved before looks', () => {

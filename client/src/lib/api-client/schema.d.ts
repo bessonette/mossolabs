@@ -2184,6 +2184,13 @@ export interface components {
             target: number;
             format: components["schemas"]["GoalFormat"];
             currency: string | null;
+            start: number;
+            supporters: number | null;
+            milestones: {
+                amount: number;
+                label: string;
+            }[];
+            stretch: number[];
             used_by: {
                 id: number;
                 name: string;
@@ -2720,6 +2727,16 @@ export interface components {
             format: components["schemas"]["GoalFormat"];
             /** @description ISO 4217 (USD, EUR), for `currency`. */
             currency?: string | null;
+            /** @description The amount the bar starts from (an appeal that begins at 40,000): below the target. */
+            start?: number;
+            /** @description How many have given: shown with the element's `{supporters}`. */
+            supporters?: number | null;
+            milestones?: {
+                amount: number;
+                label?: string | null;
+            }[] | null;
+            /** @description Targets after the first, each above it: once one is passed, the bar runs to the next. */
+            stretch?: number[] | null;
         };
         /**
          * StoreGrantRequest
@@ -3148,6 +3165,16 @@ export interface components {
             target?: number;
             format?: components["schemas"]["GoalFormat"];
             currency?: string | null;
+            /** @description The amount the bar starts from (an appeal that begins at 40,000): below the target. */
+            start?: number;
+            /** @description How many have given: shown with the element's `{supporters}`. */
+            supporters?: number | null;
+            milestones?: {
+                amount: number;
+                label?: string | null;
+            }[] | null;
+            /** @description Targets after the first, each above it: once one is passed, the bar runs to the next. */
+            stretch?: number[] | null;
         };
         /**
          * UpdateLookRequest
