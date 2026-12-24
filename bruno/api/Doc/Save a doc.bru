@@ -1,0 +1,37 @@
+meta {
+  name: Save a doc
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/docs/:doc
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The doc ID')
+  doc: 
+}
+
+body:json {
+  {
+    "title": "",
+    "body": "",
+    "updated_at": ""
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Send only what changes. An emptied body is the empty string. Send `updated_at` as it was when
+  the edit began: if someone saved the doc since, nothing is saved and the answer is 409.
+}

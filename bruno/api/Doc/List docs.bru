@@ -1,0 +1,30 @@
+meta {
+  name: List docs
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/docs
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~q: 
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  By title, each with its opening words. `?q=` finds a word in the title or the body.
+}

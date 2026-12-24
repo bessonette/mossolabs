@@ -73,7 +73,7 @@ class McpServerTest extends TestCase
 
         $tools = $this->rpc($api, 'tools/list')->assertOk()->json('result.tools.*.name');
         $this->assertEqualsCanonicalizing(
-            ['list-workspaces', 'get-brand', 'list-images', 'list-blocks', 'get-block', 'save-block', 'list-templates', 'get-template', 'save-template', 'render-mjml',
+            ['list-workspaces', 'get-brand', 'list-images', 'list-docs', 'read-doc', 'list-blocks', 'get-block', 'save-block', 'list-templates', 'get-template', 'save-template', 'render-mjml',
                 'list-projects', 'get-project', 'save-project', 'clone-project', 'save-deliverable', 'save-task'],
             $tools,
         );

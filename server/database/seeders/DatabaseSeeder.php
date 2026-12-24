@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  *
  * One agency, Northwind Studio, with an owner, an admin and a member, and three client
  * workspaces; the member is assigned to the first only, and that one (Aurora Coffee) has a
- * brand style, a Holiday overlay, three blocks, an image (hero.jpg), two templates and two pop-ups (a draft modal and a live top bar), and its website is auroracoffee.example. The staff user belongs to
+ * brand style, a Holiday overlay, three blocks, an image (hero.jpg), two templates, pop-ups, a project and two docs (Brand voice, Sending details), and its website is auroracoffee.example. The staff user belongs to
  * no agency.
  */
 class DatabaseSeeder extends Seeder
@@ -60,6 +60,7 @@ class DatabaseSeeder extends Seeder
 
         $this->builder($aurora);
         $this->project($aurora, $admin, $member);
+        $this->knowledge($aurora, $admin);
 
         // The bar is live (rendered by the real pop-up render, like a publish from the editor).
         $bar = app(PopupPublisher::class)->publish($aurora->popups()->where('kind', 'bar_top')->sole(), $admin);
@@ -129,6 +130,47 @@ class DatabaseSeeder extends Seeder
     }
 
     /** A brand style, a holiday overlay, nested blocks and two templates (one wearing the overlay). */
+    /** Two docs of knowledge: how the client writes, and where its emails go out from. */
+    private function knowledge(Workspace $workspace, User $admin): void
+    {
+        $docs = [
+            'Brand voice' => <<<'MD'
+                ## Tone
+
+                Warm, plain and a little dry. Write like the barista who knows your order, not like a bank.
+
+                - Sentence case in subject lines; no exclamation marks.
+                - Say "coffee", never "beverage". Roasts are named, not numbered.
+                - Prices always with the currency: **$14 a bag**.
+
+                ## Words we avoid
+
+                | Avoid | Say |
+                | --- | --- |
+                | Indulge | Enjoy |
+                | Artisanal | Small-batch |
+
+                Questions go to Mia Lund, head of marketing.
+                MD,
+            'Sending details' => <<<'MD'
+                Aurora sends from **Klaviyo**.
+
+                - From: Aurora Coffee <hello@auroracoffee.example>
+                - Reply-to: support@auroracoffee.example
+                - Images live on `https://cdn.auroracoffee.example/email/`
+                - Merge tags: `{{ first_name|default:"friend" }}`
+
+                Test sends go to the *Internal* list before anything reaches a customer.
+                See the [Klaviyo docs](https://help.klaviyo.com/) for the tag syntax.
+                MD,
+        ];
+
+        foreach ($docs as $title => $body) {
+            $workspace->docs()->make(['title' => $title, 'body' => $body])
+                ->forceFill(['created_by' => $admin->id, 'updated_by' => $admin->id])->save();
+        }
+    }
+
     private function builder(Workspace $workspace): void
     {
         $workspace->brand()->update([

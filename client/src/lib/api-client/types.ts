@@ -157,3 +157,9 @@ export type StoreDeliverableBody = Schemas['StoreDeliverableRequest']
 export type UpdateDeliverableBody = Schemas['UpdateDeliverableRequest']
 export type StoreTaskBody = Schemas['StoreTaskRequest']
 export type UpdateTaskBody = Schemas['UpdateTaskRequest']
+
+// ---- Knowledge (a client's notes and docs, Markdown) -------------------------------------
+export type Doc = Schemas['DocResource']
+export type DocSummary = Schemas['DocSummaryResource']
+export type StoreDocBody = Schemas['StoreDocRequest']
+export type UpdateDocBody = Schemas['UpdateDocRequest']

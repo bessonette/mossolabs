@@ -1,0 +1,29 @@
+meta {
+  name: Create a doc
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/docs
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "title": "",
+    "body": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}

@@ -14,6 +14,8 @@ import type {
   BillingSummary,
   Block,
   Deliverable,
+  Doc,
+  DocSummary,
   Grant,
   MeteredUsage,
   Invite,
@@ -977,4 +979,59 @@ export const workspaceTasksFixture: WorkspaceTask[] = [
 export const doneWorkspaceTasksFixture: WorkspaceTask[] = [
   listed(task(5, 2, 'Build the form', 'build', '2026-12-04', true, 3), 'Coffee club form'),
   listed(task(7, 4, 'Write the copy', 'copy', '2026-11-27', true), 'Welcome email'),
+]
+
+// ---- Knowledge ------------------------------------------------------------------------------
+
+/** A client's doc, with most of the Markdown a team writes: headings, lists, a table, code, a link. */
+export const docFixture: Doc = {
+  id: 1,
+  title: 'Brand voice',
+  body: [
+    '## Tone',
+    '',
+    'Warm, plain and a little dry. Write like the barista who knows your order, not like a bank.',
+    '',
+    '- Sentence case in subject lines; no exclamation marks.',
+    '- Say "coffee", never "beverage". Roasts are named, not numbered.',
+    '- Prices always with the currency: **$14 a bag**.',
+    '',
+    '## Words we avoid',
+    '',
+    '| Avoid | Say |',
+    '| --- | --- |',
+    '| Indulge | Enjoy |',
+    '| Artisanal | Small-batch |',
+    '',
+    '### Before a send',
+    '',
+    '- [x] Subject under 50 characters',
+    '- [ ] Preheader set',
+    '',
+    '> The roast is the hero, not the discount.',
+    '',
+    'Merge tag for a first name: `{{ first_name|default:"friend" }}`. See the [style guide](https://example.com/guide).',
+  ].join('\n'),
+  created_at: '2026-11-02T10:00:00.000000Z',
+  created_by: { id: 2, name: 'Admin User' },
+  updated_at: '2026-11-24T09:30:00.000000Z',
+  updated_by: { id: 3, name: 'Member User' },
+}
+
+export const docsFixture: DocSummary[] = [
+  {
+    id: 1,
+    title: 'Brand voice',
+    excerpt: 'Tone Warm, plain and a little dry. Write like the barista who knows your order, not like a bank. Sentence case in subject lines; no exclamation marks.',
+    updated_at: docFixture.updated_at,
+    updated_by: docFixture.updated_by,
+  },
+  { id: 2, title: 'Contacts', excerpt: '', updated_at: '2026-11-25T14:20:00.000000Z', updated_by: { id: 2, name: 'Admin User' } },
+  {
+    id: 3,
+    title: 'Sending details',
+    excerpt: 'Aurora sends from Klaviyo. From: Aurora Coffee <hello@auroracoffee.example> Reply-to: support@auroracoffee.example',
+    updated_at: '2026-10-01T08:00:00.000000Z',
+    updated_by: null,
+  },
 ]

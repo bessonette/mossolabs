@@ -671,6 +671,53 @@ export interface paths {
         patch: operations["deliverable.update"];
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/docs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List docs
+         * @description By title, each with its opening words. `?q=` finds a word in the title or the body.
+         */
+        get: operations["doc.index"];
+        put?: never;
+        /** Create a doc */
+        post: operations["doc.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/docs/{doc}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show a doc */
+        get: operations["doc.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a doc
+         * @description 204.
+         */
+        delete: operations["doc.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Save a doc
+         * @description Send only what changes. An emptied body is the empty string. Send `updated_at` as it was when
+         *     the edit began: if someone saved the doc since, nothing is saved and the answer is 409.
+         */
+        patch: operations["doc.update"];
+        trace?: never;
+    };
     "/agencies/{agency}/workspaces/{workspace}/submissions": {
         parameters: {
             query?: never;
@@ -2009,6 +2056,33 @@ export interface components {
          * @enum {string}
          */
         DeliverableStatus: "planned" | "in_progress" | "in_review" | "approved" | "delivered";
+        /** DocResource */
+        DocResource: {
+            id: number;
+            title: string;
+            body: string;
+            created_at: string;
+            created_by: {
+                id: number;
+                name: string;
+            } | null;
+            updated_at: string;
+            updated_by: {
+                id: number;
+                name: string;
+            } | null;
+        };
+        /** DocSummaryResource */
+        DocSummaryResource: {
+            id: number;
+            title: string;
+            excerpt: string;
+            updated_at: string;
+            updated_by: {
+                id: number;
+                name: string;
+            } | null;
+        };
         /**
          * ForgotPasswordRequest
          * @description POST /forgot-password. Only a malformed email is an error (see AuthController).
@@ -2540,6 +2614,15 @@ export interface components {
             status?: components["schemas"]["DeliverableStatus"];
         };
         /**
+         * StoreDocRequest
+         * @description POST /agencies/{agency}/workspaces/{workspace}/docs
+         */
+        StoreDocRequest: {
+            title: string;
+            /** @description Markdown. Left out or empty: an empty page. */
+            body?: string | null;
+        };
+        /**
          * StoreGoalRequest
          * @description POST …/goals (and, through UpdateGoalRequest, PATCH …/goals/{goal}). A PATCH sends only what changes (often just
          *     `current`); it is checked as the goal would be after it.
@@ -2934,6 +3017,21 @@ export interface components {
             owner_id?: number | null;
             template_id?: number | null;
             status?: components["schemas"]["DeliverableStatus"];
+        };
+        /**
+         * UpdateDocRequest
+         * @description PATCH /agencies/{agency}/workspaces/{workspace}/docs/{doc}: send only what changes, and the
+         *     `updated_at` the edit began from.
+         */
+        UpdateDocRequest: {
+            title?: string;
+            body?: string | null;
+            /**
+             * Format: date-time
+             * @description The doc's `updated_at` when the edit began: if someone has saved it since, the
+             *     save is refused (409) rather than overwriting their work.
+             */
+            updated_at?: string | null;
         };
         /**
          * UpdateGoalRequest
@@ -4524,6 +4622,161 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "doc.index": {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `DocSummaryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocSummaryResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "doc.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreDocRequest"];
+            };
+        };
+        responses: {
+            /** @description `DocResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "doc.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The doc ID */
+                doc: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `DocResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "doc.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The doc ID */
+                doc: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "doc.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The doc ID */
+                doc: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateDocRequest"];
+            };
+        };
+        responses: {
+            /** @description `DocResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };

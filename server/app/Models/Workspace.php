@@ -182,6 +182,12 @@ class Workspace extends Model
         return $this->hasMany(Goal::class);
     }
 
+    /** The client's knowledge: notes and docs in Markdown. @return HasMany<Doc, $this> */
+    public function docs(): HasMany
+    {
+        return $this->hasMany(Doc::class);
+    }
+
     /** @return HasMany<Template, $this> */
     public function templates(): HasMany
     {

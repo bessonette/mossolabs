@@ -1,0 +1,28 @@
+meta {
+  name: Delete a doc
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/docs/:doc
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The doc ID')
+  doc: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  204.
+}

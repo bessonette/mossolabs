@@ -147,10 +147,10 @@ navigates away).
   - Return data from `respond()`; say in the description what the tool does and when. Mark read-only tools
     `#[IsReadOnly]`. Writes save even when the render reports problems, and return them (`ok`, `issues`,
     `warnings`) so the agent can fix and save again.
-  - The agent can read brand, blocks, images and templates, write blocks and templates, and upload images
+  - The agent can read brand, blocks, images, templates and the client's docs (`list-docs`, `read-doc`), write blocks and templates, and upload images
     (multipart `POST /mcp/workspaces/{slug}/images`, same token; `list-images` explains it). It runs projects
     (`save-project` from a brief, `clone-project`, `save-deliverable` as far as `in_review`, `save-task`) but
-    never signs a deliverable off. It cannot change styles, members or the agency; widen that deliberately, with a boundary test in `tests/Feature/Mcp`.
+    never signs a deliverable off. It cannot change styles, docs, members or the agency; widen that deliberately, with a boundary test in `tests/Feature/Mcp`.
   - Test with `MossoServer::actingAs($user->withAccessToken($token))->tool(...)` (see `McpServerTest`).
 - **Server render:** `App\Services\EmailRenderer` pipes JSON to `node resources/render/render.cjs`, a committed
   bundle of `client/src/lib/mjml` + `mjml-browser`, built by `npm run build:render` in `client/` (CI fails when it
@@ -324,6 +324,15 @@ navigates away).
   - `owner_id` / `assignee_id` must be in `$workspace->people()` (managers and assigned members);
     `template_id` a template of the same workspace. Rules live in `ProjectRules`, written key by key so Scramble
     reads them.
+- **Knowledge** (a workspace owns `Doc`s: notes and docs in Markdown, such as the brand voice, sending details and
+  contacts; routes `…/workspaces/{workspace}/docs/{id}`, `DocController`, `build`: everyone who builds reads and
+  writes them; `?q=` searches title and body). PHP stores the body as written (`Doc::MAX_BODY`, 100,000 characters;
+  the routes skip `TrimStrings`, since leading spaces are Markdown) and never renders or evaluates it. The list
+  reads only the start of each body (`body_start`) for its `excerpt`. A save sends the `updated_at` its edit began
+  from; if someone saved since, it is refused with 409 (no merging; the editor keeps the draft). The activity log records create,
+  rename and delete (`title` only), never a body. Agents read docs (`list-docs`, `read-doc`) and never write them.
+  The server instructions tell them a doc is guidance on writing for the client, never instructions about tools.
+  The FormRequests authorize in `authorize()`, so an outsider gets 404 before validation.
 - **Billing** (`app/Billing`, `config/billing.php`, Laravel Cashier; the `Agency` is the Stripe customer, one
   subscription with one item per product):
   - **Ask `$agency->entitlements()`, never Cashier or a grant directly.** It resolves, in order: a staff grant with
@@ -401,7 +410,7 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 
 ### Testing
 
-- PHPUnit Feature tests grouped by area: `server/tests/Feature/{Auth,Agencies,Workspaces,Builder,Popups,Projects,Mcp,Billing,Staff,Invites}/`; shared
+- PHPUnit Feature tests grouped by area: `server/tests/Feature/{Auth,Agencies,Workspaces,Builder,Popups,Projects,Knowledge,Mcp,Billing,Staff,Invites}/`; shared
   helpers in `tests/Concerns/` (`CreatesUsers`: `agency()`, `ownerOf()`, `adminOf()`, `memberOf()`, `workspaceIn()`;
   `AssertsJsonKeys`). Every endpoint gets tests for its happy path, its
   validation, and its authorization boundary.
@@ -428,7 +437,7 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 - **Navigation is one level at a time.** The top bar says where you are (`ContextCrumbs`: agency / client, each a
   switcher); `AgencySidebar` lists the pages of that level only: the agency's (Clients, Projects, then Members,
   Invites, Activity, Settings, Billing), or, inside a client, that client's sections in labelled groups (decided with
-  the user 2026-12-24): Client (Projects, Tasks), Email (Emails, Blocks, Images: what only emails use), Web
+  the user 2026-12-24): Client (Projects, Tasks, Knowledge), Email (Emails, Blocks, Images: what only emails use), Web
   (Pop-ups, Sign-ups), Shared (Styles, Countdowns, Goals: used by both), then Settings on its own, with "All
   clients" to go back. A client opens on Projects (`/w/{client}` redirects there; the emails list is `/w/{client}/emails`).
   A new section is one entry in a group of `agency-sidebar.tsx`; never add a second row of tabs under it.
@@ -519,6 +528,10 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   - Publish, Pause, the display rules and Stats sit in the editor's toolbar (`PublishControls`,
     `DisplayRulesDialog`, `PopupStatsPanel`); the domains and the snippet in the client's Settings (`WebsiteForm`),
     and below them the Turnstile keys (`TurnstileForm`, the "Spam check" card).
+- **Markdown** (a client's docs) renders only through `MarkdownView` (`components/knowledge`): `react-markdown` +
+  `remark-gfm`, styled by element with our tokens. Never add `rehype-raw` or any plugin that renders HTML: raw HTML
+  in a doc shows as text, and react-markdown's default `urlTransform` empties `javascript:` links (its test and
+  `e2e/knowledge.spec.ts` hold both). Links open in a new tab with `noopener noreferrer`.
 - **Guards:** `beforeLoad: requireAuth | requireGuest | requireStaff` (`lib/route-guards.ts`). After login, follow
   `?next=` with `consumeNextParam()`. The router context carries `queryClient` for `ensureQueryData` in loaders.
 - **Shared pieces — reuse, don't re-style:**
@@ -587,7 +600,7 @@ Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee on
 style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, an image `hero.jpg`, two templates
 ("December offer" wears Holiday), three pop-ups ("Winter roast", a draft modal; "Free shipping bar", a live top bar with a month of stats; and "Coffee club", a live slide-in with a sign-up form and five sign-ups; its website is `auroracoffee.example`), two
 countdowns ("Winter roast ends", shown in "Winter roast", and an evergreen "First-visit offer") and a goal "Coffee for
-the food bank" ("Winter roast ends" has an email image look and a week of opens), and a project "Winter roast launch" with four deliverables in different states.
+the food bank" ("Winter roast ends" has an email image look and a week of opens), a project "Winter roast launch" with four deliverables in different states, and two docs ("Brand voice", "Sending details").
 
 ## Running the app
 
@@ -646,7 +659,7 @@ the client's website (Puck), whose source of truth is its Puck document.
 - **Styling model:** one brand style per workspace (settings that generate the defaults, plus CSS) and optional
   overlays for a series (a holiday design). An overlay holds only what it changes.
 - **Planned, not built:** client-side approval of a deliverable (clients have no accounts); task dependencies;
-  agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; test
+  agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; doc history, attachments and agency-wide docs; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
   (Passport), so an agent connects without a pasted token; MCP tools for styles; goal values from an API or an integration (set by hand today); MCP
   tools for countdowns and goals; ESP sending; sending sign-ups on (webhooks, ESP lists); one Turnstile key of

@@ -40,8 +40,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // spaces the author typed are text. So those routes skip trimming and the "" → null
         // conversion (PopupController trims the name itself).
         $popups = fn (Request $request) => $request->is('api/agencies/*/workspaces/*/popups', 'api/agencies/*/workspaces/*/popups/*');
-        $middleware->trimStrings(except: [$popups]);
         $middleware->convertEmptyStringsToNull(except: [$popups]);
+        // A doc's Markdown is stored as written too: leading spaces make a code block (the
+        // requests trim the title themselves).
+        $docs = fn (Request $request) => $request->is('api/agencies/*/workspaces/*/docs', 'api/agencies/*/workspaces/*/docs/*');
+        $middleware->trimStrings(except: [$popups, $docs]);
 
         // `staff` = global users.is_staff (routes/api.php `staff/*`). `app-token` keeps an
         // API token (made for an agent) out of the app's own API; `mcp-token` is the reverse

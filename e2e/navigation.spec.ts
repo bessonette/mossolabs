@@ -40,7 +40,7 @@ test('opening a client lands on its projects, with its sections in groups', asyn
   await expect(agencyNav(page)).toHaveCount(0)
   const nav = clientNav(page)
   const groups = {
-    Client: ['Projects', 'Tasks'],
+    Client: ['Projects', 'Tasks', 'Knowledge'],
     Email: ['Emails', 'Blocks', 'Images'],
     Web: ['Pop-ups', 'Sign-ups'],
     Shared: ['Styles', 'Countdowns', 'Goals'],
@@ -111,7 +111,7 @@ test('a member sees no Invites, Activity, Settings or Billing, and no client Set
   await page.getByRole('main').getByRole('link', { name: SEEDED_AGENCY.memberWorkspace }).click()
   await expect(page.getByRole('heading', { level: 1, name: SEEDED_AGENCY.memberWorkspace })).toBeVisible()
   const inClient = clientNav(page)
-  for (const name of ['All clients', 'Projects', 'Tasks', 'Emails', 'Blocks', 'Images', 'Pop-ups', 'Styles']) await expect(link(inClient, name)).toBeVisible()
+  for (const name of ['All clients', 'Projects', 'Tasks', 'Knowledge', 'Emails', 'Blocks', 'Images', 'Pop-ups', 'Styles']) await expect(link(inClient, name)).toBeVisible()
   await expect(link(inClient, 'Settings')).toHaveCount(0)
 
   // The switcher offers only the client they are assigned to.
