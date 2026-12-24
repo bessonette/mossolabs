@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
@@ -12,7 +12,8 @@ import { PopupStatsPanel, type StatsRange } from '@/components/popups/popup-stat
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { PublishControls } from '@/components/popups/publish-controls'
 import { NativeSelect } from '@/components/ui/native-select'
-import { useAgency } from '@/hooks/useAgencies'
+import { useAgency, useCanWrite } from '@/hooks/useAgencies'
+import { useLooks, useSaveLook } from '@/hooks/useLooks'
 import { useSaveShortcut, useUnsavedChangesGuard } from '@/hooks/useEditorGuards'
 import { useCountdowns, useGoals } from '@/hooks/useLiveElements'
 import { usePopup, usePopupAction, usePopupStats, useUpdatePopup, type Popup, type PopupKind, type PopupRules, type UpdatePopupBody } from '@/hooks/usePopups'
@@ -23,6 +24,7 @@ import { canManage, POPUP_KIND_LABELS, POPUP_KINDS, toOptions } from '@/lib/cons
 import { plural } from '@/lib/format'
 import { errorMessage } from '@/lib/errors'
 import { nodes, popupDefaults, sameDocument, savedForm, type PopupDocument } from '@/lib/popups'
+import type { CountdownStyle } from '@/lib/looks/countdown'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace_/popups/$popup')({
   staticData: { fullHeight: true },
@@ -74,6 +76,14 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
   const goals = useGoals(agency, workspace)
   const live = useMemo(() => ({ countdowns: countdowns.data ?? [], goals: goals.data ?? [] }), [countdowns.data, goals.data])
   const manage = useMemo(() => ({ countdowns: `/a/${agency}/w/${workspace}/countdowns`, goals: `/a/${agency}/w/${workspace}/goals` }), [agency, workspace])
+  const looks = useLooks(agency, workspace)
+  const { mutateAsync: createLook } = useSaveLook(agency, workspace)
+  const canWrite = useCanWrite(agency)
+  // Stable, so the editor's config (which offers the looks) is not rebuilt on every render.
+  const saveLook = useCallback(
+    (name: string, settings: CountdownStyle) => createLook({ body: { kind: 'countdown', name, settings } }).then((l) => toast.success(`Saved the look “${l.name}”`)),
+    [createLook],
+  )
 
   const changes = changesOf(draft, popup)
   const dirty = Object.keys(changes).length > 0
@@ -136,7 +146,16 @@ function PopupEditorScreen({ agency, workspace, popup, styles, back }: { agency:
             />
           }
         />
-        <PopupEditor data={initial} kind={draft.kind} defaults={defaults} live={live} manage={manage} onChange={(data) => setDraft((d) => ({ ...d, data }))} />
+        <PopupEditor
+          data={initial}
+          kind={draft.kind}
+          defaults={defaults}
+          live={live}
+          manage={manage}
+          looks={looks.data}
+          onSaveLook={canWrite ? saveLook : undefined}
+          onChange={(data) => setDraft((d) => ({ ...d, data }))}
+        />
       </div>
       <Dialog open={statsOpen} onOpenChange={setStatsOpen}>
         <DialogContent className="sm:max-w-2xl">

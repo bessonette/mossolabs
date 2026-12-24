@@ -1,0 +1,53 @@
+meta {
+  name: Change a look
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/looks/:look
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The look ID')
+  look: 
+}
+
+body:json {
+  {
+    "kind": "",
+    "name": "",
+    "settings": {
+      "layout": "boxes",
+      "font": "",
+      "weight": 0,
+      "size": 0,
+      "color": "",
+      "background": "",
+      "split": false,
+      "radius": 0,
+      "border": "",
+      "shadow": false,
+      "gap": 0,
+      "digitGap": 0,
+      "separator": "none",
+      "animate": "none",
+      "labelSize": 0,
+      "labelColor": ""
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Its name, or its settings (sent whole). What was styled with it before keeps its copy.
+}

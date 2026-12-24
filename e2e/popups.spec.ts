@@ -45,7 +45,7 @@ test('create a pop-up, edit it in the canvas, save, and find it as saved', async
   // Make it a bar, and save.
   await page.getByLabel('Kind').selectOption('bar_top')
   await expect(canvas(page).locator('.mp-kind-bar_top')).toBeVisible()
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
 
   // As saved: the API has it, and a reload shows it.
@@ -83,7 +83,7 @@ test('add an element from the palette by dragging it onto the canvas', async ({ 
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   const saved = await api(owner.token, 'GET', `${ws.base}/popups/${popup.id}`)
   expect(saved.data.content.map((n: { type: string }) => n.type).sort()).toEqual(['Countdown', 'Heading'])
-  expect(saved.data.content.find((n: { type: string }) => n.type === 'Countdown').props).toMatchObject({ layout: 'digits', background: '#ffffff' })
+  expect(saved.data.content.find((n: { type: string }) => n.type === 'Countdown').props).toMatchObject({ layout: 'digits', background: '#f1f1ee' })
 })
 
 test('a countdown’s preset sets its look: flip tiles in the canvas, saved with the pop-up', async ({ page }) => {
@@ -122,8 +122,8 @@ test('a countdown’s preset sets its look: flip tiles in the canvas, saved with
   await expect(settings(page).getByLabel('Layout')).toHaveValue('{"value":"digits"}')
   await expect(settings(page).getByLabel('Preset (sets the look below)')).toHaveValue('{"value":""}')
 
-  await page.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page.getByText('Saved', { exact: true })).toBeVisible()
   const saved = await api(owner.token, 'GET', `${ws.base}/popups/${popup.id}`)
-  expect(saved.data.content[0].props).toMatchObject({ layout: 'digits', split: true, animate: 'flip', background: '#ffffff' })
+  expect(saved.data.content[0].props).toMatchObject({ layout: 'digits', split: true, animate: 'flip', background: '#f1f1ee' })
 })

@@ -243,12 +243,82 @@ class CountdownImageTest extends TestCase
             ->assertJsonPath('gif.background', '#16171A')
             ->assertJsonPath('gif.labels', null)
             ->assertJsonPath('gif.width', 480);
-        $this->assertSame(['width', 'font', 'units', 'background', 'color', 'label_color', 'labels'], array_keys($countdown->fresh()->gif));
+        $this->assertSame(array_keys(Countdown::GIF_DEFAULTS), array_keys($countdown->fresh()->gif));
 
         // An emptied label is no label under that unit.
         $this->patchJson($url, ['gif' => ['labels' => ['d' => 'Days', 'h' => 'Hours', 'm' => 'Minutes', 's' => '']]])->assertOk()
             ->assertJsonPath('gif.labels.s', '');
         $this->get("/c/{$countdown->public_id}.gif")->assertOk();
+    }
+
+    public function test_tile_looks_are_checked_and_stored_typed(): void
+    {
+        Sanctum::actingAs($this->ownerOf($this->agency));
+        $countdown = $this->countdown();
+        $url = $this->base("countdowns/{$countdown->id}");
+
+        foreach (['layout' => 'flip', 'tile' => 'white', 'split' => 'yes', 'radius' => 30, 'border' => 'red', 'shadow' => 'x', 'separator' => 'dot', 'gap' => 40, 'digit_gap' => 13, 'font' => 'Comic Sans'] as $key => $bad) {
+            $this->patchJson($url, ['gif' => [$key => $bad]])->assertUnprocessable()->assertJsonValidationErrors("gif.$key");
+        }
+
+        $this->patchJson($url, ['gif' => ['layout' => 'digits', 'tile' => '#ffffff', 'split' => true, 'radius' => 4, 'border' => '#c8102e', 'shadow' => 1, 'separator' => 'none', 'gap' => 18, 'digit_gap' => 2, 'font' => 'bebas-neue']])->assertOk()
+            ->assertJsonPath('gif.tile', '#FFFFFF')
+            ->assertJsonPath('gif.border', '#C8102E')
+            ->assertJsonPath('gif.shadow', true)
+            ->assertJsonPath('gif.gap', 18)
+            ->assertJsonPath('gif.font', 'bebas-neue');
+        $this->get("/c/{$countdown->public_id}.gif")->assertOk();
+
+        // A gap of 0 is not the automatic one.
+        $this->patchJson($url, ['gif' => ['gap' => 0]])->assertOk()->assertJsonPath('gif.gap', 0);
+        $plain = $this->countdown(['name' => 'Plain', 'gif' => null]);
+        $this->patchJson($this->base("countdowns/{$plain->id}"), ['gif' => ['gap' => 0]])->assertOk()->assertJsonPath('gif.gap', 0);
+
+        // Back to the defaults: no border, and the gap the size gives.
+        $this->patchJson($url, ['gif' => ['border' => null, 'gap' => null]])->assertOk()
+            ->assertJsonPath('gif.border', null)
+            ->assertJsonPath('gif.gap', null)
+            ->assertJsonPath('gif.layout', 'plain');
+    }
+
+    public function test_a_tile_look_draws_tiles_and_keeps_their_colours_exact(): void
+    {
+        $countdown = $this->countdown();
+        $gif = app(CountdownGif::class);
+        $look = ['layout' => 'digits', 'tile' => '#FFFFFF', 'split' => true, 'background' => '#C8102E', 'color' => '#C8102E', 'label_color' => '#FFFFFF', 'separator' => 'none'];
+        $image = imagecreatefromstring($gif->render($countdown, now(), look: $look));
+        $at = function (int $x, int $y) use ($image) {
+            $c = imagecolorsforindex($image, imagecolorat($image, $x, $y));
+
+            return sprintf('#%02X%02X%02X', $c['red'], $c['green'], $c['blue']);
+        };
+        // The first tile starts at the margin (4% of the width), at the top as at the left.
+        $pad = (int) round(imagesx($image) * 0.04);
+        $this->assertSame('#C8102E', $at($pad - 4, $pad + 4));
+        $this->assertSame('#FFFFFF', $at($pad + 3, $pad + 3));
+        // Its lower half is 8% darker, as the pop-up's (lib/looks/countdown.ts `shade`).
+        $this->assertSame('#EBEBEB', CountdownGif::shade('#FFFFFF', 0.08));
+        $bottom = $pad;
+        while ($at($pad + 3, $bottom + 1) !== '#C8102E') {
+            $bottom++;
+        }
+        $this->assertSame('#EBEBEB', $at($pad + 3, $bottom - 3));
+    }
+
+    public function test_the_image_stays_within_its_byte_budget(): void
+    {
+        // Each open downloads it: a minute of a full clock, the heaviest look, at the widest.
+        $countdown = $this->countdown(['ends_at' => now()->addDays(3)->addHours(4)->addMinutes(5)->addSeconds(30)]);
+        $gif = app(CountdownGif::class);
+
+        $plain = strlen($gif->render($countdown, now(), look: ['width' => 600]));
+        $tiles = strlen($gif->render($countdown, now(), banded: true, look: [
+            'width' => 600, 'layout' => 'digits', 'tile' => '#222222', 'color' => '#F5C518', 'split' => true,
+            'radius' => 12, 'shadow' => true, 'border' => '#C8102E', 'font' => 'abril-fatface',
+        ]));
+
+        $this->assertLessThan(100_000, $plain);
+        $this->assertLessThan(200_000, $tiles);
     }
 
     public function test_once_in_emails_only_managers_change_its_timing_or_look_or_delete_it(): void

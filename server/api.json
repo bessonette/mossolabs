@@ -3320,6 +3320,305 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/looks": {
+            "get": {
+                "operationId": "look.index",
+                "description": "By name. `?kind=countdown` lists one kind.",
+                "summary": "List looks",
+                "tags": [
+                    "Look"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/LookKind"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `LookResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/LookResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "look.store",
+                "summary": "Save a look",
+                "tags": [
+                    "Look"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreLookRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`LookResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LookResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/looks/{look}": {
+            "get": {
+                "operationId": "look.show",
+                "summary": "Show a look",
+                "tags": [
+                    "Look"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "look",
+                        "in": "path",
+                        "required": true,
+                        "description": "The look ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`LookResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LookResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "look.update",
+                "description": "Its name, or its settings (sent whole). What was styled with it before keeps its copy.",
+                "summary": "Change a look",
+                "tags": [
+                    "Look"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "look",
+                        "in": "path",
+                        "required": true,
+                        "description": "The look ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateLookRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`LookResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LookResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "look.destroy",
+                "description": "204. What was styled with it keeps its copy.",
+                "summary": "Delete a look",
+                "tags": [
+                    "Look"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "look",
+                        "in": "path",
+                        "required": true,
+                        "description": "The look ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/agencies/{agency}/workspaces/{workspace}/popups/{popup}/publish": {
             "post": {
                 "operationId": "popups.publish",
@@ -7221,7 +7520,16 @@
                                 "enum": [
                                     "sans",
                                     "serif",
-                                    "mono"
+                                    "mono",
+                                    "lato",
+                                    "lato-black",
+                                    "archivo-black",
+                                    "anton",
+                                    "bebas-neue",
+                                    "fjalla-one",
+                                    "alfa-slab-one",
+                                    "abril-fatface",
+                                    "space-mono"
                                 ]
                             },
                             "units": {
@@ -7267,6 +7575,48 @@
                                     "m",
                                     "s"
                                 ]
+                            },
+                            "layout": {
+                                "type": "string",
+                                "enum": [
+                                    "plain",
+                                    "units",
+                                    "digits"
+                                ]
+                            },
+                            "tile": {
+                                "type": "string"
+                            },
+                            "split": {
+                                "type": "boolean"
+                            },
+                            "radius": {
+                                "type": "integer"
+                            },
+                            "border": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "shadow": {
+                                "type": "boolean"
+                            },
+                            "separator": {
+                                "type": "string",
+                                "enum": [
+                                    "colon",
+                                    "none"
+                                ]
+                            },
+                            "gap": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "digit_gap": {
+                                "type": "integer"
                             }
                         },
                         "required": [
@@ -7276,7 +7626,16 @@
                             "background",
                             "color",
                             "label_color",
-                            "labels"
+                            "labels",
+                            "layout",
+                            "tile",
+                            "split",
+                            "radius",
+                            "border",
+                            "shadow",
+                            "separator",
+                            "gap",
+                            "digit_gap"
                         ]
                     },
                     "gif_url": {
@@ -8062,6 +8421,47 @@
                     "password"
                 ],
                 "title": "LoginRequest"
+            },
+            "LookKind": {
+                "type": "string",
+                "description": "What a saved look styles.\n| |\n|---|\n| `countdown` <br/> A countdown: lib/looks/countdown.ts `CountdownStyle`. |",
+                "enum": [
+                    "countdown"
+                ],
+                "title": "LookKind"
+            },
+            "LookResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/LookKind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "settings": {
+                        "type": "object",
+                        "additionalProperties": {}
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "settings",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "LookResource"
             },
             "MemberResource": {
                 "type": "object",
@@ -9200,12 +9600,7 @@
                             },
                             "font": {
                                 "type": "string",
-                                "description": "The bundled fonts (CountdownGif::FONTS).",
-                                "enum": [
-                                    "sans",
-                                    "serif",
-                                    "mono"
-                                ]
+                                "description": "The bundled fonts (CountdownGif::FONTS)."
                             },
                             "units": {
                                 "type": "string",
@@ -9260,6 +9655,56 @@
                                         "maxLength": 16
                                     }
                                 }
+                            },
+                            "layout": {
+                                "type": "string",
+                                "enum": [
+                                    "plain",
+                                    "units",
+                                    "digits"
+                                ]
+                            },
+                            "tile": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "split": {
+                                "type": "boolean"
+                            },
+                            "radius": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 24
+                            },
+                            "border": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "shadow": {
+                                "type": "boolean"
+                            },
+                            "separator": {
+                                "type": "string",
+                                "enum": [
+                                    "colon",
+                                    "none"
+                                ]
+                            },
+                            "gap": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 0,
+                                "maximum": 32
+                            },
+                            "digit_gap": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 12
                             }
                         }
                     }
@@ -9490,6 +9935,32 @@
                     }
                 },
                 "title": "StoreInviteRequest"
+            },
+            "StoreLookRequest": {
+                "type": "object",
+                "description": "POST /agencies/{agency}/workspaces/{workspace}/looks",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/LookKind"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "settings": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "minItems": 1
+                    }
+                },
+                "required": [
+                    "kind",
+                    "name",
+                    "settings"
+                ],
+                "title": "StoreLookRequest"
             },
             "StorePopupRequest": {
                 "type": "object",
@@ -10687,7 +11158,16 @@
                                 "enum": [
                                     "sans",
                                     "serif",
-                                    "mono"
+                                    "mono",
+                                    "lato",
+                                    "lato-black",
+                                    "archivo-black",
+                                    "anton",
+                                    "bebas-neue",
+                                    "fjalla-one",
+                                    "alfa-slab-one",
+                                    "abril-fatface",
+                                    "space-mono"
                                 ]
                             },
                             "units": {
@@ -10743,6 +11223,56 @@
                                         "maxLength": 16
                                     }
                                 }
+                            },
+                            "layout": {
+                                "type": "string",
+                                "enum": [
+                                    "plain",
+                                    "units",
+                                    "digits"
+                                ]
+                            },
+                            "tile": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "split": {
+                                "type": "boolean"
+                            },
+                            "radius": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 24
+                            },
+                            "border": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "shadow": {
+                                "type": "boolean"
+                            },
+                            "separator": {
+                                "type": "string",
+                                "enum": [
+                                    "colon",
+                                    "none"
+                                ]
+                            },
+                            "gap": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ],
+                                "minimum": 0,
+                                "maximum": 32
+                            },
+                            "digit_gap": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 12
                             }
                         }
                     }
@@ -10848,6 +11378,121 @@
                     }
                 },
                 "title": "UpdateGoalRequest"
+            },
+            "UpdateLookRequest": {
+                "type": "object",
+                "description": "PATCH /agencies/{agency}/workspaces/{workspace}/looks/{look}: its name and/or its settings (whole).",
+                "properties": {
+                    "kind": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "settings": {
+                        "type": "object",
+                        "properties": {
+                            "layout": {
+                                "type": "string",
+                                "enum": [
+                                    "boxes",
+                                    "units",
+                                    "digits",
+                                    "inline"
+                                ]
+                            },
+                            "font": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^\\s*(?:'[A-Za-z0-9 -]+'|[A-Za-z0-9 -]+)(?:\\s*,\\s*(?:'[A-Za-z0-9 -]+'|[A-Za-z0-9 -]+))*\\s*$",
+                                "maxLength": 200
+                            },
+                            "weight": {
+                                "type": "integer",
+                                "minimum": 400,
+                                "maximum": 900
+                            },
+                            "size": {
+                                "type": "integer",
+                                "minimum": 12,
+                                "maximum": 96
+                            },
+                            "color": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                            },
+                            "background": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                            },
+                            "split": {
+                                "type": "boolean"
+                            },
+                            "radius": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 24
+                            },
+                            "border": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                            },
+                            "shadow": {
+                                "type": "boolean"
+                            },
+                            "gap": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 48
+                            },
+                            "digitGap": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 16
+                            },
+                            "separator": {
+                                "type": "string",
+                                "enum": [
+                                    "none",
+                                    "colon"
+                                ]
+                            },
+                            "animate": {
+                                "type": "string",
+                                "enum": [
+                                    "none",
+                                    "flip",
+                                    "slide"
+                                ]
+                            },
+                            "labelSize": {
+                                "type": "integer",
+                                "minimum": 8,
+                                "maximum": 24
+                            },
+                            "labelColor": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$"
+                            }
+                        }
+                    }
+                },
+                "title": "UpdateLookRequest"
             },
             "UpdateMemberRequest": {
                 "type": "object",

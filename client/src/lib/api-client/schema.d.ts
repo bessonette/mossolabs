@@ -926,6 +926,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/looks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List looks
+         * @description By name. `?kind=countdown` lists one kind.
+         */
+        get: operations["look.index"];
+        put?: never;
+        /** Save a look */
+        post: operations["look.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/looks/{look}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Show a look */
+        get: operations["look.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a look
+         * @description 204. What was styled with it keeps its copy.
+         */
+        delete: operations["look.destroy"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a look
+         * @description Its name, or its settings (sent whole). What was styled with it before keeps its copy.
+         */
+        patch: operations["look.update"];
+        trace?: never;
+    };
     "/agencies/{agency}/workspaces/{workspace}/popups/{popup}/publish": {
         parameters: {
             query?: never;
@@ -1984,7 +2030,7 @@ export interface components {
             gif: {
                 width: number;
                 /** @enum {string} */
-                font: "sans" | "serif" | "mono";
+                font: "sans" | "serif" | "mono" | "lato" | "lato-black" | "archivo-black" | "anton" | "bebas-neue" | "fjalla-one" | "alfa-slab-one" | "abril-fatface" | "space-mono";
                 /** @enum {string} */
                 units: "dhms" | "dhm" | "hms" | "ms";
                 background: string;
@@ -1996,6 +2042,17 @@ export interface components {
                     m: string;
                     s: string;
                 } | null;
+                /** @enum {string} */
+                layout: "plain" | "units" | "digits";
+                tile: string;
+                split: boolean;
+                radius: number;
+                border: string | null;
+                shadow: boolean;
+                /** @enum {string} */
+                separator: "colon" | "none";
+                gap: number | null;
+                digit_gap: number;
             };
             gif_url: string | null;
             preview_gif_url: string | null;
@@ -2205,6 +2262,26 @@ export interface components {
             /** Format: email */
             email: string;
             password: string;
+        };
+        /**
+         * LookKind
+         * @description What a saved look styles.
+         *     | |
+         *     |---|
+         *     | `countdown` <br/> A countdown: lib/looks/countdown.ts `CountdownStyle`. |
+         * @enum {string}
+         */
+        LookKind: "countdown";
+        /** LookResource */
+        LookResource: {
+            id: number;
+            kind: components["schemas"]["LookKind"];
+            name: string;
+            settings: {
+                [key: string]: unknown;
+            };
+            created_at: string;
+            updated_at: string;
         };
         /** MemberResource */
         MemberResource: {
@@ -2579,11 +2656,8 @@ export interface components {
             gif?: {
                 /** @description The width the email shows it at, in pixels (drawn at twice that). */
                 width?: number;
-                /**
-                 * @description The bundled fonts (CountdownGif::FONTS).
-                 * @enum {string}
-                 */
-                font?: "sans" | "serif" | "mono";
+                /** @description The bundled fonts (CountdownGif::FONTS). */
+                font?: string;
                 /** @enum {string} */
                 units?: "dhms" | "dhm" | "hms" | "ms";
                 background?: string;
@@ -2595,6 +2669,17 @@ export interface components {
                     m?: string | null;
                     s?: string | null;
                 };
+                /** @enum {string} */
+                layout?: "plain" | "units" | "digits";
+                tile?: string;
+                split?: boolean;
+                radius?: number;
+                border?: string | null;
+                shadow?: boolean;
+                /** @enum {string} */
+                separator?: "colon" | "none";
+                gap?: number | null;
+                digit_gap?: number;
             };
         };
         /**
@@ -2675,6 +2760,15 @@ export interface components {
             email?: string | null;
             max_uses?: number | null;
             expires_in_days?: number | null;
+        };
+        /**
+         * StoreLookRequest
+         * @description POST /agencies/{agency}/workspaces/{workspace}/looks
+         */
+        StoreLookRequest: {
+            kind: components["schemas"]["LookKind"];
+            name: string;
+            settings: string[];
         };
         /**
          * StorePopupRequest
@@ -2990,7 +3084,7 @@ export interface components {
                  * @description The bundled fonts (CountdownGif::FONTS).
                  * @enum {string}
                  */
-                font?: "sans" | "serif" | "mono";
+                font?: "sans" | "serif" | "mono" | "lato" | "lato-black" | "archivo-black" | "anton" | "bebas-neue" | "fjalla-one" | "alfa-slab-one" | "abril-fatface" | "space-mono";
                 /** @enum {string} */
                 units?: "dhms" | "dhm" | "hms" | "ms";
                 background?: string;
@@ -3002,6 +3096,17 @@ export interface components {
                     m?: string | null;
                     s?: string | null;
                 };
+                /** @enum {string} */
+                layout?: "plain" | "units" | "digits";
+                tile?: string;
+                split?: boolean;
+                radius?: number;
+                border?: string | null;
+                shadow?: boolean;
+                /** @enum {string} */
+                separator?: "colon" | "none";
+                gap?: number | null;
+                digit_gap?: number;
             };
         };
         /**
@@ -3043,6 +3148,35 @@ export interface components {
             target?: number;
             format?: components["schemas"]["GoalFormat"];
             currency?: string | null;
+        };
+        /**
+         * UpdateLookRequest
+         * @description PATCH /agencies/{agency}/workspaces/{workspace}/looks/{look}: its name and/or its settings (whole).
+         */
+        UpdateLookRequest: {
+            kind?: string;
+            name?: string;
+            settings?: {
+                /** @enum {string} */
+                layout?: "boxes" | "units" | "digits" | "inline";
+                font?: string | null;
+                weight?: number;
+                size?: number;
+                color?: string | null;
+                background?: string | null;
+                split?: boolean;
+                radius?: number;
+                border?: string | null;
+                shadow?: boolean;
+                gap?: number;
+                digitGap?: number;
+                /** @enum {string} */
+                separator?: "none" | "colon";
+                /** @enum {string} */
+                animate?: "none" | "flip" | "slide";
+                labelSize?: number;
+                labelColor?: string | null;
+            };
         };
         /**
          * UpdateMemberRequest
@@ -5212,6 +5346,161 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    "look.index": {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["LookKind"];
+            };
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `LookResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "look.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreLookRequest"];
+            };
+        };
+        responses: {
+            /** @description `LookResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "look.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The look ID */
+                look: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `LookResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "look.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The look ID */
+                look: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "look.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The look ID */
+                look: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateLookRequest"];
+            };
+        };
+        responses: {
+            /** @description `LookResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "popups.publish": {

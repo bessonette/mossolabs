@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog'
 import { CountdownDialog } from '@/components/popups/countdown-dialog'
 import { CountdownEmailDialog } from '@/components/popups/countdown-email-dialog'
 import { CountdownTable } from '@/components/popups/countdown-table'
+import { SavedLooks } from '@/components/popups/saved-looks'
 import { EmptyState, ErrorAlert, PageLoader } from '@/components/query-state'
 import { SectionHeader } from '@/components/section-header'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ import { plural } from '@/lib/format'
 import { gifBrandColours, usedByText } from '@/lib/live-elements'
 import { resolveSettings } from '@/lib/mjml/settings'
 import { useStyles } from '@/hooks/useStyles'
+import { useDeleteLook, useLooks, useSaveLook, type Look } from '@/hooks/useLooks'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace/countdowns')({
   component: CountdownsPage,
@@ -30,7 +32,11 @@ function CountdownsPage() {
   const [editing, setEditing] = useState<Countdown | null | undefined>(undefined)
   const [deleting, setDeleting] = useState<Countdown | null>(null)
   const [emailing, setEmailing] = useState<Countdown | null>(null)
-  const saveLook = useSaveCountdown(agency, workspace)
+  const saveImage = useSaveCountdown(agency, workspace)
+  const looks = useLooks(agency, workspace)
+  const saveLook = useSaveLook(agency, workspace)
+  const deleteLook = useDeleteLook(agency, workspace)
+  const [deletingLook, setDeletingLook] = useState<Look | null>(null)
   const styles = useStyles(agency, workspace)
   const brand = useMemo(() => {
     const base = styles.data?.find((s) => s.is_base)
@@ -71,6 +77,16 @@ function CountdownsPage() {
         <CountdownTable countdowns={countdowns.data} onEdit={setEditing} onEmail={setEmailing} onDelete={setDeleting} />
       )}
 
+      {!!looks.data?.length && (
+        <section className="mt-10">
+          <SectionHeader
+            title="Saved looks"
+            description="Styles to copy onto a pop-up’s countdown (its Preset) or a countdown’s email image (Start from a look). Changing a look later changes nothing already styled."
+          />
+          <SavedLooks looks={looks.data} onDelete={canWrite ? (l) => setDeletingLook(looks.data.find((x) => x.id === l.id) ?? null) : undefined} />
+        </section>
+      )}
+
       <CountdownDialog
         open={editing !== undefined}
         onOpenChange={(open) => {
@@ -99,17 +115,24 @@ function CountdownsPage() {
         onOpenChange={(open) => {
           if (!open) {
             setEmailing(null)
-            saveLook.reset()
+            saveImage.reset()
           }
         }}
         countdown={emailing}
         preview={preview}
         brand={brand}
-        error={saveLook.error}
-        isPending={saveLook.isPending}
+        looks={looks.data}
+        onSaveLook={
+          canWrite
+            ? (name, settings) =>
+                saveLook.mutateAsync({ body: { kind: 'countdown', name, settings } }).then((l) => toast.success(`Saved the look “${l.name}”`))
+            : undefined
+        }
+        error={saveImage.error}
+        isPending={saveImage.isPending}
         onSave={(gif) =>
           emailing &&
-          saveLook.mutate(
+          saveImage.mutate(
             { id: emailing.id, body: { gif } },
             {
               onSuccess: (c) => {
@@ -146,6 +169,30 @@ function CountdownsPage() {
             onSuccess: () => {
               toast.success(`Deleted “${deleting.name}”`)
               setDeleting(null)
+            },
+          })
+        }
+      />
+      <ConfirmDialog
+        open={!!deletingLook}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDeletingLook(null)
+            deleteLook.reset()
+          }
+        }}
+        title="Delete this look?"
+        description={deletingLook ? `“${deletingLook.name}” will no longer be offered. Countdowns styled with it keep their look.` : undefined}
+        confirmLabel="Delete look"
+        variant="destructive"
+        isPending={deleteLook.isPending}
+        error={deleteLook.error}
+        onConfirm={() =>
+          deletingLook &&
+          deleteLook.mutate(deletingLook.id, {
+            onSuccess: () => {
+              toast.success(`Deleted the look “${deletingLook.name}”`)
+              setDeletingLook(null)
             },
           })
         }

@@ -68,13 +68,26 @@ class Countdown extends Model
         'color' => '#16171A',
         'label_color' => '#6B6F76',
         'labels' => ['d' => 'Days', 'h' => 'Hours', 'm' => 'Minutes', 's' => 'Seconds'],
+        // The numbers on the background (`plain`), in a tile a unit (`units`) or a tile a digit
+        // (`digits`); the tiles' colour, darker lower half (`split`), corners, border and shadow.
+        'layout' => 'plain',
+        'tile' => '#F1F1EE',
+        'split' => false,
+        'radius' => 0,
+        'border' => null,
+        'shadow' => false,
+        'separator' => 'colon',
+        // Space between units and between a unit's tiles, in pixels as the email shows it;
+        // `gap` null is the space the numbers' size gives.
+        'gap' => null,
+        'digit_gap' => 4,
     ];
 
     /**
      * A full look: $gif's keys over the defaults. `labels` null means no labels.
      *
      * @param  array<string, mixed>|null  $gif
-     * @return array{width: int, font: string, units: string, background: string, color: string, label_color: string, labels: array{d: string, h: string, m: string, s: string}|null}
+     * @return array{width: int, font: string, units: string, background: string, color: string, label_color: string, labels: array{d: string, h: string, m: string, s: string}|null, layout: string, tile: string, split: bool, radius: int, border: string|null, shadow: bool, separator: string, gap: int|null, digit_gap: int}
      */
     public static function gifLook(?array $gif): array
     {

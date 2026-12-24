@@ -1,0 +1,30 @@
+meta {
+  name: List looks
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/looks
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~kind: countdown
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  By name. `?kind=countdown` lists one kind.
+}

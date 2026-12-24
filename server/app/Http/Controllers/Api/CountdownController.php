@@ -84,8 +84,9 @@ class CountdownController extends Controller
         Gate::authorize('build', $workspace);
 
         $countdown->fill($request->countdown());
-        // The defaults sent back whole (a countdown saved with none) are no change of look.
-        if ($countdown->isDirty('gif') && Countdown::gifLook($countdown->getOriginal('gif')) == Countdown::gifLook($countdown->gif)) {
+        // The defaults sent back whole (a countdown saved with none) are no change of look. Strict, on
+        // both sides normalised alike: loosely, a `gap` of 0 would equal null (automatic).
+        if ($countdown->isDirty('gif') && StoreCountdownRequest::normalLook($countdown->getOriginal('gif') ?? []) === StoreCountdownRequest::normalLook($countdown->gif ?? [])) {
             $countdown->gif = $countdown->getOriginal('gif');
         }
         $timing = $countdown->isDirty(Countdown::TIMING);

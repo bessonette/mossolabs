@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState } from "react";
-import { FieldLabel, Puck, type Field } from "@puckeditor/core";
+import { createUsePuck, FieldLabel, Puck, type Field } from "@puckeditor/core";
 import "@puckeditor/core/puck.css";
 import "./puck-theme.css";
 import { Monitor, Palette, Smartphone, Target, Timer } from "lucide-react";
@@ -17,6 +17,12 @@ import { EditorStyles } from "@/lib/popups/editor-styles";
 import { cn } from "@/lib/utils";
 import { ColorField } from "./color-field";
 import { LivePicker } from "./live-picker";
+import { SaveLook } from "./save-look";
+import {
+  countdownStyle,
+  type CountdownStyle,
+  type SavedLook,
+} from "@/lib/looks/countdown";
 
 /** The widths the canvas shows the page at: a phone, and a laptop. */
 const POPUP_VIEWPORTS = { phone: 375, desktop: 1280 } as const;
@@ -101,6 +107,37 @@ const liveField =
     ),
   });
 
+const usePuck = createUsePuck();
+
+/** Saves a look; the editor's caller gives it (useSaveLook). */
+const SaveLookContext = createContext<
+  ((name: string, settings: CountdownStyle) => Promise<unknown>) | null
+>(null);
+
+/** "Save this look": the selected countdown's look, saved as one of the client's looks. */
+function SaveLookField({ readOnly }: { readOnly?: boolean }) {
+  const onSave = useContext(SaveLookContext);
+  const props = usePuck(
+    (s) => s.selectedItem?.props as Record<string, unknown> | undefined,
+  );
+  if (!onSave) return null;
+  return (
+    <div className="pb-1">
+      <SaveLook
+        label="Save this look"
+        disabled={readOnly || !props}
+        onSave={(name) => onSave(name, countdownStyle(props ?? {}))}
+      />
+    </div>
+  );
+}
+
+const saveLookField = (label: string): Field<null | undefined> => ({
+  type: "custom",
+  label,
+  render: ({ readOnly }) => <SaveLookField readOnly={readOnly} />,
+});
+
 const HEADING =
   "px-3 pt-3 pb-1.5 font-mono text-[11px] tracking-[0.12em] text-muted-foreground uppercase";
 
@@ -115,6 +152,10 @@ export interface PopupEditorProps {
   live?: LiveData;
   /** Where they are managed (the pickers link there). */
   manage?: Partial<Record<keyof LiveData, string>>;
+  /** The client's saved countdown looks, offered in a countdown's Preset. */
+  looks?: readonly SavedLook[];
+  /** Saves a countdown's look as one of the client's looks. Without, no "Save this look". */
+  onSaveLook?: (name: string, settings: CountdownStyle) => Promise<unknown>;
   className?: string;
 }
 
@@ -132,6 +173,8 @@ export function PopupEditor({
   onChange,
   live,
   manage,
+  looks,
+  onSaveLook,
   className,
 }: PopupEditorProps) {
   const config = useMemo(
@@ -142,8 +185,10 @@ export function PopupEditor({
         editorStyles: EditorStyles,
         countdownField: liveField("countdowns"),
         goalField: liveField("goals"),
+        looks,
+        saveLookField: onSaveLook ? saveLookField : undefined,
       }),
-    [defaults],
+    [defaults, looks, onSaveLook],
   );
   const liveData = useMemo<LiveData>(
     () => live ?? { countdowns: [], goals: [] },
@@ -155,72 +200,74 @@ export function PopupEditor({
 
   return (
     <LiveContext.Provider value={liveData}>
-      <ManageLinks.Provider value={links}>
-        <div className={cn("mosso-puck flex min-h-0 flex-1", className)}>
-          <Puck
-            config={config}
-            data={data}
-            onChange={onChange}
-            metadata={metadata}
-            iframe={{ enabled: true, syncHostStyles: false }}
-          >
-            <div className="grid min-h-0 w-full flex-1 grid-cols-[15rem_minmax(0,1fr)_18rem]">
-              <aside
-                aria-label="Elements"
-                className="min-h-0 overflow-y-auto border-r bg-card"
-              >
-                <h2 className={HEADING}>Elements</h2>
-                <div className="px-3 pb-3">
-                  <Puck.Components />
-                </div>
-                <div className="border-t px-1 pb-3">
-                  <Puck.Outline />
-                </div>
-              </aside>
-              <section
-                aria-label="Canvas"
-                className="flex min-h-0 flex-col bg-muted"
-              >
-                <div className="flex items-center justify-center gap-1 border-b bg-card px-3 py-1.5">
-                  {(["phone", "desktop"] as const).map((v) => (
-                    <Button
-                      key={v}
-                      type="button"
-                      size="sm"
-                      variant={viewport === v ? "secondary" : "ghost"}
-                      aria-pressed={viewport === v}
-                      onClick={() => setViewport(v)}
-                    >
-                      {v === "phone" ? <Smartphone /> : <Monitor />}
-                      {v === "phone" ? "Phone" : "Desktop"}
-                    </Button>
-                  ))}
-                </div>
-                <div className="flex min-h-0 flex-1 justify-center overflow-auto p-4">
-                  <div
-                    data-viewport={viewport}
-                    className="popup-canvas h-full min-h-[32rem] border bg-background"
-                    style={{
-                      width:
-                        viewport === "phone" ? POPUP_VIEWPORTS.phone : "100%",
-                      maxWidth: POPUP_VIEWPORTS.desktop,
-                    }}
-                  >
-                    <Puck.Preview />
+      <SaveLookContext.Provider value={onSaveLook ?? null}>
+        <ManageLinks.Provider value={links}>
+          <div className={cn("mosso-puck flex min-h-0 flex-1", className)}>
+            <Puck
+              config={config}
+              data={data}
+              onChange={onChange}
+              metadata={metadata}
+              iframe={{ enabled: true, syncHostStyles: false }}
+            >
+              <div className="grid min-h-0 w-full flex-1 grid-cols-[15rem_minmax(0,1fr)_18rem]">
+                <aside
+                  aria-label="Elements"
+                  className="min-h-0 overflow-y-auto border-r bg-card"
+                >
+                  <h2 className={HEADING}>Elements</h2>
+                  <div className="px-3 pb-3">
+                    <Puck.Components />
                   </div>
-                </div>
-              </section>
-              <aside
-                aria-label="Settings"
-                className="min-h-0 overflow-y-auto border-l bg-card"
-              >
-                <h2 className={HEADING}>Settings</h2>
-                <Puck.Fields />
-              </aside>
-            </div>
-          </Puck>
-        </div>
-      </ManageLinks.Provider>
+                  <div className="border-t px-1 pb-3">
+                    <Puck.Outline />
+                  </div>
+                </aside>
+                <section
+                  aria-label="Canvas"
+                  className="flex min-h-0 flex-col bg-muted"
+                >
+                  <div className="flex items-center justify-center gap-1 border-b bg-card px-3 py-1.5">
+                    {(["phone", "desktop"] as const).map((v) => (
+                      <Button
+                        key={v}
+                        type="button"
+                        size="sm"
+                        variant={viewport === v ? "secondary" : "ghost"}
+                        aria-pressed={viewport === v}
+                        onClick={() => setViewport(v)}
+                      >
+                        {v === "phone" ? <Smartphone /> : <Monitor />}
+                        {v === "phone" ? "Phone" : "Desktop"}
+                      </Button>
+                    ))}
+                  </div>
+                  <div className="flex min-h-0 flex-1 justify-center overflow-auto p-4">
+                    <div
+                      data-viewport={viewport}
+                      className="popup-canvas h-full min-h-[32rem] border bg-background"
+                      style={{
+                        width:
+                          viewport === "phone" ? POPUP_VIEWPORTS.phone : "100%",
+                        maxWidth: POPUP_VIEWPORTS.desktop,
+                      }}
+                    >
+                      <Puck.Preview />
+                    </div>
+                  </div>
+                </section>
+                <aside
+                  aria-label="Settings"
+                  className="min-h-0 overflow-y-auto border-l bg-card"
+                >
+                  <h2 className={HEADING}>Settings</h2>
+                  <Puck.Fields />
+                </aside>
+              </div>
+            </Puck>
+          </div>
+        </ManageLinks.Provider>
+      </SaveLookContext.Provider>
     </LiveContext.Provider>
   );
 }

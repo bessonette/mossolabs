@@ -1,6 +1,7 @@
 import type { Countdown, CountdownAfter, CountdownLook, CountdownMode, Goal, GoalFormat, LiveElementUse } from '@/lib/api-client/types'
 import { goalAmount, goalShare, type CountdownUnits } from '@/lib/embed/live'
 import { plural } from '@/lib/format'
+import { GIF_FONT_INFO, GIF_FONTS, type GifFont } from '@/lib/looks/countdown'
 
 /**
  * Countdowns and goals on their pages: deadlines entered as a wall-clock time in a chosen zone
@@ -25,20 +26,27 @@ export const COUNTDOWN_UNIT_LABELS: Record<CountdownUnits, string> = {
   ms: 'Minutes, seconds',
 }
 /** The fonts the email image is drawn in (bundled with the API: CountdownGif::FONTS). */
-export const GIF_FONTS = ['sans', 'serif', 'mono'] as const satisfies readonly CountdownLook['font'][]
-export const GIF_FONT_LABELS: Record<CountdownLook['font'], string> = { sans: 'Sans serif', serif: 'Serif', mono: 'Monospace' }
+export const GIF_FONT_LABELS = Object.fromEntries(GIF_FONTS.map((f) => [f, GIF_FONT_INFO[f].label])) as Record<GifFont, string>
+export { GIF_FONTS }
+export const GIF_LAYOUTS = ['plain', 'units', 'digits'] as const satisfies readonly CountdownLook['layout'][]
+export const GIF_LAYOUT_LABELS: Record<CountdownLook['layout'], string> = { plain: 'Numbers only', units: 'A tile per unit', digits: 'A tile per digit' }
+
+/** The client's brand colours for a countdown image (`gifBrandColours`); `accent` colours a preset's digits. */
+export type GifBrand = Partial<Pick<CountdownLook, 'background' | 'color' | 'label_color'> & { accent: string }>
+
 /**
  * A countdown image's colours from the client's brand: its surface, text and muted colours (the
- * image usually sits in the email's content). Only those written as hex; #abc becomes #AABBCC.
+ * image usually sits in the email's content), and its primary colour as the accent. Only those
+ * written as hex; #abc becomes #AABBCC.
  */
-export function gifBrandColours(colors: { surface?: string; text?: string; muted?: string }): Partial<Pick<CountdownLook, 'background' | 'color' | 'label_color'>> {
+export function gifBrandColours(colors: { surface?: string; text?: string; muted?: string; primary?: string }): GifBrand {
   const hex = (v?: string) => {
     const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v?.trim() ?? '')
     if (!m) return undefined
     const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1]
     return `#${h.toUpperCase()}`
   }
-  const out = { background: hex(colors.surface), color: hex(colors.text), label_color: hex(colors.muted) }
+  const out = { background: hex(colors.surface), color: hex(colors.text), label_color: hex(colors.muted), accent: hex(colors.primary) }
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined))
 }
 export const GOAL_FORMAT_LABELS: Record<GoalFormat, string> = { number: 'Number (1,240)', currency: 'Money ($1,240)' }

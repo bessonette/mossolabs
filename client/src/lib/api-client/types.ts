@@ -14,6 +14,7 @@
  * schema.d.ts, and prefer fixing the PHP docblock instead. Never declare a response type inline
  * in a hook or route.
  */
+import type { CountdownStyle } from '@/lib/looks/countdown'
 import type { PopupDocument } from '@/lib/popups/document'
 import type { components, paths } from './schema'
 
@@ -85,6 +86,12 @@ export type CountdownAfter = Schemas['CountdownAfter']
 export type CountdownLook = Countdown['gif']
 export type Goal = Schemas['GoalResource']
 export type GoalFormat = Schemas['GoalFormat']
+/**
+ * A client's saved look. Its settings are lib/looks' schema, set keys only (the server checks each
+ * key by kind with rules Scramble cannot read, so they are typed here).
+ */
+export type Look = Omit<Schemas['LookResource'], 'settings'> & { settings: Partial<CountdownStyle> }
+export type LookKind = Schemas['LookKind']
 /** A pop-up that uses a countdown or goal (`live`: a live pop-up shows it). */
 export type LiveElementUse = Countdown['used_by'][number]
 /** A URL to send the browser to (Stripe Checkout, the billing portal). */
@@ -118,6 +125,8 @@ export type UpdatePopupBody = Omit<Schemas['UpdatePopupRequest'], 'data'> & { da
 // Scramble drops `nullable` inside the `gif` array: `gif.labels` may be null (no labels).
 export type StoreCountdownBody = Omit<Schemas['StoreCountdownRequest'], 'gif'> & { gif?: Partial<CountdownLook> | null }
 export type UpdateCountdownBody = Omit<Schemas['UpdateCountdownRequest'], 'gif'> & { gif?: Partial<CountdownLook> | null }
+export type StoreLookBody = Omit<Schemas['StoreLookRequest'], 'settings'> & { settings: Partial<CountdownStyle> }
+export type UpdateLookBody = { name?: string; settings?: Partial<CountdownStyle> }
 export type StoreGoalBody = Schemas['StoreGoalRequest']
 export type UpdateGoalBody = Schemas['UpdateGoalRequest']
 export type StoreBlockBody = Schemas['StoreBlockRequest']

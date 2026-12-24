@@ -294,7 +294,11 @@ navigates away).
     `CountdownGif` (GD + `GifEncoder`, fonts bundled in `resources/fonts`): the time left, then a frame a second
     for a minute (only the changed digits), drawn at twice its `gif.width`. MJML names it by its fixed `slug`
     (`<mj-image src="countdown:slug" />`, resolved like `asset:` by `assemble()`); `gif` is its whole look
-    (`Countdown::GIF_DEFAULTS`). The image is public at `GET /c/{public_id}.gif` (`routes/countdowns.php`,
+    (`Countdown::GIF_DEFAULTS`; unset keys draw the original plain numbers): `layout` `plain|units|digits`,
+    `tile`, `split`, `radius`, `border`, `shadow`, `separator`, `gap` (null = from the size), `digit_gap`, and a
+    `font` from `CountdownGif::FONTS` (DejaVu plus open-licence display fonts, `resources/fonts/README.md`).
+    Later frames are cut from the first with the new digit drawn in, so tiles, shadow and split are drawn once;
+    a byte-budget test holds the heaviest look under 200 KB. The image is public at `GET /c/{public_id}.gif` (`routes/countdowns.php`,
     `CountdownImageController`, `throttle:countdown-image`): never cached, `Cross-Origin-Resource-Policy:
     cross-origin`, other query parameters ignored. `?preview=1` (the editor, a server render, test sends) and an
     agency not on a plan get the "preview" band and count nothing; otherwise each open adds to `countdown_stats`
@@ -535,7 +539,15 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
     and applies a chosen preset. The `digits` layout marks each number `data-mp-digits`; the embed script then keeps
     a `.mp-cd-d` tile per digit and swaps `mp-tick-a`/`mp-tick-b` on a change. It still fills earlier snapshots'
     plain numbers: the script serves every live pop-up, so keep both paths. Puck's selects hold each option's
-    value as JSON (`{"value":"x"}`): in e2e, `selectOption({ label })`.
+    value as JSON (`{"value":"x"}`): in e2e, `selectOption({ label })`. A preset's tiles are pale on a near-white
+    surface (`tileOn`).
+  - **Saved looks** (a workspace owns `Look`s: `kind` (`LookKind`, `countdown` today), `name` unique per kind,
+    `settings` in the shared camelCase schema, set keys only; routes `…/workspaces/{workspace}/looks/{id}`,
+    `?kind=`, `build`; `LookRules` checks each key by kind). Using one copies it, never links: changing or
+    deleting a look changes nothing already styled. The Countdown's Preset lists them (`look:{id}`), and "Save
+    this look" is a custom Puck field that reads the selected element with `createUsePuck`; the email dialog's
+    "Start from a look" and "Save as look" map them onto the GIF's keys with `gifFromStyle` / `styleFromGif`
+    (`lib/looks/countdown.ts`; a site font maps to the bundled one of that family, else sans, serif or mono).
   - **The embed script** (`src/embed/loader.ts`, plain DOM, no React; `lib/embed/rules.ts` decides who sees what,
     unit-tested): mounts each pop-up in an open shadow root of a `mosso-embed` element with a constructed
     stylesheet (`adoptedStyleSheets`), so a site's CSS and CSP (no inline styles) do not touch it, one per slot

@@ -5,6 +5,7 @@ namespace App\Http\Requests\Popups;
 use App\Enums\CountdownAfter;
 use App\Enums\CountdownMode;
 use App\Models\Countdown;
+use App\Services\Countdowns\CountdownGif;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -76,11 +77,11 @@ class StoreCountdownRequest extends FormRequest
         $colour = ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'];
 
         return [
-            'gif' => ['sometimes', 'nullable', 'array:width,font,units,background,color,label_color,labels'],
+            'gif' => ['sometimes', 'nullable', 'array:width,font,units,background,color,label_color,labels,layout,tile,split,radius,border,shadow,separator,gap,digit_gap'],
             // The width the email shows it at, in pixels (drawn at twice that).
             'gif.width' => ['sometimes', 'integer', 'between:240,600'],
             // The bundled fonts (CountdownGif::FONTS).
-            'gif.font' => ['sometimes', Rule::in(['sans', 'serif', 'mono'])],
+            'gif.font' => ['sometimes', Rule::in(array_keys(CountdownGif::FONTS))],
             'gif.units' => ['sometimes', Rule::in(['dhms', 'dhm', 'hms', 'ms'])],
             'gif.background' => $colour,
             'gif.color' => $colour,
@@ -90,6 +91,15 @@ class StoreCountdownRequest extends FormRequest
             'gif.labels.h' => ['sometimes', 'nullable', 'string', 'max:16'],
             'gif.labels.m' => ['sometimes', 'nullable', 'string', 'max:16'],
             'gif.labels.s' => ['sometimes', 'nullable', 'string', 'max:16'],
+            'gif.layout' => ['sometimes', Rule::in(CountdownGif::LAYOUTS)],
+            'gif.tile' => $colour,
+            'gif.split' => ['sometimes', 'boolean'],
+            'gif.radius' => ['sometimes', 'integer', 'between:0,24'],
+            'gif.border' => ['sometimes', 'nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'gif.shadow' => ['sometimes', 'boolean'],
+            'gif.separator' => ['sometimes', Rule::in(['colon', 'none'])],
+            'gif.gap' => ['sometimes', 'nullable', 'integer', 'between:0,32'],
+            'gif.digit_gap' => ['sometimes', 'integer', 'between:0,12'],
         ];
     }
 
@@ -104,8 +114,14 @@ class StoreCountdownRequest extends FormRequest
             // An emptied label arrives as null (ConvertEmptyStringsToNull): it is no label.
             $look['labels'] = array_map(fn ($l) => (string) $l, $look['labels']);
         }
-        foreach (['background', 'color', 'label_color'] as $key) {
-            $look[$key] = strtoupper($look[$key]);
+        foreach (['background', 'color', 'label_color', 'tile', 'border'] as $key) {
+            $look[$key] = $look[$key] === null ? null : strtoupper($look[$key]);
+        }
+        foreach (['split', 'shadow'] as $key) {
+            $look[$key] = (bool) $look[$key];
+        }
+        foreach (['width', 'radius', 'gap', 'digit_gap'] as $key) {
+            $look[$key] = $look[$key] === null ? null : (int) $look[$key];
         }
 
         return $look;

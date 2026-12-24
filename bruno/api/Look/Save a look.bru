@@ -1,0 +1,30 @@
+meta {
+  name: Save a look
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/looks
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+}
+
+body:json {
+  {
+    "kind": "countdown",
+    "name": "",
+    "settings": []
+  }
+}
+
+assert {
+  res.status: lt 300
+}

@@ -210,6 +210,27 @@ describe('live elements', () => {
     expect(css).toContain('@media (max-width:480px){.mp-n-Countdown-1 .mp-cd-num,.mp-n-Countdown-1 .mp-cd-sep{font-size:33px}}')
   })
 
+  it('apply a preset or a saved look from the countdown’s Preset, then clear it', () => {
+    const looks = [{ id: 7, name: 'Holiday flip', settings: { layout: 'digits' as const, background: '#ffffff', color: '#c8102e', split: true, size: 999 } }]
+    const config = popupConfig({ looks, defaults: { ...FALLBACK_DEFAULTS, background: '#ffffff' } })
+    const resolve = config.components.Countdown.resolveData!
+    const data = { props: { ...countdown, ...COUNTDOWN_STYLE_DEFAULTS, id: 'Countdown-1', preset: 'look:7' as const } }
+    const fields = config.components.Countdown.fields as Record<string, { options?: { label: string; value: unknown }[] }>
+    expect(fields.preset.options?.map((o) => o.label)).toContain('Saved: Holiday flip')
+    // Not passed a save control, the editor offers none.
+    expect(fields.saveLook).toBeUndefined()
+
+    const applied = resolve(data as never, { changed: { preset: true }, trigger: 'replace' } as never) as { props: Record<string, unknown> }
+    // The saved look, guarded (the size clamped), with the preset cleared.
+    expect(applied.props).toMatchObject({ layout: 'digits', background: '#ffffff', color: '#c8102e', split: true, size: 96, preset: '' })
+    // A preset on a white panel gets pale tiles, so they show.
+    const tiles = resolve({ props: { ...data.props, preset: 'tiles' } } as never, { changed: { preset: true }, trigger: 'replace' } as never) as { props: Record<string, unknown> }
+    expect(tiles.props.background).toBe('#f1f1ee')
+    // A look deleted since leaves the countdown as it was.
+    const gone = resolve({ props: { ...data.props, preset: 'look:8' } } as never, { changed: { preset: true }, trigger: 'replace' } as never) as { props: Record<string, unknown> }
+    expect(gone.props).toMatchObject({ layout: 'boxes', preset: '' })
+  })
+
   it('guard every look value', () => {
     const css = popupCss(
       doc([{ type: 'Countdown', props: { id: 'C', layout: 'digits"}', background: 'red;}*{x', split: 'yes', font: 'x;}body{display:none', weight: '9999', radius: 500, gap: -3, labelSize: 'huge' } }]),

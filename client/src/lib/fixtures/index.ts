@@ -6,6 +6,7 @@ import type {
   FormSubmission,
   SubmissionsOverview,
   Goal,
+  Look,
   Activity,
   Agency,
   ApiToken,
@@ -878,7 +879,13 @@ export const popupsFixture: PopupSummary[] = [
 export const gifLookFixture: Countdown['gif'] = {
   width: 480, font: 'sans', units: 'dhms', background: '#FFFFFF', color: '#16171A', label_color: '#6B6F76',
   labels: { d: 'Days', h: 'Hours', m: 'Minutes', s: 'Seconds' },
+  layout: 'plain', tile: '#F1F1EE', split: false, radius: 0, border: null, shadow: false, separator: 'colon', gap: null, digit_gap: 4,
 }
+/** A client's saved looks. */
+export const looksFixture: Look[] = [
+  { ...builderDates, id: 1, kind: 'countdown', name: 'Holiday flip', settings: { layout: 'digits', size: 44, color: '#c8102e', background: '#ffffff', split: true, radius: 4, shadow: true, gap: 18, labelSize: 12, labelColor: '#ffffff' } },
+  { ...builderDates, id: 2, kind: 'countdown', name: 'Slim bar', settings: { layout: 'inline', size: 20, gap: 10 } },
+]
 const gifLinks = (publicId: string) => ({
   gif_url: `https://api.mossolabs.example/c/${publicId}.gif`,
   preview_gif_url: `https://api.mossolabs.example/c/${publicId}.gif?preview=1`,

@@ -16,9 +16,12 @@ use GdImage;
  * the first, which is still the time left at the open.
  *
  * Drawn at twice the width the email shows it at, so it is sharp on a high-density screen.
- * Every frame after the first covers only the digits that change. Fonts are bundled
- * (resources/fonts), so it draws the same everywhere. Only a countdown to a deadline can be
- * drawn: an evergreen one counts from a visitor's first view, which an image cannot know.
+ * Every frame after the first covers only the digits that change, cut from the first with the
+ * new digit drawn in (so tiles, their split and shadow are drawn once). Fonts are bundled
+ * (resources/fonts, open licences), so it draws the same everywhere. Only a countdown to a
+ * deadline can be drawn: an evergreen one counts from a visitor's first view, which an image
+ * cannot know. The look is the pop-up's (lib/looks/countdown.ts) without its motion: a GIF
+ * changes a whole second at a time.
  */
 class CountdownGif
 {
@@ -27,11 +30,26 @@ class CountdownGif
     /** Frames after the first: a minute of seconds. */
     public const SECONDS = 59;
 
+    /** The bundled fonts, by the key a look names (lib/live-elements.ts lists them with their family names). */
     public const FONTS = [
         'sans' => 'DejaVuSans-Bold.ttf',
         'serif' => 'DejaVuSerif-Bold.ttf',
         'mono' => 'DejaVuSansMono-Bold.ttf',
+        'lato' => 'Lato-Bold.ttf',
+        'lato-black' => 'Lato-Black.ttf',
+        'archivo-black' => 'ArchivoBlack-Regular.ttf',
+        'anton' => 'Anton-Regular.ttf',
+        'bebas-neue' => 'BebasNeue-Regular.ttf',
+        'fjalla-one' => 'FjallaOne-Regular.ttf',
+        'alfa-slab-one' => 'AlfaSlabOne-Regular.ttf',
+        'abril-fatface' => 'AbrilFatface-Regular.ttf',
+        'space-mono' => 'SpaceMono-Bold.ttf',
     ];
+
+    public const LAYOUTS = ['plain', 'units', 'digits'];
+
+    /** How much darker a split tile's lower half is (lib/looks/countdown.ts `shade`). */
+    private const SHADE = 0.08;
 
     private const UNIT_SECONDS = ['d' => 86_400, 'h' => 3600, 'm' => 60, 's' => 1];
 
@@ -59,8 +77,10 @@ class CountdownGif
         // The first frame in full; then each second only the cells that change, pasted from
         // sprites of the ten digits drawn once.
         $animate = str_ends_with($look['units'], 's');
-        $sprites = $this->sprites($look, $layout);
-        [$canvas] = $this->canvas($look, $layout, decorated: true);
+        [$base] = $this->canvas($look, $layout, decorated: true);
+        $canvas = $this->copy($base, 0, 0, $layout['width'], $layout['height']);
+        $sprites = [];
+        $tiles = $look['layout'] !== 'plain';
         $previous = null;
         for ($k = 0; $k <= ($animate ? min(self::SECONDS, $left) : 0); $k++) {
             $value = $left - $k;
@@ -69,7 +89,7 @@ class CountdownGif
                 break;
             }
             $cells = $this->cells($value, $look['units'], $layout['digits']);
-            $this->paste($canvas, $layout, $sprites, $cells, $previous);
+            $this->paste($canvas, $base, $look, $layout, $sprites, $cells, $previous);
             if ($banded && ($previous === null || $layout['bandTop'] < $layout['digitBottom'])) {
                 $this->bander->drawBand($canvas);
             }
@@ -77,7 +97,10 @@ class CountdownGif
                 $gif->add($this->copy($canvas, 0, 0, $layout['width'], $layout['height']), exact: $this->exact($look, $banded));
             } else {
                 [$x0, $x1] = $this->changed($layout, $previous, $cells);
-                $gif->add($this->copy($canvas, $x0, $layout['digitTop'], $x1 - $x0, $layout['digitBottom'] - $layout['digitTop']), $x0, $layout['digitTop'], colours: $banded && $layout['bandTop'] < $layout['digitBottom'] ? 64 : 16, exact: $this->exact($look, $banded && $layout['bandTop'] < $layout['digitBottom']));
+                $inBand = $banded && $layout['bandTop'] < $layout['digitBottom'];
+                // A digit on a flat background needs few colours; on a split tile, more.
+                $colours = ($tiles ? 48 : 16) * ($inBand ? 4 : 1);
+                $gif->add($this->copy($canvas, $x0, $layout['digitTop'], $x1 - $x0, $layout['digitBottom'] - $layout['digitTop']), $x0, $layout['digitTop'], colours: min(256, $colours), exact: $this->exact($look, $inBand));
             }
             $previous = $cells;
         }
@@ -106,10 +129,10 @@ class CountdownGif
 
     /**
      * Where everything goes. The first unit has as many digits as its value needs (2 to 6);
-     * the font size is whatever makes the digits fill the width.
+     * the font size is whatever makes the row fill the width (less the gaps a look fixes).
      *
      * @param  array<string, mixed>  $look
-     * @return array{width: int, height: int, font: string, size: float, digits: int, cellWidth: float, cells: list<float>, groups: list<array{x0: float, x1: float, unit: string}>, separators: list<float>, digitTop: int, digitBottom: int, baseline: int, labelSize: float, labelBaseline: int, pad: int}
+     * @return array<string, mixed>
      */
     private function layout(array $look, ?int $left): array
     {
@@ -118,52 +141,84 @@ class CountdownGif
         $first = $left === null ? 0 : $this->parts($left, $look['units'])[$units[0]];
         // As many digits as the largest unit needs now (2880 minutes is four), up to six.
         $digits = min(6, max(2, strlen((string) $first)));
+        $counts = array_map(fn ($i) => $i === 0 ? $digits : 2, array_keys($units));
+        $kind = $look['layout'];
+        $colon = $look['separator'] === 'colon';
 
         $width = $look['width'] * self::SCALE;
         $pad = (int) round($width * 0.04);
 
-        // Measured at 100pt, then scaled: every bundled font's digits are the same width.
+        // Measured at 100pt, then scaled. A cell is wide enough for any digit (the bundled
+        // fonts' are all within a few points of a zero); a digit's tile is also never narrow.
         [$zeroW, $zeroH] = $this->box('0', $font, 100);
-        $cell100 = $zeroW * 1.18;
-        $sep100 = $zeroW * 0.62;
-        $total100 = ($digits + 2 * (count($units) - 1)) * $cell100 + (count($units) - 1) * $sep100;
-        $size = 100 * ($width - 2 * $pad) / $total100;
+        $cell100 = match ($kind) {
+            'digits' => max($zeroW * 1.3, $zeroH * 0.9),
+            'units' => $zeroW * 1.08,
+            default => $zeroW * 1.18,
+        };
+        $tilePad100 = $kind === 'units' ? $zeroW * 0.3 : 0.0;
+        // Between units: a share of the size, or the look's gap (with room for a colon).
+        $fixedGap = $look['gap'] !== null ? $look['gap'] * self::SCALE : null;
+        $sep100 = $fixedGap === null ? $zeroW * 0.62 : ($colon ? $this->box(':', $font, 80)[0] * 1.8 : 0.0);
+        $digitGap = $kind === 'digits' ? $look['digit_gap'] * self::SCALE : 0;
+
+        $fixed = ($fixedGap ?? 0) * (count($units) - 1) + $digitGap * (array_sum($counts) - count($units));
+        // Gaps never take more than half the row: past that they shrink with it.
+        $room = $width - 2 * $pad;
+        $squeeze = $fixed > $room / 2 ? $room / 2 / $fixed : 1.0;
+        $fixed *= $squeeze;
+        $total100 = array_sum($counts) * $cell100 + count($units) * 2 * $tilePad100 + (count($units) - 1) * $sep100;
+        $size = 100 * ($room - $fixed) / $total100;
 
         $cellWidth = $cell100 * $size / 100;
-        $sepWidth = $sep100 * $size / 100;
+        $tilePad = $tilePad100 * $size / 100;
+        $sepWidth = $sep100 * $size / 100 + ($fixedGap ?? 0) * $squeeze;
+        $digitGap *= $squeeze;
         $digitHeight = (int) ceil($zeroH * $size / 100);
+        // A tile reaches a third of the digits' height above and below them.
+        $tileV = $kind === 'plain' ? 0 : (int) round($digitHeight * 0.32);
 
         $labels = $look['labels'];
         $labelSize = 0.0;
         $labelHeight = 0;
+        $groupWidth = fn (int $n) => $n * $cellWidth + 2 * $tilePad + ($n - 1) * $digitGap;
         if ($labels !== null) {
             $labelSize = $size * 0.2;
             foreach ($units as $i => $unit) {
-                $room = ($i === 0 ? $digits : 2) * $cellWidth * 0.96;
+                $fit = $groupWidth($counts[$i]) * 0.96;
                 [$w] = $this->box($labels[$unit], $font, $labelSize);
-                if ($w > $room) {
-                    $labelSize *= $room / $w;
+                if ($w > $fit) {
+                    $labelSize *= $fit / $w;
                 }
             }
             $labelHeight = (int) ceil($this->box('Hg', $font, $labelSize)[1]);
         }
 
-        $digitTop = $pad;
-        $baseline = $digitTop + $digitHeight;
+        $baseline = $pad + $tileV + $digitHeight;
+        $bottom = $baseline + $tileV;
         $gap = (int) round($digitHeight * 0.36);
-        $labelBaseline = $baseline + $gap + (int) ceil($labelHeight * 0.8);
-        $height = $baseline + ($labels !== null ? $gap + $labelHeight : 0) + $pad;
+        $labelBaseline = $bottom + $gap + (int) ceil($labelHeight * 0.8);
+        $height = $bottom + ($labels !== null ? $gap + $labelHeight : 0) + $pad;
         $height += $height % 2;
 
         $cells = [];
         $groups = [];
+        $tiles = [];
         $separators = [];
         $x = $pad;
         foreach ($units as $i => $unit) {
             $start = $x;
-            for ($d = 0; $d < ($i === 0 ? $digits : 2); $d++) {
+            $x += $tilePad;
+            for ($d = 0; $d < $counts[$i]; $d++) {
                 $cells[] = $x;
-                $x += $cellWidth;
+                if ($kind === 'digits') {
+                    $tiles[] = [$x, $x + $cellWidth];
+                }
+                $x += $cellWidth + ($d < $counts[$i] - 1 ? $digitGap : 0);
+            }
+            $x += $tilePad;
+            if ($kind === 'units') {
+                $tiles[] = [$start, $x];
             }
             $groups[] = ['x0' => $start, 'x1' => $x, 'unit' => $unit];
             if ($i < count($units) - 1) {
@@ -171,12 +226,14 @@ class CountdownGif
                 $x += $sepWidth;
             }
         }
+        $margin = (int) round($digitHeight * 0.12);
 
         return [
             'width' => $width, 'height' => $height, 'font' => $font, 'size' => $size, 'digits' => $digits,
             'cellWidth' => $cellWidth, 'cells' => $cells, 'groups' => $groups, 'separators' => $separators,
-            'sepWidth' => $sepWidth, 'digitTop' => max(0, $digitTop - (int) round($digitHeight * 0.12)),
-            'digitBottom' => min($height, $baseline + (int) round($digitHeight * 0.12)), 'baseline' => $baseline,
+            'sepWidth' => $sepWidth, 'tiles' => $tiles, 'tileTop' => $baseline - $digitHeight - $tileV, 'tileBottom' => $bottom,
+            'digitTop' => max(0, $baseline - $digitHeight - $margin),
+            'digitBottom' => min($height, $baseline + $margin), 'baseline' => $baseline,
             'labelSize' => $labelSize, 'labelBaseline' => $labelBaseline, 'pad' => $pad,
             'bandTop' => $height - ImageBander::bandHeight($height),
         ];
@@ -248,8 +305,10 @@ class CountdownGif
      */
     private function frame(array $look, array $layout, array $cells, bool $banded): GdImage
     {
-        [$image] = $this->canvas($look, $layout, decorated: true);
-        $this->paste($image, $layout, $this->sprites($look, $layout), $cells, null);
+        [$base] = $this->canvas($look, $layout, decorated: true);
+        $image = $this->copy($base, 0, 0, $layout['width'], $layout['height']);
+        $sprites = [];
+        $this->paste($image, $base, $look, $layout, $sprites, $cells, null);
         if ($banded) {
             $this->bander->drawBand($image);
         }
@@ -258,40 +317,46 @@ class CountdownGif
     }
 
     /**
-     * Each digit drawn once in a cell of the digit row, on the background.
-     *
-     * @return array<string, GdImage>
-     */
-    private function sprites(array $look, array $layout): array
-    {
-        $w = (int) ceil($layout['cellWidth']);
-        $h = $layout['digitBottom'] - $layout['digitTop'];
-        $out = [];
-        foreach (str_split('0123456789') as $digit) {
-            $sprite = imagecreatetruecolor($w, $h);
-            imagefilledrectangle($sprite, 0, 0, $w, $h, $this->colour($sprite, $look['background']));
-            $this->centred($sprite, $digit, $layout['font'], $layout['size'], 0, $layout['cellWidth'], $layout['baseline'] - $layout['digitTop'], $this->colour($sprite, $look['color']));
-            $out[$digit] = $sprite;
-        }
-
-        return $out;
-    }
-
-    /**
-     * Puts the digits that differ from $previous (all of them without one) on $image.
+     * Puts the digits that differ from $previous (all of them without one) on $image. Each
+     * cell's digit is drawn once ($sprites keeps it) on that cell of $base, the frame without
+     * digits, so it carries its tile; a split tile's line is drawn back over the digit.
      *
      * @param  array<string, GdImage>  $sprites
      * @param  list<string>  $cells
      * @param  list<string>|null  $previous
      */
-    private function paste(GdImage $image, array $layout, array $sprites, array $cells, ?array $previous): void
+    private function paste(GdImage $image, GdImage $base, array $look, array $layout, array &$sprites, array $cells, ?array $previous): void
     {
+        $w = (int) ceil($layout['cellWidth']);
+        $top = $layout['digitTop'];
+        $h = $layout['digitBottom'] - $top;
+        $line = $this->splitLine($look, $layout);
         foreach ($cells as $i => $c) {
-            if ($previous === null || $previous[$i] !== $c) {
-                $sprite = $sprites[$c];
-                imagecopy($image, $sprite, (int) round($layout['cells'][$i]), $layout['digitTop'], 0, 0, imagesx($sprite), imagesy($sprite));
+            if ($previous !== null && $previous[$i] === $c) {
+                continue;
             }
+            $x = (int) round($layout['cells'][$i]);
+            $sprite = $sprites["{$i}:{$c}"] ??= (function () use ($base, $look, $layout, $x, $top, $w, $h, $c, $line, $i) {
+                $sprite = $this->copy($base, $x, $top, min($w, $layout['width'] - $x), $h);
+                $this->centred($sprite, $c, $layout['font'], $layout['size'], $layout['cells'][$i] - $x, $layout['cellWidth'], $layout['baseline'] - $top, $this->colour($sprite, $look['color']));
+                if ($line !== null) {
+                    imagecopy($sprite, $base, 0, $line[0] - $top, $x, $line[0], imagesx($sprite), $line[1]);
+                }
+
+                return $sprite;
+            })();
+            imagecopy($image, $sprite, $x, $top, 0, 0, imagesx($sprite), imagesy($sprite));
         }
+    }
+
+    /** @return array{int, int}|null where a split tile's line is: its top and its height */
+    private function splitLine(array $look, array $layout): ?array
+    {
+        if ($look['layout'] === 'plain' || ! $look['split']) {
+            return null;
+        }
+
+        return [(int) round(($layout['tileTop'] + $layout['tileBottom']) / 2), self::SCALE];
     }
 
     /**
@@ -301,7 +366,12 @@ class CountdownGif
      */
     private function exact(array $look, bool $banded): array
     {
-        return [$look['background'], $look['color'], $look['label_color'], ...($banded ? ['#16171A', '#FFFFFF'] : [])];
+        $tiles = [];
+        if ($look['layout'] !== 'plain') {
+            $tiles = [$look['tile'], ...($look['split'] ? [self::shade($look['tile'], self::SHADE), self::shade($look['tile'], 1 - (1 - self::SHADE) * 0.86)] : []), ...($look['border'] ? [$look['border']] : [])];
+        }
+
+        return [$look['background'], $look['color'], $look['label_color'], ...$tiles, ...($banded ? ['#16171A', '#FFFFFF'] : [])];
     }
 
     private function copy(GdImage $from, int $x, int $y, int $w, int $h): GdImage
@@ -340,7 +410,8 @@ class CountdownGif
     }
 
     /**
-     * The background, and with $decorated what never changes: the separators and the labels.
+     * The background, and with $decorated what never changes: the tiles (their shadow first),
+     * the separators and the labels.
      *
      * @return array{GdImage, int} the image and the digit colour
      */
@@ -350,8 +421,18 @@ class CountdownGif
         imagefilledrectangle($image, 0, 0, $layout['width'], $layout['height'], $this->colour($image, $look['background']));
         $fg = $this->colour($image, $look['color']);
         if ($decorated) {
-            foreach ($layout['separators'] as $x) {
-                $this->centred($image, ':', $layout['font'], $layout['size'] * 0.8, $x, $layout['sepWidth'], $layout['baseline'] - (int) round($layout['size'] * 0.06), $fg);
+            if ($look['layout'] !== 'plain') {
+                if ($look['shadow']) {
+                    $this->shadows($image, $look, $layout);
+                }
+                foreach ($layout['tiles'] as [$x0, $x1]) {
+                    $this->tile($image, $look, $layout, $x0, $x1);
+                }
+            }
+            // Outside the tiles a colon is in the labels' colour (the digits' may be the background's).
+            $sep = $look['layout'] === 'plain' ? $fg : $this->colour($image, $look['label_color']);
+            foreach ($look['separator'] === 'colon' ? $layout['separators'] : [] as $x) {
+                $this->centred($image, ':', $layout['font'], $layout['size'] * 0.8, $x, $layout['sepWidth'], $layout['baseline'] - (int) round($layout['size'] * 0.06), $sep);
             }
             if ($look['labels'] !== null) {
                 $muted = $this->colour($image, $look['label_color']);
@@ -362,6 +443,119 @@ class CountdownGif
         }
 
         return [$image, $fg];
+    }
+
+    /**
+     * One tile from $x0 to $x1: its border, its colour and, split, a darker lower half with a
+     * line between. Rounded corners are drawn again at four times the size and shrunk, so they
+     * are smooth (only the corners: a whole tile at that size is slow to draw).
+     */
+    private function tile(GdImage $image, array $look, array $layout, float $x0, float $x1): void
+    {
+        $left = (int) round($x0);
+        $top = $layout['tileTop'];
+        $w = (int) round($x1) - $left;
+        $h = $layout['tileBottom'] - $top;
+        $radius = min($look['radius'] * self::SCALE, intdiv(min($w, $h), 2));
+        $line = $this->splitLine($look, $layout);
+        $shape = ['w' => $w, 'h' => $h, 'radius' => $radius, 'mid' => $line === null ? null : $line[0] - $top, 'line' => $line[1] ?? 0];
+
+        $layer = $this->tileLayer($look, $shape, 1, 0, 0, $w, $h);
+        if ($radius > 0) {
+            $k = 4;
+            $r = $radius + 1;
+            foreach ([[0, 0], [$w - $r, 0], [0, $h - $r], [$w - $r, $h - $r]] as [$cx, $cy]) {
+                $corner = $this->tileLayer($look, $shape, $k, $cx * $k, $cy * $k, $r * $k, $r * $k);
+                imagecopyresampled($layer, $corner, $cx, $cy, 0, 0, $r, $r, $r * $k, $r * $k);
+            }
+        }
+        imagealphablending($image, true);
+        imagecopy($image, $layer, $left, $top, 0, 0, $w, $h);
+    }
+
+    /**
+     * The tile drawn at $k times its size, on a transparent ground: the part $cw by $ch from
+     * ($ox, $oy).
+     *
+     * @param  array{w: int, h: int, radius: int, mid: int|null, line: int}  $shape
+     */
+    private function tileLayer(array $look, array $shape, int $k, int $ox, int $oy, int $cw, int $ch): GdImage
+    {
+        $layer = imagecreatetruecolor($cw, $ch);
+        imagealphablending($layer, false);
+        imagesavealpha($layer, true);
+        imagefilledrectangle($layer, 0, 0, $cw, $ch, imagecolorallocatealpha($layer, 0, 0, 0, 127));
+        $fill = fn (int $inset, int $r, string $hex) => $this->rounded($layer, $inset - $ox, $inset - $oy, $shape['w'] * $k - $inset - $ox, $shape['h'] * $k - $inset - $oy, $r, $this->colour($layer, $hex));
+
+        $b = 0;
+        if ($look['border']) {
+            $fill(0, $shape['radius'] * $k, $look['border']);
+            $b = self::SCALE * $k;
+        }
+        $r = max(0, $shape['radius'] * $k - $b);
+        if ($shape['mid'] === null) {
+            $fill($b, $r, $look['tile']);
+
+            return $layer;
+        }
+        $fill($b, $r, self::shade($look['tile'], self::SHADE));
+        $mid = $shape['mid'] * $k - $oy;
+        if ($mid > 0) {
+            imagesetclip($layer, 0, 0, $cw - 1, min($ch, $mid) - 1);
+            $fill($b, $r, $look['tile']);
+            imagesetclip($layer, 0, 0, $cw - 1, $ch - 1);
+        }
+        // The line: the lower half's colour, 14% darker (the pop-up's rgba(0,0,0,.14) over it).
+        imagefilledrectangle($layer, $b - $ox, $mid, $shape['w'] * $k - $b - 1 - $ox, $mid + $shape['line'] * $k - 1, $this->colour($layer, self::shade($look['tile'], 1 - (1 - self::SHADE) * 0.86)));
+
+        return $layer;
+    }
+
+    /**
+     * The tiles' shadow (the pop-up's 0 2px 6px at 28% black): drawn at a quarter of the size,
+     * blurred, and stretched back over the background, which is all the image has yet.
+     */
+    private function shadows(GdImage $image, array $look, array $layout): void
+    {
+        $f = 4;
+        $w = (int) ceil($layout['width'] / $f);
+        $h = (int) ceil($layout['height'] / $f);
+        $small = imagecreatetruecolor($w, $h);
+        imagefilledrectangle($small, 0, 0, $w, $h, $this->colour($small, $look['background']));
+        $dark = $this->colour($small, self::shade($look['background'], 0.28));
+        $drop = 2 * self::SCALE;
+        foreach ($layout['tiles'] as [$x0, $x1]) {
+            $this->rounded($small, (int) round($x0 / $f), (int) round(($layout['tileTop'] + $drop) / $f), (int) round($x1 / $f), (int) round(($layout['tileBottom'] + $drop) / $f), (int) round($look['radius'] * self::SCALE / $f), $dark);
+        }
+        for ($i = 0; $i < 4; $i++) {
+            imagefilter($small, IMG_FILTER_GAUSSIAN_BLUR);
+        }
+        imagecopyresampled($image, $small, 0, 0, 0, 0, $w * $f, $h * $f, $w, $h);
+    }
+
+    /** A filled rectangle from ($x0, $y0) up to, not including, ($x1, $y1), its corners rounded by $r. */
+    private function rounded(GdImage $image, int $x0, int $y0, int $x1, int $y1, int $r, int $colour): void
+    {
+        $r = min($r, intdiv(min($x1 - $x0, $y1 - $y0), 2));
+        if ($r <= 0) {
+            imagefilledrectangle($image, $x0, $y0, $x1 - 1, $y1 - 1, $colour);
+
+            return;
+        }
+        imagefilledrectangle($image, $x0 + $r, $y0, $x1 - 1 - $r, $y1 - 1, $colour);
+        imagefilledrectangle($image, $x0, $y0 + $r, $x1 - 1, $y1 - 1 - $r, $colour);
+        foreach ([[$x0 + $r, $y0 + $r], [$x1 - 1 - $r, $y0 + $r], [$x0 + $r, $y1 - 1 - $r], [$x1 - 1 - $r, $y1 - 1 - $r]] as [$cx, $cy]) {
+            imagefilledellipse($image, $cx, $cy, 2 * $r, 2 * $r, $colour);
+        }
+    }
+
+    /** $hex darkened towards black by $amount (0 to 1), as lib/looks/countdown.ts does it. */
+    public static function shade(string $hex, float $amount): string
+    {
+        [$r, $g, $b] = sscanf(ltrim($hex, '#'), '%02x%02x%02x');
+        $k = 1 - max(0, min(1, $amount));
+
+        return sprintf('#%02X%02X%02X', (int) round($r * $k), (int) round($g * $k), (int) round($b * $k));
     }
 
     private function colour(GdImage $image, string $hex): int

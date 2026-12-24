@@ -15,11 +15,13 @@ import {
   CD_PRESETS,
   COUNTDOWN_STYLE_DEFAULTS,
   countdownPreset,
+  countdownStyle,
   type CountdownAnimation,
   type CountdownLayout,
   type CountdownPreset,
   type CountdownSeparator,
   type LookBrand,
+  type SavedLook,
 } from '@/lib/looks/countdown'
 import { FIELD_COMPONENTS, FORM_EXTRAS, TEXT_KINDS, TEXT_KIND_LABELS } from './form-schema'
 import { CheckView, EmailView, FormView, SelectView, TextInputView } from './forms'
@@ -58,7 +60,10 @@ export type PopupProps = {
     hourLabel: string
     minuteLabel: string
     secondLabel: string
-    preset: '' | CountdownPreset
+    /** A preset, or a saved look (`look:{id}`); applied, it goes back to ''. */
+    preset: '' | CountdownPreset | `look:${number}`
+    /** The "Save this look" control: never set. */
+    saveLook?: null
     align: Align
   } & CountdownLookProps
   Goal: { goal: number | null; text: string; position: 'above' | 'below'; height: number; barColor: string; trackColor: string; color: string; radius: number; align: Align }
@@ -130,6 +135,10 @@ export interface PopupConfigOptions {
   /** Controls that pick one of the workspace's countdowns or goals; the editor passes them. Without, a number field. */
   countdownField?: (label: string) => Field<number | null>
   goalField?: (label: string) => Field<number | null>
+  /** The client's saved countdown looks, offered with the presets. */
+  looks?: readonly SavedLook[]
+  /** A control that saves the selected countdown's look; the editor passes it. Without, none. */
+  saveLookField?: (label: string) => Field<null | undefined>
 }
 
 const alignField = (label = 'Align', withInherit = true) =>
@@ -144,7 +153,7 @@ const number = (label: string, min: number, max: number) => ({ type: 'number', l
 
 const UNIT_OPTIONS: { label: string; value: CountdownUnits }[] = COUNTDOWN_UNITS.map((value) => ({ label: COUNTDOWN_UNIT_LABELS[value], value }))
 
-export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorStyles: EditorStyles, countdownField, goalField }: PopupConfigOptions = {}): Config<{
+export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorStyles: EditorStyles, countdownField, goalField, looks = [], saveLookField }: PopupConfigOptions = {}): Config<{
   components: PopupProps
   root: PopupRootProps
 }> {
@@ -152,7 +161,14 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
   const pick = (label: string) => ({ type: 'number', label, min: 1 }) as Field<number | null>
   const countdownPicker = countdownField ?? pick
   const goalPicker = goalField ?? pick
-  const brand: LookBrand = { accent: defaults.buttonBackground, text: defaults.color }
+  const brand: LookBrand = { accent: defaults.buttonBackground, text: defaults.color, surface: defaults.background }
+  const lookOf = (preset: string) => {
+    if (preset.startsWith('look:')) {
+      const saved = looks.find((l) => `look:${l.id}` === preset)
+      return saved ? countdownStyle(saved.settings) : null
+    }
+    return (CD_PRESETS as readonly string[]).includes(preset) ? countdownPreset(preset as CountdownPreset, brand) : null
+  }
 
   return {
     categories: {
@@ -335,8 +351,13 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
           preset: {
             type: 'select',
             label: 'Preset (sets the look below)',
-            options: [{ label: 'Choose a preset…', value: '' }, ...CD_PRESETS.map((value) => ({ label: CD_PRESET_LABELS[value], value }))],
+            options: [
+              { label: 'Choose a preset…', value: '' },
+              ...CD_PRESETS.map((value) => ({ label: CD_PRESET_LABELS[value], value })),
+              ...looks.map((l) => ({ label: `Saved: ${l.name}`, value: `look:${l.id}` as const })),
+            ],
           },
+          ...(saveLookField ? { saveLook: saveLookField('Save this look') } : {}),
           layout: { type: 'select', label: 'Layout', options: CD_LAYOUTS.map((value) => ({ label: CD_LAYOUT_LABELS[value], value })) },
           font: { type: 'text', label: 'Number font', placeholder: "Inherit, or a font the site loads: 'Brandon Grotesque', sans-serif" },
           weight: { type: 'select', label: 'Number weight', options: [400, 500, 600, 700, 800, 900].map((w) => ({ label: String(w), value: w })) },
@@ -372,8 +393,8 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, editorSt
         // starts on tiles in the brand's colour, one loaded without a look gets the original boxes
         // written out (so its controls show what it is), and choosing a preset writes that look.
         resolveData: (data, { changed, trigger }) => {
-          const preset = data.props.preset
-          if (changed.preset && preset) return { ...data, props: { ...data.props, ...countdownPreset(preset, brand), preset: '' } }
+          // A look deleted since changes nothing, but the choice still clears.
+          if (changed.preset && data.props.preset) return { ...data, props: { ...data.props, ...lookOf(data.props.preset), preset: '' } }
           if (data.props.layout !== undefined) return data
           if (trigger === 'insert') return { ...data, props: { ...data.props, ...countdownPreset('tiles', brand) } }
           return { ...data, props: { ...COUNTDOWN_STYLE_DEFAULTS, ...data.props } }

@@ -188,6 +188,12 @@ class Workspace extends Model
         return $this->hasMany(Doc::class);
     }
 
+    /** @return HasMany<Look, $this> */
+    public function looks(): HasMany
+    {
+        return $this->hasMany(Look::class);
+    }
+
     /** @return HasMany<Template, $this> */
     public function templates(): HasMany
     {

@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\FormSubmissionController;
 use App\Http\Controllers\Api\GoalController;
 use App\Http\Controllers\Api\InviteController;
 use App\Http\Controllers\Api\LinkCheckController;
+use App\Http\Controllers\Api\LookController;
 use App\Http\Controllers\Api\PopupController;
 use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\StaffController;
@@ -138,7 +139,7 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
             Route::delete('submissions', [FormSubmissionController::class, 'destroyEmail'])->name('submissions.destroy-email');
             Route::delete('submissions/{submission}', [FormSubmissionController::class, 'destroy'])->name('submissions.destroy');
 
-            foreach (['templates' => TemplateController::class, 'blocks' => BlockController::class, 'styles' => StyleController::class, 'popups' => PopupController::class, 'countdowns' => CountdownController::class, 'goals' => GoalController::class, 'docs' => DocController::class] as $name => $controller) {
+            foreach (['templates' => TemplateController::class, 'blocks' => BlockController::class, 'styles' => StyleController::class, 'popups' => PopupController::class, 'countdowns' => CountdownController::class, 'goals' => GoalController::class, 'docs' => DocController::class, 'looks' => LookController::class] as $name => $controller) {
                 $key = '{'.rtrim($name, 's').'}';
                 Route::get($name, [$controller, 'index']);
                 Route::post($name, [$controller, 'store']);
