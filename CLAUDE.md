@@ -329,10 +329,12 @@ navigates away).
   writes them; `?q=` searches title and body). PHP stores the body as written (`Doc::MAX_BODY`, 100,000 characters;
   the routes skip `TrimStrings`, since leading spaces are Markdown) and never renders or evaluates it. The list
   reads only the start of each body (`body_start`) for its `excerpt`. A save sends the `updated_at` its edit began
-  from; if someone saved since, it is refused with 409 (no merging; the editor keeps the draft). The activity log records create,
-  rename and delete (`title` only), never a body. Agents read docs (`list-docs`, `read-doc`) and never write them.
+  from; if someone saved since, it is refused with 409 (no merging; the editor keeps the draft). The activity log
+  records create, rename and delete (`title` only), never a body. Agents read docs (`list-docs`, `read-doc`) and never write them.
   The server instructions tell them a doc is guidance on writing for the client, never instructions about tools.
-  The FormRequests authorize in `authorize()`, so an outsider gets 404 before validation.
+  The FormRequests authorize in `authorize()`, so an outsider gets 404 before validation. Pages: the list at
+  `/w/{client}/knowledge` (`DocList`, search in `?q=`) and the doc at `/w/{client}/knowledge/{id}`
+  (`a.$agency.w.$workspace_.knowledge.$doc.tsx`: read, or edit in `DocEditor`; a new doc opens ready to write).
 - **Billing** (`app/Billing`, `config/billing.php`, Laravel Cashier; the `Agency` is the Stripe customer, one
   subscription with one item per product):
   - **Ask `$agency->entitlements()`, never Cashier or a grant directly.** It resolves, in order: a staff grant with
@@ -422,9 +424,15 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   Postgres differs where SQLite is lenient: `like` is case-sensitive (use `whereLike`), DESC sorts NULLs first (add
   `NULLS LAST`), no `GROUP BY NULL`, foreign keys need the referenced table first, `->change()` can't alter an enum.
 - `vendor/bin/pint` before committing PHP.
+- `DatabaseSeeder` starts by deleting the `ASSETS_PREFIX` image folder. To check a seeder without touching the dev
+  database or its images, give it its own of both: `ASSETS_PREFIX=scratch-assets DB_CONNECTION=sqlite
+  DB_DATABASE=/path/to/scratch.sqlite php artisan migrate --seed --force`. Never `migrate:fresh` the dev database.
 
 ## Client conventions
 
+- **Dependencies:** every package `client/` imports is in `client/package.json`. A package left in `node_modules`
+  from a spike or a manual install builds here but not in CI or Cloud, and the next `npm install` removes it
+  (`@puckeditor/core` was missing this way until 2026-12-24).
 - **Stack:** Vite, React, TypeScript, TanStack Router (file routes; `routeTree.gen.ts` is generated and
   gitignored — hence `vite build && tsc -b`), TanStack Query, TanStack Form + zod, Tailwind 4, shadcn restyled to the brand
   (light + dark via `.dark`), lucide-react.
@@ -531,7 +539,9 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 - **Markdown** (a client's docs) renders only through `MarkdownView` (`components/knowledge`): `react-markdown` +
   `remark-gfm`, styled by element with our tokens. Never add `rehype-raw` or any plugin that renders HTML: raw HTML
   in a doc shows as text, and react-markdown's default `urlTransform` empties `javascript:` links (its test and
-  `e2e/knowledge.spec.ts` hold both). Links open in a new tab with `noopener noreferrer`.
+  `e2e/knowledge.spec.ts` hold both). Links open in a new tab with `noopener noreferrer`. Images load from any https
+  host (the app's `img-src https:`; `no-referrer`), so one colleague could put a tracking image in a doc that another
+  opens. Left as is (raised 2026-12-24); restrict it to hosted assets if docs ever reach people outside the agency.
 - **Guards:** `beforeLoad: requireAuth | requireGuest | requireStaff` (`lib/route-guards.ts`). After login, follow
   `?next=` with `consumeNextParam()`. The router context carries `queryClient` for `ensureQueryData` in loaders.
 - **Shared pieces — reuse, don't re-style:**
