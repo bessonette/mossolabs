@@ -241,21 +241,32 @@ navigates away).
     (`build`), and the list carries `views_30d` / `clicks_30d`.
   - Pop-up images are hosted by the client (an https URL); we do not serve images to live sites.
   - **Sign-up forms** (a `Form` element whose `fields` slot holds `EmailField`, `TextField`, `SelectField`,
-    `CheckboxField`, `ConsentField`): the render reads the form (`formSchema`, `lib/popups/form-schema.ts`) and
-    publishing stores it (`popups.published_form`, checked by `FormSchema`) or refuses with the render's `problems`
-    (one form, one Email field, every field inside it). The embed script fetches a form token as the pop-up shows
-    (`GET /e/{key}/forms/{popup}/token`) and sends the answers as text/plain JSON (`POST /e/{key}/forms/{popup}`,
-    `EmbedFormController`, `throttle:embed-form`: 10 a minute, 60 an hour per IP and site). `FormIntake` keeps every
-    layer: the origin and a served pop-up with a form, a honeypot (`mp_hp`; filled = thanked and dropped), the token
-    (`FormTokens`: signed, at least 2 s old, an hour at most, used once, and only once the answers pass), only the
-    published form's fields as text within limits, ceilings per pop-up a day and per agency a month
-    (`config/forms.php`), and the same email on the same pop-up the same UTC day updates that sign-up. A
-    `FormSubmission` keeps each answer with the label it was asked under and the consent wording; it is personal
-    data: never in the activity log (exports and deletes are logged, with a count), deleted after 12 months
-    (`model:prune`, daily). Past the plan's `submissions` limit a sign-up is kept but held back (`included`,
-    `month_seq`, `scopeVisible`) until the plan covers it; never refused for the limit. Routes
-    `…/workspaces/{workspace}/submissions` (list, `overview`, `export` as CSV with formula cells escaped, delete
-    one, delete by `email`): `build` to see, `WorkspacePolicy::manageSubmissions` (managers) to export or delete.
+    `CheckboxField`, `ConsentField`). Decided with the user on 2026-12-24; ask before widening any of it:
+    - The render reads the form (`formSchema`, `lib/popups/form-schema.ts`) and publishing stores it
+      (`popups.published_form`, checked by `FormSchema`) or refuses with the render's `problems` (one form, one Email
+      field, every field inside it, labels and consent wording under 1,000 characters).
+    - The embed script fetches a form token as the pop-up shows (`GET /e/{key}/forms/{popup}/token`) and sends the
+      answers as text/plain JSON (`POST /e/{key}/forms/{popup}`, `EmbedFormController`, `FormIntake`).
+    - **Spam layers, in order; keep every one:**
+      1. the page's `Origin` is on the client's domains, and the pop-up is live, not ended, has a form and runs on a plan;
+      2. rate limits per IP and site (`throttle:embed-form`: 10 a minute, 60 an hour; the token 120 a minute);
+      3. a honeypot (`mp_hp`, hidden from people): filled, the bot is thanked and nothing is stored;
+      4. the form token (`FormTokens`): HMAC-signed for that pop-up, at least 2 s old, an hour at most, used once,
+         and used up only after the answers pass (so a visitor can fix a mistake and resend);
+      5. only the published form's fields, each its type, one line of text, within length (`config/forms.php`);
+      6. ceilings far above any campaign: 5,000 a day per pop-up, 10x the plan's limit a month per agency (429);
+      7. the same email on the same pop-up the same UTC day updates that sign-up, not a new one.
+      Nothing caught is stored, so spam never counts toward the limit. These raise the cost of abuse; they do not
+      prove a person (anyone can fetch a token). Cloudflare Turnstile is the planned opt-in if that is needed.
+    - **Never turn a client's customer away for our limit.** Past the plan's `submissions` a sign-up is kept and held
+      back (`included`, `month_seq`, `scopeVisible`); the plan covering it shows it, and once read it is released
+      (`included=true`), so a later downgrade never hides it again.
+    - A `FormSubmission` is personal data: each answer kept with the label it was asked under and the exact consent
+      wording and time; never in the activity log (exports and deletes are logged as counts); deleted after 12 months
+      (`model:prune`, daily). Exported as CSV with formula cells escaped.
+    - Routes `…/workspaces/{workspace}/submissions` (list, `overview`, `export`, delete one, delete everything from
+      one `email`): `build` sees them; export and delete are managers' (`WorkspacePolicy::manageSubmissions`).
+      Sign-ups stay in Mosso Labs: no webhooks or ESP lists yet.
   - **Live elements** (`Countdown`, `Goal`; routes `…/workspaces/{workspace}/countdowns|goals/{id}`, `build`): data a
     pop-up shows that changes without a publish. An element names one by id (`countdown` / `goal` prop); the
     snapshot holds only its place (`data-mp-countdown`, `data-mp-goal`), publishing checks every one is set and
