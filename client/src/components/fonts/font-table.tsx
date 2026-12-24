@@ -38,6 +38,7 @@ export function FontTable({ fonts, onDelete, className }: FontTableProps) {
               <TableCell className={f.used_by.popups.some((p) => p.live) ? undefined : 'text-muted-foreground'}>{fontUseText(f.used_by)}</TableCell>
               <TableCell className="hidden font-mono text-xs text-muted-foreground uppercase sm:table-cell">
                 {f.format} · {fmtBytes(f.size)}
+                <span className="block">{f.web_size !== null ? `woff2 · ${fmtBytes(f.web_size)} for sites` : 'woff2 for sites: being made'}</span>
               </TableCell>
               <TableCell className="hidden text-muted-foreground md:table-cell">
                 {f.licence_confirmed_by ? `${f.licence_confirmed_by.name}, ` : ''}

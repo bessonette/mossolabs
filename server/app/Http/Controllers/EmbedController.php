@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\PopupEvent;
 use App\Models\Countdown;
+use App\Models\Font;
 use App\Models\Goal;
 use App\Models\Popup;
 use App\Models\Workspace;
@@ -64,6 +65,17 @@ class EmbedController extends Controller
             $popups = $workspace->popups()->servable()->orderBy('id')->get()->reject(fn (Popup $p) => $p->hasEnded())->values();
         }
         $refs = fn (string $key) => $popups->flatMap(fn (Popup $p) => $p->published_refs[$key] ?? [])->unique()->values()->all();
+        // A client's upload is sent at its address now (its WOFF2 copy, once made after publishing),
+        // not the one the snapshot kept; the family and weight are the snapshot's.
+        $uploads = Font::where('workspace_id', $workspace->id)
+            ->whereIn('id', $popups->flatMap(fn (Popup $p) => collect($p->published_fonts ?? [])
+                ->map(fn (array $f) => preg_match('/^Mosso F(\d+)$/', $f['family'], $m) ? (int) $m[1] : null)->filter())->unique()->values())
+            ->get()->keyBy('id');
+        $fonts = fn (Popup $p) => collect($p->published_fonts ?? [])->map(function (array $f) use ($uploads) {
+            $upload = preg_match('/^Mosso F(\d+)$/', $f['family'], $m) ? $uploads->get((int) $m[1]) : null;
+
+            return $upload ? [...$f, 'url' => $upload->url()] : $f;
+        })->all();
 
         $response = response()->json([
             'popups' => $popups->map(fn (Popup $p) => [
@@ -75,7 +87,7 @@ class EmbedController extends Controller
                 'rules' => $p->published_rules,
                 'refs' => ['countdowns' => $p->published_refs['countdowns'] ?? [], 'goals' => $p->published_refs['goals'] ?? []],
                 // The fonts of ours it uses: the script loads them into the page (a site's policy may refuse them; the stack falls back).
-                'fonts' => $p->published_fonts ?? [],
+                'fonts' => $fonts($p),
             ])->all(),
             // Live elements as they are now: the snapshot holds only their place.
             'countdowns' => $workspace->countdowns()->whereIn('id', $refs('countdowns'))->orderBy('id')->get()->map(fn (Countdown $c) => [

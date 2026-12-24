@@ -2220,6 +2220,7 @@ export interface components {
             /** @enum {string} */
             format: "ttf" | "otf";
             size: number;
+            web_size: number | null;
             family: string;
             key: string;
             url: string;

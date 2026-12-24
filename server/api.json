@@ -8198,6 +8198,12 @@
                     "size": {
                         "type": "integer"
                     },
+                    "web_size": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "family": {
                         "type": "string"
                     },
@@ -8306,6 +8312,7 @@
                     "weight",
                     "format",
                     "size",
+                    "web_size",
                     "family",
                     "key",
                     "url",

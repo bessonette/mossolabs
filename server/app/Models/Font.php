@@ -15,8 +15,9 @@ use Illuminate\Support\Str;
 
 /**
  * A client's own font file, uploaded by a manager who confirmed the agency holds a licence for
- * it. Kept on the assets disk; served to sites at /f/{public_id}.{format} (a pop-up names it by
- * its family, `Mosso F{id}`), and drawn in email images (a look names it `u:{id}`).
+ * it. Kept on the assets disk with a WOFF2 copy made on the queue (MakeWebFont); served to sites
+ * at /f/{public_id}.woff2, or the original's /f/{public_id}.{format} until the copy is there (a
+ * pop-up names it by its family, `Mosso F{id}`), and drawn in email images (a look names it `u:{id}`).
  *
  * @property int $id
  * @property int $workspace_id
@@ -24,6 +25,7 @@ use Illuminate\Support\Str;
  * @property int $weight
  * @property string $format ttf or otf
  * @property int $size
+ * @property int|null $web_size the WOFF2 copy's size, null until MakeWebFont has made it
  * @property string $public_id
  * @property int|null $licence_confirmed_by
  * @property Carbon $licence_confirmed_at
@@ -51,7 +53,7 @@ class Font extends Model
     protected static function booted(): void
     {
         static::creating(fn (Font $font) => $font->public_id ??= Str::lower(Str::random(24)));
-        static::deleted(fn (Font $font) => self::disk()->delete($font->path()));
+        static::deleted(fn (Font $font) => self::disk()->delete([$font->path(), $font->webPath()]));
     }
 
     public static function disk(): Filesystem
@@ -76,9 +78,16 @@ class Font extends Model
         return "u:{$this->id}";
     }
 
+    /** Where its WOFF2 copy is kept. */
+    public function webPath(): string
+    {
+        return Asset::workspaceDirectory($this->workspace_id)."/fonts/{$this->public_id}.woff2";
+    }
+
+    /** Where sites load it: the WOFF2 copy once there is one, else the original. */
     public function url(): string
     {
-        return route('font.file', [$this->public_id, $this->format]);
+        return route('font.file', [$this->public_id, $this->web_size !== null ? 'woff2' : $this->format]);
     }
 
     /** @return BelongsTo<User, $this> */
@@ -89,6 +98,6 @@ class Font extends Model
 
     protected function casts(): array
     {
-        return ['weight' => 'integer', 'size' => 'integer', 'licence_confirmed_at' => 'datetime'];
+        return ['weight' => 'integer', 'size' => 'integer', 'web_size' => 'integer', 'licence_confirmed_at' => 'datetime'];
     }
 }

@@ -2,17 +2,21 @@
 
 namespace Tests\Feature\Popups;
 
+use App\Jobs\MakeWebFont;
 use App\Models\Agency;
 use App\Models\Countdown;
 use App\Models\Font;
 use App\Models\Goal;
 use App\Models\Popup;
 use App\Models\Workspace;
+use App\Services\Fonts\WebFont;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use RuntimeException;
 use Tests\Concerns\CreatesUsers;
 use Tests\Concerns\FakesBilling;
 use Tests\TestCase;
@@ -30,6 +34,8 @@ class FontsTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+        // The WOFF2 copy is the queue's (MakeWebFont); the tests below run it where they need it.
+        Queue::fake();
         $this->fakeBilling();
         $this->agency = $this->agency(['name' => 'Northwind Studio']);
         $this->subscribe($this->agency);
@@ -83,6 +89,8 @@ class FontsTest extends TestCase
             ->assertJsonPath('url', url("/f/{$font->public_id}.ttf"));
         $this->assertNotNull($font->licence_confirmed_at);
         Storage::disk('local')->assertExists($font->path());
+        $response->assertJsonPath('web_size', null);
+        Queue::assertPushed(MakeWebFont::class, fn (MakeWebFont $job) => $job->font->is($font));
 
         // Everyone who builds sees the list.
         $member = $this->memberOf($this->agency);
@@ -235,6 +243,75 @@ class FontsTest extends TestCase
         $deleted = $this->postJson($this->base('goals/preview'), [...$body, 'image' => ['font' => $font->key()]])->assertOk()->getContent();
         $sans = $this->postJson($this->base('goals/preview'), [...$body, 'image' => ['font' => 'sans']])->assertOk()->getContent();
         $this->assertSame(md5($sans), md5($deleted));
+    }
+
+    public function test_sites_get_a_woff2_copy_once_it_is_made(): void
+    {
+        $font = $this->upload();
+        $size = $font->size;
+
+        // Made by node from the upload (resources/render/woff2.cjs), about a third of the size.
+        (new MakeWebFont($font))->handle(app(WebFont::class));
+        $font->refresh();
+        $this->assertNotNull($font->web_size);
+        $this->assertLessThan($size / 2, $font->web_size);
+        $this->assertSame(url("/f/{$font->public_id}.woff2"), $font->url());
+        $woff2 = $this->get("/f/{$font->public_id}.woff2")->assertOk()
+            ->assertHeader('Content-Type', 'font/woff2')
+            ->assertHeader('Access-Control-Allow-Origin', '*')
+            ->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
+        $this->assertStringStartsWith('wOF2', $woff2->getContent());
+        $this->assertSame($font->web_size, strlen($woff2->getContent()));
+        // The original stays where pop-ups published before the copy may still ask for it.
+        $this->get("/f/{$font->public_id}.ttf")->assertOk();
+        $this->getJson($this->base())->assertJsonPath('0.web_size', $font->web_size)->assertJsonPath('0.url', $font->url());
+
+        // Deleting the font takes both files.
+        $this->deleteJson($this->base("fonts/{$font->id}"))->assertNoContent();
+        Storage::disk('local')->assertMissing([$font->path(), $font->webPath()]);
+        $this->get("/f/{$font->public_id}.woff2")->assertNotFound();
+    }
+
+    public function test_without_a_copy_sites_get_the_original(): void
+    {
+        $font = $this->upload();
+        $this->get("/f/{$font->public_id}.woff2")->assertNotFound();
+
+        // A file node cannot convert: the font stays usable as uploaded, and nothing is refused.
+        $this->app->instance(WebFont::class, new class extends WebFont
+        {
+            public function convert(string $bytes): string
+            {
+                throw new RuntimeException('ConvertTTFToWOFF2 failed');
+            }
+        });
+        (new MakeWebFont($font))->handle(app(WebFont::class));
+        $this->assertNull($font->refresh()->web_size);
+        $this->assertSame(url("/f/{$font->public_id}.ttf"), $font->url());
+        $this->get("/f/{$font->public_id}.woff2")->assertNotFound();
+
+        // `fonts:web` queues every font still without one.
+        Queue::fake();
+        $this->artisan('fonts:web')->expectsOutput('Queued 1 font.')->assertSuccessful();
+        Queue::assertPushed(MakeWebFont::class, 1);
+    }
+
+    public function test_a_pop_up_published_before_the_copy_gets_it_at_once(): void
+    {
+        $font = $this->upload();
+        $popup = Popup::factory()->for($this->workspace)->create(['name' => 'Winter sale', 'kind' => 'modal', 'data' => [
+            'root' => ['props' => ['headingFont' => "'Mosso F{$font->id}', 'Aurora Display', sans-serif"]],
+            'content' => [['type' => 'Heading', 'props' => ['id' => 'Heading-1', 'text' => 'Winter sale']]],
+        ]]);
+        $this->postJson($this->base("popups/{$popup->id}/publish"))->assertOk();
+        $this->assertSame(url("/f/{$font->public_id}.ttf"), $popup->refresh()->published_fonts[0]['url']);
+
+        (new MakeWebFont($font))->handle(app(WebFont::class));
+
+        // The snapshot is unchanged; the config sends the upload's address as it is now.
+        $this->assertSame(url("/f/{$font->public_id}.ttf"), $popup->refresh()->published_fonts[0]['url']);
+        $this->get("/e/{$this->workspace->embed_key}/config", ['Origin' => 'https://auroracoffee.example'])->assertOk()
+            ->assertJsonPath('popups.0.fonts', [['family' => "Mosso F{$font->id}", 'url' => url("/f/{$font->public_id}.woff2"), 'weight' => 700]]);
     }
 
     public function test_publishing_keeps_the_fonts_a_pop_up_uses_and_the_embed_sends_them(): void

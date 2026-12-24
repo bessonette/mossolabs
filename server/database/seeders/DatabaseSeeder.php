@@ -4,10 +4,12 @@ namespace Database\Seeders;
 
 use App\Billing\Usage;
 use App\Enums\AgencyRole;
+use App\Jobs\MakeWebFont;
 use App\Models\Agency;
 use App\Models\Asset;
 use App\Models\Countdown;
 use App\Models\CountdownStat;
+use App\Models\Font;
 use App\Models\FormSubmission;
 use App\Models\Popup;
 use App\Models\PopupStat;
@@ -58,6 +60,7 @@ class DatabaseSeeder extends Seeder
 
         $aurora->users()->attach($member);
 
+        $this->font($aurora, $owner);
         $this->builder($aurora);
         $this->project($aurora, $admin, $member);
         $this->knowledge($aurora, $admin);
@@ -257,6 +260,23 @@ class DatabaseSeeder extends Seeder
     }
 
     /**
+     * The client's own display font, as a manager uploads it (the licence confirmed): Abril Fatface
+     * (OFL, bundled for email images) under the brand's name, with its WOFF2 copy for the site.
+     * The winter roast's headings use it.
+     */
+    private function font(Workspace $workspace, User $owner): void
+    {
+        $bytes = (string) file_get_contents(resource_path('fonts/AbrilFatface-Regular.ttf'));
+        $font = new Font(['name' => 'Aurora Display', 'weight' => 400]);
+        $font->forceFill([
+            'workspace_id' => $workspace->id, 'format' => 'ttf', 'size' => strlen($bytes),
+            'licence_confirmed_by' => $owner->id, 'licence_confirmed_at' => now(),
+        ])->save();
+        Font::disk()->put($font->path(), $bytes);
+        MakeWebFont::dispatchSync($font);
+    }
+
+    /**
      * A pop-up and a bar, as the Puck editor saves them (see client/src/lib/popups), and the
      * countdown and goal the pop-up shows.
      */
@@ -274,6 +294,9 @@ class DatabaseSeeder extends Seeder
         $workspace->countdowns()->create(['name' => 'First-visit offer', 'mode' => 'evergreen', 'duration' => 900, 'after' => 'text', 'ended_text' => 'The offer has ended.']);
         $goal = $workspace->goals()->create(['name' => 'Coffee for the food bank', 'current' => 3120, 'target' => 5000, 'format' => 'currency', 'currency' => 'USD']);
 
+        $brandFont = $workspace->fonts()->where('name', 'Aurora Display')->first();
+        // As the editor's font field writes it (clientFontStack).
+        $headingFont = $brandFont ? "'{$brandFont->family()}', 'Aurora Display', sans-serif" : '';
         $root = fn (array $props) => ['props' => [
             'background' => '#FFFFFF', 'color' => '#16171A', 'font' => '', 'headingFont' => '',
             'width' => 480, 'padding' => 32, 'align' => 'left', 'close' => true, ...$props,
@@ -287,7 +310,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Winter roast',
             'kind' => 'modal',
             'data' => [
-                'root' => $root([]),
+                'root' => $root(['headingFont' => $headingFont]),
                 'content' => [
                     ['type' => 'Heading', 'props' => ['id' => 'Heading-winter', 'text' => 'The winter roast is back', 'level' => 'h2', 'color' => '', 'align' => '']],
                     ['type' => 'Text', 'props' => ['id' => 'Text-winter', 'text' => "Dark chocolate, orange peel, a long finish.\nRoasted until 23 December.", 'size' => 16, 'color' => '', 'align' => '']],

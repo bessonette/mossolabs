@@ -8,7 +8,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * A client's font: `family` is how a pop-up's CSS names it (`Mosso F{id}`), `key` how an email
- * image's look does (`u:{id}`), `url` where sites load it from (public, as any web font is),
+ * image's look does (`u:{id}`), `url` where sites load it from (public, as any web font is: its
+ * WOFF2 copy once made, of `web_size` bytes, else the original),
  * `used_by` what deleting it changes (each falls back to its next font).
  *
  * @mixin Font
@@ -22,6 +23,7 @@ class FontResource extends JsonResource
      *   weight: int,
      *   format: 'ttf'|'otf',
      *   size: int,
+     *   web_size: ?int,
      *   family: string,
      *   key: string,
      *   url: string,
@@ -39,6 +41,7 @@ class FontResource extends JsonResource
             'weight' => $this->weight,
             'format' => $this->format,
             'size' => $this->size,
+            'web_size' => $this->web_size,
             'family' => $this->resource->family(),
             'key' => $this->resource->key(),
             'url' => $this->resource->url(),

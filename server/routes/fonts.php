@@ -9,6 +9,6 @@ Route::get('b/{key}.woff2', [FontFileController::class, 'bundled'])
     ->middleware('throttle:font-file')
     ->name('font.bundled');
 Route::get('{publicId}.{format}', [FontFileController::class, 'show'])
-    ->where(['publicId' => '[a-z0-9]{16,32}', 'format' => 'ttf|otf'])
+    ->where(['publicId' => '[a-z0-9]{16,32}', 'format' => 'ttf|otf|woff2'])
     ->middleware('throttle:font-file')
     ->name('font.file');

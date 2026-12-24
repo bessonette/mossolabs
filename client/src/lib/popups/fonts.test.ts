@@ -1,6 +1,7 @@
+import { statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import type { PopupDocument } from './document'
-import { clientFontStack, fontsUsed, fontUrl, ourFamily, siteFonts, WEB_FONTS, webFontStack } from './fonts'
+import { clientFontStack, fontDownload, fontsUsed, fontUrl, ourFamily, siteFonts, WEB_FONTS, webFontStack } from './fonts'
 import { gifFont } from '../looks/countdown'
 
 const anton = WEB_FONTS.find((f) => f.key === 'anton')!
@@ -45,5 +46,26 @@ describe('pop-up fonts', () => {
   it('map our families to the email image’s fonts', () => {
     expect(gifFont(clientFontStack(upload), 700)).toBe('u:12')
     expect(gifFont(webFontStack(anton), 400)).toBe('anton')
+  })
+
+  it('say what a visitor downloads for each font', () => {
+    const uploads = [
+      { ...upload, size: 67_364, web_size: 20_756 },
+      { ...upload, id: 13, family: 'Mosso F13', size: 90_000, web_size: null },
+    ]
+    expect(fontDownload('', uploads)).toBeNull()
+    expect(fontDownload("'Brandon Grotesque', sans-serif", uploads)).toEqual({ from: 'site' })
+    expect(fontDownload(webFontStack(anton), uploads)).toEqual({ from: 'ours', bytes: anton.bytes, pending: false })
+    expect(fontDownload(clientFontStack(uploads[0]), uploads)).toEqual({ from: 'ours', bytes: 20_756, pending: false })
+    // Until its WOFF2 copy is made, sites get the original.
+    expect(fontDownload(clientFontStack(uploads[1]), uploads)).toEqual({ from: 'ours', bytes: 90_000, pending: true })
+    expect(fontDownload("'Mosso F99', serif", uploads)).toBeNull()
+  })
+
+  it('give each bundled font the size of the file sites get', () => {
+    for (const f of WEB_FONTS) {
+      const file = new URL(`../../../../server/resources/fonts/web/${f.key}.woff2`, import.meta.url)
+      expect(statSync(file).size, f.key).toBe(f.bytes)
+    }
   })
 })

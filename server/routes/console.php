@@ -16,3 +16,7 @@ Schedule::command('cache:prune-database')->hourly()->withoutOverlapping()->onOne
 
 // Sign-ups from pop-up forms are kept 12 months (config/forms.php), then deleted.
 Schedule::command('model:prune', ['--model' => [FormSubmission::class]])->daily()->withoutOverlapping()->onOneServer();
+
+// Uploaded fonts get a WOFF2 copy on the queue as they are uploaded; this makes one for any
+// without (uploaded before copies existed, or a conversion that failed: tried again daily).
+Schedule::command('fonts:web')->dailyAt('04:00')->timezone('UTC')->withoutOverlapping()->onOneServer();

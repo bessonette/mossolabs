@@ -2,6 +2,7 @@
 
 namespace App\Services\Fonts;
 
+use App\Jobs\MakeWebFont;
 use App\Models\Font;
 use App\Models\User;
 use App\Models\Workspace;
@@ -11,7 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Keeps a client's font file: checks it is a font GD can draw with (the extension says nothing),
- * records who confirmed the licence and when, and puts it on the assets disk.
+ * records who confirmed the licence and when, and puts it on the assets disk. Its WOFF2 copy for
+ * websites is made on the queue once the upload is saved (MakeWebFont).
  */
 class FontStore
 {
@@ -41,6 +43,7 @@ class FontStore
                 'licence_confirmed_at' => now(),
             ])->save();
             Font::disk()->put($font->path(), $bytes);
+            MakeWebFont::dispatch($font)->afterCommit();
 
             return $font;
         });

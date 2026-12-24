@@ -157,7 +157,7 @@ navigates away).
   is stale). So the server renders exactly what the editor previews. One process per render (~300 ms), no file or
   network access from MJML. PHP still never parses or evaluates MJML itself. Needs `node` at runtime
   (`NODE_BINARY`). A render also returns `text`, the plain-text version (`RenderResult::$text`). Pop-ups render the
-  same way (`PopupRenderer`, `resources/render/popup.cjs`), and the same build writes `resources/embed/loader.js`. A server render resolves `countdown:slug` and
+  same way (`PopupRenderer`, `resources/render/popup.cjs`), and the same build writes `resources/embed/loader.js` and `resources/render/woff2.cjs` (uploaded fonts to WOFF2). A server render resolves `countdown:slug` and
   `goal:slug` to the banded preview images.
 - **CORS** is locked to `CORS_ALLOWED_ORIGINS` (defaults: `FRONTEND_URL`, the local Vite origins, the Zevo hostname).
   Never `*`. The one exception is `/e` (pop-up embeds), which answers each client's own listed domains itself.
@@ -337,13 +337,18 @@ navigates away).
     `…/workspaces/{workspace}/fonts`, `FontController`, `FontStore`): TTF or OTF checked by its bytes and by
     FreeType, 2 MB, 20 a client, a name unique per weight; everyone who builds lists them, **only managers add
     (confirming the agency holds a licence for the website and emails: `licence_confirmed_by` / `_at`) and
-    delete**. Our server serves fonts to live sites, public at `GET /f/{public_id}.{ttf|otf}` and
+    delete**. Each upload gets a WOFF2 copy for sites (about a third of the size), made on the queue after the
+    upload (`MakeWebFont` → `WebFont`: `node resources/render/woff2.cjs`, Google's encoder in WebAssembly,
+    seconds for a large font, so never in a request); `web_size` is null until then, and sites get the original
+    meanwhile or if it fails. `php artisan fonts:web` (scheduled daily) queues any upload without one. Our server serves fonts to
+    live sites, public at `GET /f/{public_id}.{woff2|ttf|otf}` (the original stays for snapshots that named it) and
     `/f/b/{key}.woff2` (`routes/fonts.php`, `FontFileController`, `throttle:font-file`): `Access-Control-Allow-Origin: *`
     (fonts need CORS), never credentials, cached a year as immutable (a new upload gets a new address).
     The list carries `used_by` (`FontUsage`: draft and live pop-ups, countdown and goal email images), shown on
     the Fonts page and in its delete confirmation; deleting still works, each falls back.
     Publishing keeps the families the render reports (`fonts`) that exist for this workspace as
-    `published_fonts` (`[{family, url, weight}]`, `Fonts::forSite`), and the config sends them per pop-up.
+    `published_fonts` (`[{family, url, weight}]`, `Fonts::forSite`), and the config sends them per pop-up, each
+    upload at its address now (`Font::url()`: the WOFF2 copy once made, even for a pop-up published before it).
 - **Projects** (a workspace owns `Project`s; routes `…/workspaces/{workspace}/projects/{project}` with
   `deliverables/{id}` and `tasks/{id}` bound through the project, all `Gate::authorize('build', $workspace)`;
   `GET agencies/{agency}/projects` lists across the workspaces the user can open; `GET …/workspaces/{workspace}/tasks`
@@ -598,9 +603,13 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
     look" and "Save this look" use it, and the goal email dialog maps it with `goalImageFromLook` /
     `goalLookFromImage` (only the keys both have; the image keeps its width, font and background).
   - **Fonts in the editor** (`lib/popups/fonts.ts`, pure, shared with the render and the script): `fontsUsed(doc)`
-    reads the panel's `font` / `headingFont` and every element's `font`; `FontField` (a select of the bundled
-    fonts and the client's uploads, or a site font typed by name) is the Puck field for them, given to the config
-    as `fontField`. The canvas loads ours into its own document with the FontFace API (`useCanvasFonts`), as
+    reads the panel's `font` / `headingFont` and every element's `font`; `FontField` is the Puck field for them, given to the config
+    as `fontField`: the inherited font, a font the site already loads (typed by name), the client's uploads, the
+    bundled fonts, in that order, and a line under it with what the choice costs a visitor (`fontDownload`: nothing
+    for the site's own, else the file's size). **Point people at the site's own font first** (decided with the user
+    2026-12-24): already loaded, no CSP or licence question; ours are for fonts the site lacks and for email images,
+    which cannot use a site's font. The editor's canvas shows a site font only if the computer has it. One of ours
+    is recognised by its family whatever fallback follows it. `WEB_FONTS[].bytes` are the files' sizes (a test reads them). The canvas loads ours into its own document with the FontFace API (`useCanvasFonts`), as
     the embed script does into the page's `document.fonts` (`addFonts`): a shadow root ignores its own
     `@font-face`. Each family of ours is one file, registered for weights `100 900` so headings get no faked bold. If a site's CSP blocks our font, the fallback in the stack shows. The Fonts page
     (`/w/{client}/fonts`, Shared) lists uploads; `fonts.ts` must not import `document.ts` at run time
@@ -688,7 +697,7 @@ Seeded users (password `passwordpassword`): `staff@mossolabs.example` (staff, in
 Northwind Studio (`northwind-studio`), `owner@`, `admin@` and `member@mossolabs.example`. Its workspaces are Aurora
 Coffee, Fjord Outdoor and Lumen Bank; the member is assigned to Aurora Coffee only. Aurora Coffee has a brand
 style, a Holiday overlay, blocks `wordmark`, `header` (includes `wordmark`) and `footer`, an image `hero.jpg`, two templates
-("December offer" wears Holiday), three pop-ups ("Winter roast", a draft modal; "Free shipping bar", a live top bar with a month of stats; and "Coffee club", a live slide-in with a sign-up form and five sign-ups; its website is `auroracoffee.example`), two
+("December offer" wears Holiday), an uploaded font "Aurora Display" (Abril Fatface, with its WOFF2 copy) that "Winter roast"'s headings use, three pop-ups ("Winter roast", a draft modal; "Free shipping bar", a live top bar with a month of stats; and "Coffee club", a live slide-in with a sign-up form and five sign-ups; its website is `auroracoffee.example`), two
 countdowns ("Winter roast ends", shown in "Winter roast", and an evergreen "First-visit offer") and a goal "Coffee for
 the food bank" ("Winter roast ends" has an email image look and a week of opens), a project "Winter roast launch" with four deliverables in different states, and two docs ("Brand voice", "Sending details").
 

@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Font files for clients' websites (prefix /f, outside /api, public): a client's upload at
- * `/f/{public_id}.{format}` and a bundled one at `/f/b/{key}.woff2`. Loaded by the embed script
+ * `/f/{public_id}.woff2` (its WOFF2 copy, once made) or `/f/{public_id}.{format}` (the original) and a bundled one at `/f/b/{key}.woff2`. Loaded by the embed script
  * on any site, so open to every origin (fonts need CORS), never with credentials, and cached for
  * a year: a file never changes under its address (a new upload gets a new one).
  */
@@ -19,11 +19,15 @@ class FontFileController extends Controller
      */
     public function show(string $publicId, string $format): Response
     {
-        $font = Font::where('public_id', $publicId)->where('format', $format)->first();
-        $bytes = $font ? Font::disk()->get($font->path()) : null;
+        $font = Font::where('public_id', $publicId)->first();
+        $bytes = match (true) {
+            $font === null => null,
+            $format === 'woff2' => $font->web_size !== null ? Font::disk()->get($font->webPath()) : null,
+            default => $format === $font->format ? Font::disk()->get($font->path()) : null,
+        };
         abort_if($bytes === null, 404);
 
-        return $this->font($bytes, Font::FORMATS[$format]);
+        return $this->font($bytes, $format === 'woff2' ? 'font/woff2' : Font::FORMATS[$format]);
     }
 
     /**

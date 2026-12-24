@@ -42,6 +42,9 @@ test('a client’s font: uploaded, drawn in an email image, loaded on the site',
   await expect(page.getByRole('row', { name: /Aurora Display/ })).toBeVisible()
   const [font] = await api(token, 'GET', `${base}/fonts`)
   expect(font).toMatchObject({ name: 'Aurora Display', family: `Mosso F${font.id}`, key: `u:${font.id}` })
+  // Its WOFF2 copy is made on the queue (at once in e2e): sites load that, about a third of the size.
+  expect(font.url).toMatch(/\.woff2$/)
+  expect(font.web_size).toBeLessThan(font.size / 2)
 
   // The goal's email image, drawn in it.
   await page.goto(`/a/northwind-studio/w/${ws.slug}/goals`)

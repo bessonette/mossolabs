@@ -30,11 +30,15 @@ type Story = StoryObj<typeof meta>
 
 /** The site's own font. */
 export const Default: Story = {}
-/** A bundled font, loaded on the site by the embed script. */
+/** A bundled font, downloaded by each visitor from our server: the line says how much. */
 export const Bundled: Story = { args: { value: "'Mosso Anton', Anton, sans-serif" } }
-/** One of the client's uploads. */
+/** One of the client's uploads, as its WOFF2 copy. */
 export const ClientFont: Story = { args: { value: clientFontStack(fontsFixture[0]) } }
-/** A font the site loads itself, by name. */
+/** An upload whose WOFF2 copy is still being made: sites get the original meanwhile. */
+export const ClientFontPending: Story = { args: { value: clientFontStack(fontsFixture[1]) } }
+/** A font the site loads itself, by name: nothing to download. */
 export const SiteFont: Story = { args: { value: "'Brandon Grotesque', sans-serif" } }
+/** One of ours with another fallback after it: still shown as itself. */
+export const OtherFallback: Story = { args: { value: `'${fontsFixture[0].family}', 'Aurora Display', serif` } }
 export const NoUploads: Story = { args: { uploads: [] } }
 export const Invalid: Story = { args: { value: 'Brandon; color: red' } }
