@@ -179,6 +179,8 @@ test('countdowns and goals: made on their pages, shown live on the site, changed
         countdown('Countdown-deadline', deadline.id),
         // On flip tiles, a tile per digit; the deadline keeps the original boxes.
         countdown('Countdown-evergreen', evergreen.id, { layout: 'digits', background: '#ffffff', split: true, animate: 'flip', separator: 'colon' }),
+        // The deadline again, a coloured box per number that flips as a whole.
+        countdown('Countdown-units', deadline.id, { layout: 'units', background: '#16171a', color: '#ffffff', animate: 'flip' }),
         { type: 'Goal', props: { id: 'Goal-1', goal: goal.id, text: '{current} raised of {target}', position: 'below' } },
         // The same goal as a thermometer, with its milestones and supporters.
         { type: 'Goal', props: { id: 'Goal-2', goal: goal.id, text: '{left} to go', shape: 'thermometer', milestones: true, animate: true, supportersText: '{supporters} donors' } },
@@ -208,14 +210,22 @@ test('countdowns and goals: made on their pages, shown live on the site, changed
   await expect.poll(() => thermo.locator('.mp-goal-fill').evaluate((el) => Math.round((el.getBoundingClientRect().height / el.parentElement!.getBoundingClientRect().height) * 100))).toBe(62)
   await expect(first.embed.locator('[data-mp-goal] [style]')).toHaveCount(0)
   // The deadline is a day away (23 hours and change), and ticks.
-  const hours = first.embed.locator('[data-mp-countdown="' + deadline.id + '"] [data-mp-unit="h"]')
+  const hours = first.embed.locator('.mp-n-Countdown-deadline [data-mp-unit="h"]')
   await expect(hours).toHaveText(/^2[34]$/)
   const seconds = first.embed.locator('[data-mp-countdown="' + evergreen.id + '"] [data-mp-unit="s"]')
   const before = await seconds.textContent()
   await expect(seconds).not.toHaveText(before ?? '')
-  // Two tiles for the seconds, and the one that changed was set to turn over.
+  // Two tiles for the seconds, and the one that changed turns over: the old top half folding
+  // down, the new bottom half unfolding, then the layers go.
   await expect(seconds.locator('.mp-cd-d')).toHaveCount(2)
-  await expect(seconds.locator('.mp-cd-d.mp-tick-a, .mp-cd-d.mp-tick-b')).not.toHaveCount(0)
+  // (Layers are on for 650 ms of each second: sampled every 100 ms, so no check stays in step with the tick.)
+  const often = { intervals: [100], timeout: 5_000 }
+  await expect.poll(() => seconds.locator('.mp-cd-d.mp-flipping > .mp-fl-ot').count(), often).toBeGreaterThan(0)
+  await expect.poll(() => seconds.locator('.mp-cd-d.mp-flipping').first().locator(':scope > .mp-fl').count(), often).toBe(4)
+  // A whole number flips in the other layouts, and the layers go once it has turned.
+  const units = first.embed.locator('.mp-n-Countdown-units [data-mp-unit="s"]')
+  await expect.poll(() => units.locator(':scope.mp-flipping > .mp-fl-nb').count(), often).toBe(1)
+  await expect.poll(() => units.locator('.mp-fl').count(), often).toBe(0)
   await expect(first.embed.locator('[data-mp-countdown="' + evergreen.id + '"] .mp-cd-sep')).toHaveCount(2)
   // The evergreen one runs ten minutes from this visitor's first view, kept in their browser.
   await expect(first.embed.locator('[data-mp-countdown="' + evergreen.id + '"] [data-mp-unit="m"]')).toHaveText(/^(09|10)$/)
@@ -235,7 +245,7 @@ test('countdowns and goals: made on their pages, shown live on the site, changed
   await api(token, 'PATCH', `${base}/countdowns/${deadline.id}`, { ends_at: new Date(Date.now() - 60_000).toISOString() })
   const second = await visit()
   await expect(second.embed.getByText('$4,800 raised of $5,000')).toBeVisible()
-  await expect(second.embed.getByText('The sale is over.')).toBeVisible()
+  await expect(second.embed.locator('.mp-n-Countdown-deadline').getByText('The sale is over.')).toBeVisible()
   await second.context.close()
 
   // Over, and set to take the pop-up away: the next visitor sees nothing.

@@ -375,7 +375,7 @@ export function popupConfig({ defaults = FALLBACK_DEFAULTS, colorField, fontFiel
           gap: number('Space between units (px)', CD_LIMITS.gap[0], CD_LIMITS.gap[1]),
           digitGap: number('Space between digits (px)', CD_LIMITS.digitGap[0], CD_LIMITS.digitGap[1]),
           separator: { type: 'radio', label: 'Between units', options: [{ label: 'Space', value: 'none' }, { label: 'Colon', value: 'colon' }] },
-          animate: { type: 'radio', label: 'Changing digits', options: CD_ANIMATIONS.map((value) => ({ label: CD_ANIMATION_LABELS[value], value })) },
+          animate: { type: 'radio', label: 'Changing numbers', options: CD_ANIMATIONS.map((value) => ({ label: CD_ANIMATION_LABELS[value], value })) },
           labelSize: number('Label size (px)', CD_LIMITS.labelSize[0], CD_LIMITS.labelSize[1]),
           labelColor: colour('Label colour'),
           align: alignField(),

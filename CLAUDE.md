@@ -566,13 +566,18 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   - **Countdown looks** (`lib/looks/countdown.ts`, one schema for pop-ups and, in snake_case, the email GIF):
     `layout` (`boxes`, the original; `units`; `digits`, a tile per digit; `inline`), tile colour, `split` (flip-clock
     halves), radius, border, shadow, gaps, colon separators, font and weight (a site font by name), label size and
-    colour, and `animate` (`flip`/`slide` on the site only, off for reduced motion). An unset look is the original
+    colour, and `animate` (`flip`/`slide` on the site and in the canvas, never in the email GIF, off for reduced motion). An unset look is the original
     boxes, so nothing published or sent changes. Presets (`countdownPreset`) use the brand's colours.
     In the editor the look is NOT in `defaultProps` (Puck fills a loaded element's missing props from them): the
     Countdown's `resolveData` gives a newly inserted one tiles, writes the boxes out for one loaded without a look,
     and applies a chosen preset. The `digits` layout marks each number `data-mp-digits`; the embed script then keeps
-    a `.mp-cd-d` tile per digit and swaps `mp-tick-a`/`mp-tick-b` on a change. It still fills earlier snapshots'
-    plain numbers: the script serves every live pop-up, so keep both paths. Puck's selects hold each option's
+    a `.mp-cd-d` tile per digit. `animate` turns a changed number in every layout (a digit's tile in `digits`):
+    `slide` swaps `mp-tick-a`/`mp-tick-b`; `flip` is a split-flap clock, four half-copies laid over it for
+    `FLIP_MS` (`FLIP_LAYERS` in `lib/embed/live.ts`; the script's `turn` and the editor's `Turning` build the same
+    markup, `css.ts` animates it, and on a coloured tile the halves wear the tile). A countdown rendered since then
+    carries `data-mp-anim`; without it (snapshots before 2026-12-24's flip clock) the script keeps the old path:
+    tick classes on digit tiles only, which their own stylesheet animates. It also still fills earlier snapshots'
+    plain numbers: the script serves every live pop-up, so keep every path. Puck's selects hold each option's
     value as JSON (`{"value":"x"}`): in e2e, `selectOption({ label })`. A preset's tiles are pale on a near-white
     surface (`tileOn`).
   - **Saved looks** (a workspace owns `Look`s: `kind` (`LookKind`, `countdown` today), `name` unique per kind,

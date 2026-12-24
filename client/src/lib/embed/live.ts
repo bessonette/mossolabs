@@ -38,6 +38,20 @@ export function countdownParts(msLeft: number, units: CountdownUnits): Partial<R
 export const pad = (n: number): string => String(n).padStart(2, '0')
 
 /**
+ * The flip clock (a countdown whose look has `animate: 'flip'`): when a number or digit changes,
+ * four layers go over it for FLIP_MS, then away. The old top half folds down onto the new one
+ * while the new bottom half unfolds over the old. Each layer is a full copy of the tile clipped to
+ * a half (css.ts styles them). The embed script and the editor build the same markup.
+ */
+export const FLIP_MS = 600
+export const FLIP_LAYERS = [
+  ['mp-fl-nt', 'new'], // the new top half, uncovered as the flap falls
+  ['mp-fl-ob', 'old'], // the old bottom half, covered as the flap lands
+  ['mp-fl-ot', 'old'], // the flap: the old top half, folding down
+  ['mp-fl-nb', 'new'], // the flap's back: the new bottom half, unfolding
+] as const
+
+/**
  * When the countdown ends for this visitor (ms since the epoch): a deadline's moment, or an
  * evergreen one's duration from when they first saw it. Null: an evergreen one not yet seen
  * (it starts on the first view), or a countdown with nothing to count to.

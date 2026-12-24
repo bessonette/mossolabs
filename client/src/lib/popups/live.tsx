@@ -1,6 +1,6 @@
 import { Fragment, useContext, useEffect, useState, type Ref } from 'react'
 import { countdownStyle } from '@/lib/looks/countdown'
-import { COUNTDOWN_UNITS, countdownEnd, countdownParts, goalMarks, goalText, pad, unitsOf, type CountdownUnit } from '@/lib/embed/live'
+import { COUNTDOWN_UNITS, countdownEnd, countdownParts, FLIP_LAYERS, FLIP_MS, goalMarks, goalText, pad, unitsOf, type CountdownUnit } from '@/lib/embed/live'
 import { GOAL_SHAPES } from '@/lib/looks/goal'
 import { LiveContext, liveId } from './live-context'
 import { idClass, oneOf, text } from './sanitize'
@@ -35,18 +35,42 @@ function useNow(on: boolean): number {
   return now
 }
 
+type Turn = 'none' | 'flip' | 'slide'
+
 /**
- * Each digit on a tile of its own (the `digits` layout). In the editor a changed digit is a new
- * element, so its animation runs; the published render carries no tick class, and on the site
- * the embed script adds one only when a digit changes (loader.ts `setDigits`).
+ * A number, or one digit of it, that turns when it changes: the same markup the embed script
+ * makes (loader.ts `turn`). Only in the editor with a live countdown (`live`): the published
+ * render has no previous value, so it carries no layers and no tick class.
  */
-function Digits({ value, tick }: { value: string; tick: boolean }) {
+function Turning({ value, className, turn, live, unit }: { value: string; className: string; turn: Turn; live: boolean; unit?: CountdownUnit }) {
+  const [shown, setShown] = useState<{ value: string; from: string | null; n: number }>({ value, from: null, n: 0 })
+  if (shown.value !== value) setShown({ value, from: live && turn !== 'none' ? shown.value : null, n: shown.n + 1 })
+  useEffect(() => {
+    if (shown.from === null || turn !== 'flip') return
+    const t = window.setTimeout(() => setShown((s) => (s.n === shown.n ? { ...s, from: null } : s)), FLIP_MS + 50)
+    return () => window.clearTimeout(t)
+  }, [shown, turn])
+  const flipping = turn === 'flip' && shown.from !== null
+  const tick = turn === 'slide' && shown.from !== null ? (shown.n % 2 ? 'mp-tick-a' : 'mp-tick-b') : ''
+  return (
+    <span className={[className, flipping && 'mp-flipping', tick].filter(Boolean).join(' ')} data-mp-unit={unit}>
+      {value}
+      {flipping &&
+        FLIP_LAYERS.map(([cls, which]) => (
+          <span key={`${shown.n}-${cls}`} className={`mp-fl ${cls}`} aria-hidden="true">
+            {which === 'new' ? value : shown.from}
+          </span>
+        ))}
+    </span>
+  )
+}
+
+/** Each digit on a tile of its own (the `digits` layout), counted from the right so a tile keeps its place. */
+function Digits({ value, turn, live }: { value: string; turn: Turn; live: boolean }) {
   return (
     <>
       {[...value].map((ch, i) => (
-        <span key={`${value.length - i}:${ch}`} className={tick ? 'mp-cd-d mp-tick-a' : 'mp-cd-d'}>
-          {ch}
-        </span>
+        <Turning key={value.length - i} value={ch} className="mp-cd-d" turn={turn} live={live} />
       ))}
     </>
   )
@@ -79,7 +103,9 @@ export function CountdownView({ id, countdown, units, labels, dayLabel, hourLabe
   const hideUnits = endedText !== '' || undefined
 
   return (
-    <div ref={dragRef} className={classes.join(' ')} data-mp-countdown={ref ?? ''} data-mp-units={shown}>
+    // data-mp-anim: the script turns this countdown's numbers in any layout, with this stylesheet's
+    // flip; earlier snapshots lack it and keep their tick classes on digits only.
+    <div ref={dragRef} className={classes.join(' ')} data-mp-countdown={ref ?? ''} data-mp-units={shown} data-mp-anim={style.animate !== 'none' ? style.animate : undefined}>
       {unitsOf(shown).map((u, i) => (
         <Fragment key={u}>
           {i > 0 && style.separator === 'colon' && (
@@ -90,12 +116,10 @@ export function CountdownView({ id, countdown, units, labels, dayLabel, hourLabe
           <span className="mp-cd-unit" hidden={hideUnits}>
             {digits ? (
               <span className="mp-cd-num" data-mp-unit={u} data-mp-digits="">
-                <Digits value={pad(parts[u] ?? 0)} tick={Boolean(c)} />
+                <Digits value={pad(parts[u] ?? 0)} turn={style.animate} live={Boolean(c)} />
               </span>
             ) : (
-              <span className="mp-cd-num" data-mp-unit={u}>
-                {pad(parts[u] ?? 0)}
-              </span>
+              <Turning value={pad(parts[u] ?? 0)} className="mp-cd-num" unit={u} turn={style.animate} live={Boolean(c)} />
             )}
             {labels !== false && <span className="mp-cd-label">{label[u]}</span>}
           </span>

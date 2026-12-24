@@ -67,16 +67,29 @@ export const BASE_CSS = [
   '.mp-cd-inline .mp-cd-sep{align-self:auto;padding:0}',
   // A split tile: the line across its middle (the darker lower half is the element's rule).
   '.mp-cd-split.mp-cd-digits .mp-cd-d::after,.mp-cd-split.mp-cd-units .mp-cd-num::after{content:"";position:absolute;right:0;left:0;top:50%;height:1px;background:rgba(0,0,0,.14)}',
-  // A changed digit (the embed script swaps mp-tick-a / mp-tick-b, so each change restarts it).
-  '@keyframes mp-flip-a{from{transform:perspective(240px) rotateX(-85deg);opacity:.3}to{transform:none;opacity:1}}',
-  '@keyframes mp-flip-b{from{transform:perspective(240px) rotateX(-85deg);opacity:.3}to{transform:none;opacity:1}}',
+  // Slide: a changed number or digit drops in (the script swaps mp-tick-a / mp-tick-b, so each change restarts it).
   '@keyframes mp-slide-a{from{transform:translateY(-35%);opacity:0}to{transform:none;opacity:1}}',
   '@keyframes mp-slide-b{from{transform:translateY(-35%);opacity:0}to{transform:none;opacity:1}}',
-  '.mp-cd-anim-flip .mp-tick-a{animation:mp-flip-a .45s ease-out;transform-origin:50% 50%}',
-  '.mp-cd-anim-flip .mp-tick-b{animation:mp-flip-b .45s ease-out;transform-origin:50% 50%}',
   '.mp-cd-anim-slide .mp-tick-a{animation:mp-slide-a .35s ease-out}',
   '.mp-cd-anim-slide .mp-tick-b{animation:mp-slide-b .35s ease-out}',
-  '@media (prefers-reduced-motion:reduce){.mp-countdown *{animation:none!important}}',
+  // Flip: a split-flap clock (FLIP_LAYERS in lib/embed/live.ts). While it turns, the number's own
+  // text is hidden and four copies, each clipped to a half, show the turn. On a tile with no colour
+  // the halves under the flap appear and go at the midpoint; on a coloured one (countdownCss) they
+  // stay, and the flap covers them as a real one does.
+  // Each flap goes just before it would stand edge-on (a dark line wider than the tile).
+  '@keyframes mp-fl-fold{0%{transform:perspective(10em) rotateX(0);filter:brightness(1)}48%{transform:perspective(10em) rotateX(-86deg);filter:brightness(.75)}48.1%,100%{visibility:hidden}}',
+  '@keyframes mp-fl-unfold{0%,51.9%{visibility:hidden}52%{transform:perspective(10em) rotateX(86deg);filter:brightness(.75)}100%{transform:perspective(10em) rotateX(0);filter:brightness(1)}}',
+  '@keyframes mp-fl-late{0%,49%{visibility:hidden}50%,100%{visibility:visible}}',
+  '@keyframes mp-fl-early{0%,49%{visibility:visible}50%,100%{visibility:hidden}}',
+  '.mp-flipping{position:relative;-webkit-text-fill-color:transparent}',
+  '.mp-fl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;border-radius:inherit;-webkit-text-fill-color:currentcolor;backface-visibility:hidden;pointer-events:none}',
+  '.mp-fl-nt,.mp-fl-ot{clip-path:inset(0 0 50% 0)}',
+  '.mp-fl-ob,.mp-fl-nb{clip-path:inset(50% 0 0 0)}',
+  '.mp-fl-nt{animation:mp-fl-late .6s forwards}',
+  '.mp-fl-ob{animation:mp-fl-early .6s forwards}',
+  '.mp-fl-ot{animation:mp-fl-fold .6s ease-in forwards}',
+  '.mp-fl-nb{animation:mp-fl-unfold .6s ease-out forwards}',
+  '@media (prefers-reduced-motion:reduce){.mp-countdown *{animation:none!important}.mp-countdown .mp-fl{display:none}.mp-countdown .mp-flipping{-webkit-text-fill-color:currentcolor}}',
   '.mp-goal{display:flex;flex-direction:column;gap:6px;width:100%}',
   '.mp-kind-bar_top .mp-goal,.mp-kind-bar_bottom .mp-goal{width:auto;flex:0 1 320px;min-width:160px}',
   '.mp-goal-track{height:12px;overflow:hidden;background:rgba(22,23,26,.12)}',
@@ -272,6 +285,13 @@ function countdownCss(s: CountdownStyle, a: Align, c: string): string {
     // A colon stands on the panel, not on a tile: the labels' colour (or the panel's), except on one line.
     s.separator === 'colon' && s.layout !== 'inline' ? rule(`.${c} .mp-cd-sep`, { color: s.labelColor || 'inherit' }) : '',
     s.layout === 'digits' ? rule(`.${c} .mp-cd-num`, { gap: `${s.digitGap}px` }) : '',
+    // A flip on a coloured tile: the flap and the halves wear the tile, and the halves stay put.
+    s.animate === 'flip' && tile && s.background
+      ? rule(`.${c} .mp-fl`, { background: split ? `linear-gradient(${s.background} 50%,${shade(s.background)} 50%)` : s.background }) +
+        `.${c} .mp-fl-nt,.${c} .mp-fl-ob{animation:none}` +
+        // In boxes the flap is the number, not the whole box: no shading, or it shows as a patch.
+        (s.layout === 'boxes' ? `.${c} .mp-fl-ot,.${c} .mp-fl-nb{filter:none!important}` : '')
+      : '',
     rule(`.${c} .mp-cd-label`, { color: s.labelColor, 'font-size': s.labelSize !== COUNTDOWN_STYLE_DEFAULTS.labelSize ? `${s.labelSize}px` : false }),
     rule(`.${c} .mp-cd-ended`, { color: s.color }),
     // Not for the original boxes: a countdown saved before looks keeps its size everywhere.

@@ -239,8 +239,17 @@ describe('live elements', () => {
     // Two tiles a unit, and no tick class until a digit changes on the site.
     expect(html).toContain('<span class="mp-cd-num" data-mp-unit="h" data-mp-digits=""><span class="mp-cd-d">0</span><span class="mp-cd-d">0</span></span>')
     expect(html.match(/class="mp-cd-sep"/g)).toHaveLength(2)
-    expect(html).not.toMatch(/\sstyle=|mp-tick/)
+    expect(html).not.toMatch(/\sstyle=|mp-tick|mp-fl/)
+    // Marked for the script to turn its numbers with this stylesheet's flip.
+    expect(html).toContain('data-mp-anim="flip"')
     const css = popupCss(doc([{ type: 'Countdown', props: { ...countdown, ...look } }]), 'modal')
+    // On coloured tiles the flap and the halves wear the tile, and the halves stay put.
+    expect(css).toContain('.mp-n-Countdown-1 .mp-fl{background:linear-gradient(#ffffff 50%,#ebebeb 50%)}.mp-n-Countdown-1 .mp-fl-nt,.mp-n-Countdown-1 .mp-fl-ob{animation:none}')
+    expect(css).toContain('.mp-fl-ot{animation:mp-fl-fold .6s ease-in forwards}')
+    // With no tile colour the halves come and go at the midpoint; with no animation, no mark.
+    expect(popupCss(doc([{ type: 'Countdown', props: { ...countdown, ...look, background: '' } }]), 'modal')).not.toContain('.mp-n-Countdown-1 .mp-fl{')
+    expect(render(doc([{ type: 'Countdown', props: { ...countdown, ...look, animate: 'none' } }]))).not.toContain('data-mp-anim')
+    expect(render(doc([{ type: 'Countdown', props: { ...countdown, layout: 'units', animate: 'slide' } }]))).toContain('data-mp-anim="slide"')
     expect(css).toContain('.mp-n-Countdown-1 .mp-cd-d{background:linear-gradient(#ffffff 50%,#ebebeb 50%);border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.28)}')
     expect(css).toContain("font-size:44px;font-family:'Brandon Grotesque', sans-serif;font-weight:900")
     expect(css).toContain('.mp-n-Countdown-1 .mp-cd-num{gap:3px}')

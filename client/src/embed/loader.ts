@@ -31,7 +31,7 @@
  * Bundled by `npm run build:render` into server/resources/embed/loader.js.
  */
 import type { EmbedConfig, EmbedCountdown, EmbedEvent, EmbedFont, EmbedFormToken, EmbedGoal, EmbedPopup, EmbedSignUp, EmbedSignUpAnswer } from '@/lib/embed/contract'
-import { COUNTDOWN_UNITS, countdownEnd, countdownParts, goalFillCss, goalMarks, goalMarksCss, goalText, pad, type CountdownUnit } from '@/lib/embed/live'
+import { COUNTDOWN_UNITS, countdownEnd, countdownParts, FLIP_LAYERS, FLIP_MS, goalFillCss, goalMarks, goalMarksCss, goalText, pad, type CountdownUnit } from '@/lib/embed/live'
 import { eligible, slotOf } from '@/lib/embed/rules'
 
 const STORE = 'mosso:'
@@ -85,12 +85,57 @@ function currentScript(): HTMLScriptElement | null {
 const showing = new Map<Slot, () => void>()
 const waiting = new Map<Slot, EmbedPopup[]>()
 
+/** What each number or digit shows (its text also holds a flip's layers while it turns). */
+const shownValue = new WeakMap<HTMLElement, string>()
+const flipTimers = new WeakMap<HTMLElement, number>()
+
+/**
+ * A number or digit changed under a look that turns it (pop-ups published since the flip clock:
+ * `data-mp-anim`). Slide swaps mp-tick-a / mp-tick-b so the animation starts again; flip lays the
+ * four halves over it for FLIP_MS (lib/embed/live.ts; the editor's `Turning` makes the same).
+ */
+function turn(el: HTMLElement, from: string, to: string, anim: string): void {
+  if (anim === 'slide') {
+    const was = el.classList.contains('mp-tick-a')
+    el.classList.remove('mp-tick-a', 'mp-tick-b')
+    el.classList.add(was ? 'mp-tick-b' : 'mp-tick-a')
+    return
+  }
+  if (anim !== 'flip') return
+  for (const [cls, which] of FLIP_LAYERS) {
+    const layer = document.createElement('span')
+    layer.className = `mp-fl ${cls}`
+    layer.setAttribute('aria-hidden', 'true')
+    layer.textContent = which === 'new' ? to : from
+    el.append(layer)
+  }
+  el.classList.add('mp-flipping')
+  window.clearTimeout(flipTimers.get(el))
+  flipTimers.set(
+    el,
+    window.setTimeout(() => {
+      el.textContent = shownValue.get(el) ?? to
+      el.classList.remove('mp-flipping')
+    }, FLIP_MS + 50),
+  )
+}
+
+/** Shows `value` in a number or digit, turning it if it changed (`anim`) and this is not the first fill. */
+function setValue(el: HTMLElement, value: string, anim: string | undefined, tick: boolean): void {
+  const was = shownValue.get(el) ?? el.textContent ?? ''
+  if (was === value && shownValue.has(el)) return
+  shownValue.set(el, value)
+  el.textContent = value // also clears a turn still on it
+  el.classList.remove('mp-flipping')
+  if (tick && anim && was !== value) turn(el, was, value, anim)
+}
+
 /**
  * One unit's digits, a tile each (`.mp-cd-d`): as many tiles as the value has digits (days can
- * run to three or more), and a changed digit swaps mp-tick-a / mp-tick-b so the stylesheet's
- * animation (if the look has one) starts again. Not on the first fill: nothing turns as it shows.
+ * run to three or more). Not on the first fill: nothing turns as it shows. Snapshots before the
+ * flip clock (no `anim`) get the tick classes their stylesheet animates.
  */
-function setDigits(num: HTMLElement, value: string, tick: boolean): void {
+function setDigits(num: HTMLElement, value: string, tick: boolean, anim: string | undefined): void {
   const tiles = num.getElementsByClassName('mp-cd-d')
   while (tiles.length < value.length) {
     const t = document.createElement('span')
@@ -100,6 +145,10 @@ function setDigits(num: HTMLElement, value: string, tick: boolean): void {
   while (tiles.length > value.length) tiles[0].remove()
   for (let i = 0; i < value.length; i++) {
     const t = tiles[i] as HTMLElement
+    if (anim) {
+      setValue(t, value[i], anim, tick)
+      continue
+    }
     if (t.textContent === value[i]) continue
     t.textContent = value[i]
     if (!tick) continue
@@ -147,6 +196,8 @@ function fillLive(root: ShadowRoot, sheet: CSSStyleSheet, onEnded: () => void): 
     const units = (COUNTDOWN_UNITS as readonly string[]).includes(el.dataset.mpUnits ?? '') ? (el.dataset.mpUnits as (typeof COUNTDOWN_UNITS)[number]) : 'dhms'
     const end = endOf(c, true)
     const nums = el.querySelectorAll<HTMLElement>('[data-mp-unit]')
+    // Turns its numbers in any layout (published since the flip clock); else digits tick as before.
+    const anim = el.dataset.mpAnim === 'flip' || el.dataset.mpAnim === 'slide' ? el.dataset.mpAnim : undefined
     let first = true
     /** Draws the countdown now; false once it has ended and need not tick again. */
     const tick = () => {
@@ -155,7 +206,8 @@ function fillLive(root: ShadowRoot, sheet: CSSStyleSheet, onEnded: () => void): 
       nums.forEach((n) => {
         const value = pad(parts[n.dataset.mpUnit as CountdownUnit] ?? 0)
         // A tile per digit (pop-ups published since looks); earlier snapshots hold the number as text.
-        if (n.hasAttribute('data-mp-digits')) setDigits(n, value, !first)
+        if (n.hasAttribute('data-mp-digits')) setDigits(n, value, !first, anim)
+        else if (anim) setValue(n, value, anim, !first)
         else n.textContent = value
       })
       first = false
