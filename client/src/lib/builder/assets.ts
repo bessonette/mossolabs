@@ -1,6 +1,7 @@
 import type { Asset } from '@/lib/api-client/types'
 import { assemble, referencedAssets, type AssembleInput, type AssembleWarning } from '@/lib/mjml'
 import { exportCountdownUrls, type CountdownLinks } from './countdowns'
+import { exportGoalUrls, type GoalLinks } from './goals'
 
 // Which URL an `asset:name` becomes. The rule: we host a workspace's images while its emails are
 // built, never for sending. So
@@ -50,19 +51,21 @@ export type ExportAssembly = {
 
 /**
  * Assemble an email for export (no `keepLines`), its images resolved by `exportAssetUrls` and its
- * countdowns to their live images (`source.countdowns`, the preview's, is replaced).
+ * countdowns and goals to their live images (`source.countdowns` and `source.goals`, the
+ * preview's, are replaced).
  */
 export function assembleForExport(
   source: Omit<AssembleInput, 'keepLines' | 'assets'>,
   assets: readonly Pick<Asset, 'name' | 'public_url'>[],
   imageBaseUrl: string | null | undefined,
   countdowns: readonly CountdownLinks[] = [],
+  goals: readonly GoalLinks[] = [],
 ): ExportAssembly {
   // Unresolved, every reference is still `asset:name`, including those from blocks and styles.
   const known = new Set(assets.map((a) => a.name))
   const images = referencedAssets(assemble({ ...source, assets: [] }).mjml).filter((n) => known.has(n))
   const urls = exportAssetUrls(assets, imageBaseUrl)
-  const { mjml, warnings } = assemble({ ...source, assets: urls.assets, countdowns: exportCountdownUrls(countdowns) })
+  const { mjml, warnings } = assemble({ ...source, assets: urls.assets, countdowns: exportCountdownUrls(countdowns), goals: exportGoalUrls(goals) })
   return { mjml, warnings, images, banded: urls.banded && images.length > 0 }
 }
 

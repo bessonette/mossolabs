@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Asset } from '@/lib/api-client/types'
-import { assembleForExport, qaReport, type CountdownLinks, type QaReport } from '@/lib/builder'
+import { assembleForExport, qaReport, type CountdownLinks, type GoalLinks, type QaReport } from '@/lib/builder'
 import { compile, type AssembleInput } from '@/lib/mjml'
 import { useDebouncedValue } from './useDebouncedValue'
 
 const NO_COUNTDOWNS: readonly CountdownLinks[] = []
+const NO_GOALS: readonly GoalLinks[] = []
 
 /**
  * The QA report of an editor's current state. It reads the email as an export would produce it
@@ -17,10 +18,11 @@ export function useQaReport(
   assets: readonly Pick<Asset, 'name' | 'public_url'>[],
   imageBaseUrl: string | null | undefined,
   countdowns: readonly CountdownLinks[] = NO_COUNTDOWNS,
+  goals: readonly GoalLinks[] = NO_GOALS,
   ms = 300,
 ): { report: QaReport | null; checking: boolean } {
   const debounced = useDebouncedValue(source, ms)
-  const assembled = useMemo(() => assembleForExport(debounced, assets, imageBaseUrl, countdowns), [debounced, assets, imageBaseUrl, countdowns])
+  const assembled = useMemo(() => assembleForExport(debounced, assets, imageBaseUrl, countdowns, goals), [debounced, assets, imageBaseUrl, countdowns, goals])
   const [done, setDone] = useState<{ of: typeof assembled; report: QaReport } | null>(null)
 
   useEffect(() => {

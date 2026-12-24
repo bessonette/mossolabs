@@ -131,6 +131,7 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
             Route::post('popups/{popup}/pause', [PopupController::class, 'pause'])->name('popups.pause');
             Route::get('popups/{popup}/stats', [PopupController::class, 'stats'])->name('popups.stats');
             Route::post('countdowns/preview', [CountdownController::class, 'preview'])->name('countdowns.preview');
+            Route::post('goals/preview', [GoalController::class, 'preview'])->name('goals.preview');
 
             // Sign-ups from pop-up forms: everyone who builds sees them, managers export and delete.
             Route::get('submissions', [FormSubmissionController::class, 'index'])->name('submissions.index');

@@ -4,6 +4,7 @@ namespace App\Http\Requests\Popups;
 
 use App\Enums\GoalFormat;
 use App\Models\Goal;
+use App\Services\Countdowns\CountdownGif;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -46,8 +47,69 @@ class StoreGoalRequest extends FormRequest
             'format' => ['required', Rule::enum(GoalFormat::class)],
             // ISO 4217 (USD, EUR), for `currency`.
             'currency' => ['nullable', 'required_if:format,currency', 'string', 'regex:/^[A-Z]{3}$/'],
+            // How MJML names it (`goal:slug`): made from the name when not given; fixed.
+            'slug' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                Rule::unique('goals', 'slug')->where('workspace_id', $this->route('workspace')->id)],
             ...self::campaignRules(),
+            ...self::imageRules(),
         ];
+    }
+
+    /**
+     * The email image's look. Every key is optional (a missing one is the default). The texts
+     * take the Goal element's tokens; an empty one draws no line.
+     *
+     * @return array<string, mixed>
+     */
+    public static function imageRules(): array
+    {
+        $colour = ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'];
+
+        return [
+            'image' => ['sometimes', 'nullable', 'array:'.implode(',', array_keys(Goal::IMAGE_DEFAULTS))],
+            // The width the email shows it at, in pixels (drawn at twice that).
+            'image.width' => ['sometimes', 'integer', 'between:240,600'],
+            'image.shape' => ['sometimes', Rule::in(Goal::SHAPES)],
+            // The bundled fonts (CountdownGif::FONTS).
+            'image.font' => ['sometimes', Rule::in(array_keys(CountdownGif::FONTS))],
+            'image.background' => $colour,
+            'image.fill' => $colour,
+            'image.track' => $colour,
+            'image.color' => $colour,
+            'image.label_color' => $colour,
+            'image.text' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'image.supporters_text' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'image.milestones' => ['sometimes', 'boolean'],
+            'image.height' => ['sometimes', 'integer', 'between:4,40'],
+            'image.radius' => ['sometimes', 'integer', 'between:0,24'],
+            'image.segments' => ['sometimes', 'integer', 'between:2,20'],
+            'image.length' => ['sometimes', 'integer', 'between:80,400'],
+            'image.size' => ['sometimes', 'integer', 'between:60,240'],
+        ];
+    }
+
+    /**
+     * A look whole, in one key order and type, so an unchanged look compares equal.
+     *
+     * @param  array<string, mixed>  $image
+     * @return array<string, mixed>
+     */
+    public static function normalImage(array $image): array
+    {
+        $look = Goal::imageLook($image);
+        foreach (['background', 'fill', 'track', 'color', 'label_color'] as $key) {
+            $look[$key] = strtoupper((string) $look[$key]);
+        }
+        // An emptied text arrives as null (ConvertEmptyStringsToNull): it is no line.
+        foreach (['text', 'supporters_text'] as $key) {
+            $look[$key] = (string) $look[$key];
+        }
+        $look['milestones'] = (bool) $look['milestones'];
+        foreach (['width', 'height', 'radius', 'segments', 'length', 'size'] as $key) {
+            $look[$key] = (int) $look[$key];
+        }
+
+        return $look;
     }
 
     /**
@@ -94,6 +156,9 @@ class StoreGoalRequest extends FormRequest
                 ->map(fn ($m) => ['amount' => (int) $m['amount'], 'label' => trim((string) ($m['label'] ?? ''))])
                 ->sortBy('amount')->values()->all();
             $data['milestones'] = $milestones ?: null;
+        }
+        if (array_key_exists('image', $data)) {
+            $data['image'] = $data['image'] === null ? null : self::normalImage($data['image']);
         }
         if (array_key_exists('stretch', $data)) {
             $stretch = collect($data['stretch'] ?? [])->map(fn ($t) => (int) $t)->sort()->values()->all();

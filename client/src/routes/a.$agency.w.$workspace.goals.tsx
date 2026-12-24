@@ -1,17 +1,20 @@
-import { useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Plus, Target } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { GoalDialog } from '@/components/popups/goal-dialog'
+import { GoalEmailDialog } from '@/components/popups/goal-email-dialog'
 import { GoalTable } from '@/components/popups/goal-table'
 import { EmptyState, ErrorAlert, PageLoader } from '@/components/query-state'
 import { SectionHeader } from '@/components/section-header'
 import { Button } from '@/components/ui/button'
 import { useCanWrite } from '@/hooks/useAgencies'
-import { useDeleteLiveElement, useGoals, useSaveGoal, type Goal } from '@/hooks/useLiveElements'
+import { previewGoalImage, useDeleteLiveElement, useGoals, useSaveGoal, type Goal, type GoalImageLook } from '@/hooks/useLiveElements'
+import { useStyles } from '@/hooks/useStyles'
 import { plural } from '@/lib/format'
-import { usedByText } from '@/lib/live-elements'
+import { gifBrandColours, usedByText } from '@/lib/live-elements'
+import { resolveSettings } from '@/lib/mjml/settings'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace/goals')({
   component: GoalsPage,
@@ -26,12 +29,37 @@ function GoalsPage() {
   // `null`: a new one; a goal: editing it; undefined: closed.
   const [editing, setEditing] = useState<Goal | null | undefined>(undefined)
   const [deleting, setDeleting] = useState<Goal | null>(null)
+  const [emailing, setEmailing] = useState<Goal | null>(null)
+  const saveImage = useSaveGoal(agency, workspace)
+  const styles = useStyles(agency, workspace)
+  const brand = useMemo(() => {
+    const base = styles.data?.find((s) => s.is_base)
+    return base ? gifBrandColours(resolveSettings(base.settings).colors) : undefined
+  }, [styles.data])
+  // The image for a look, with the goal's numbers as saved.
+  const preview = useCallback(
+    (image: GoalImageLook) =>
+      emailing
+        ? previewGoalImage(agency, workspace, {
+            current: emailing.current,
+            target: emailing.target,
+            format: emailing.format,
+            currency: emailing.currency,
+            start: emailing.start,
+            supporters: emailing.supporters,
+            milestones: emailing.milestones,
+            stretch: emailing.stretch,
+            image,
+          })
+        : Promise.reject(new Error('No goal')),
+    [agency, workspace, emailing],
+  )
 
   return (
     <>
       <SectionHeader
         title="Goals"
-        description={goals.data ? plural(goals.data.length, 'goal') : 'Goals this client’s pop-ups show as a thermometer.'}
+        description={goals.data ? plural(goals.data.length, 'goal') : 'Goals this client’s pop-ups and emails show as a thermometer.'}
         actions={
           <Button variant="brand" onClick={() => setEditing(null)} disabled={!canWrite}>
             <Plus />
@@ -47,10 +75,10 @@ function GoalsPage() {
         <EmptyState
           icon={Target}
           title="No goals yet"
-          description="Money raised, pledges, sign-ups: a number moving towards a target. Make one here, then add it to a pop-up."
+          description="Money raised, pledges, sign-ups: a number moving towards a target. Make one here, then add it to a pop-up or an email."
         />
       ) : (
-        <GoalTable goals={goals.data} onEdit={setEditing} onDelete={setDeleting} />
+        <GoalTable goals={goals.data} onEdit={setEditing} onEmail={setEmailing} onDelete={setDeleting} />
       )}
 
       <GoalDialog
@@ -71,6 +99,32 @@ function GoalsPage() {
               onSuccess: (g) => {
                 toast.success(editing ? `Saved “${g.name}”` : `Created “${g.name}”`)
                 setEditing(undefined)
+              },
+            },
+          )
+        }
+      />
+      <GoalEmailDialog
+        open={!!emailing}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEmailing(null)
+            saveImage.reset()
+          }
+        }}
+        goal={emailing}
+        preview={preview}
+        brand={brand}
+        error={saveImage.error}
+        isPending={saveImage.isPending}
+        onSave={(image) =>
+          emailing &&
+          saveImage.mutate(
+            { id: emailing.id, body: { image } },
+            {
+              onSuccess: (g) => {
+                toast.success(`Saved the email image of “${g.name}”`)
+                setEmailing(null)
               },
             },
           )

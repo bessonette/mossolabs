@@ -85,6 +85,7 @@ export type CountdownAfter = Schemas['CountdownAfter']
 /** A countdown's email image: its look (`labels` null draws none). */
 export type CountdownLook = Countdown['gif']
 export type Goal = Schemas['GoalResource']
+export type GoalImageLook = Goal['image']
 export type GoalFormat = Schemas['GoalFormat']
 /**
  * A client's saved look. Its settings are lib/looks' schema, set keys only (the server checks each
@@ -127,8 +128,8 @@ export type StoreCountdownBody = Omit<Schemas['StoreCountdownRequest'], 'gif'> &
 export type UpdateCountdownBody = Omit<Schemas['UpdateCountdownRequest'], 'gif'> & { gif?: Partial<CountdownLook> | null }
 export type StoreLookBody = Omit<Schemas['StoreLookRequest'], 'settings'> & { settings: Partial<CountdownStyle> }
 export type UpdateLookBody = { name?: string; settings?: Partial<CountdownStyle> }
-export type StoreGoalBody = Schemas['StoreGoalRequest']
-export type UpdateGoalBody = Schemas['UpdateGoalRequest']
+export type StoreGoalBody = Omit<Schemas['StoreGoalRequest'], 'image'> & { image?: Partial<GoalImageLook> | null }
+export type UpdateGoalBody = Omit<Schemas['UpdateGoalRequest'], 'image'> & { image?: Partial<GoalImageLook> | null }
 export type StoreBlockBody = Schemas['StoreBlockRequest']
 export type UpdateBlockBody = Schemas['UpdateBlockRequest']
 // Scramble marks `settings` required as soon as a rule beneath it is (`settings.custom.*.name`);

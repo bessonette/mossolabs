@@ -5,7 +5,7 @@ import { ElementPalette } from '@/components/builder/element-palette'
 import { PropertiesPanel } from '@/components/builder/properties-panel'
 import { Segmented } from '@/components/segmented'
 import type { Asset, Block } from '@/lib/api-client/types'
-import { insertNew, scopeOf, treeOf, type BuilderCountdown, type Edit, type NewItem } from '@/lib/builder'
+import { insertNew, scopeOf, treeOf, type BuilderCountdown, type BuilderGoal, type Edit, type NewItem } from '@/lib/builder'
 import type { Variables } from '@/lib/mjml'
 import { cn } from '@/lib/utils'
 
@@ -33,6 +33,8 @@ export interface VisualBuilderProps {
   assets: readonly Pick<Asset, 'id' | 'name' | 'url' | 'width' | 'height'>[]
   /** The workspace's countdowns: offered in the palette and an image's source field. */
   countdowns?: readonly BuilderCountdown[]
+  /** The workspace's goals: offered the same way. */
+  goals?: readonly BuilderGoal[]
   variables: Variables
   /** The styles' variables alone (see PropertiesPanel). */
   styleVariables?: Variables
@@ -58,6 +60,7 @@ export function VisualBuilder({
   blocks,
   assets,
   countdowns,
+  goals,
   variables,
   styleVariables,
   onShowInCode,
@@ -112,6 +115,7 @@ export function VisualBuilder({
                 blocks={blocks}
                 assets={assets}
                 countdowns={countdowns}
+                goals={goals}
                 onAdd={add}
                 onDragStart={(item) => setDrag({ path: null, tag: item.tag, item })}
                 onDragEnd={() => setDrag(null)}
@@ -133,6 +137,7 @@ export function VisualBuilder({
                 blocks={blocks}
                 assets={assets}
                 countdowns={countdowns}
+                goals={goals}
                 onShowInCode={onShowInCode}
                 onOpenBlock={onOpenBlock}
               />

@@ -61,6 +61,8 @@ class AppServiceProvider extends ServiceProvider
         // Mail fetch through proxies, many readers from one address, so this is per IP and high:
         // it stops a flood, not a send. Drawing is cached by the second (CountdownImageController).
         RateLimiter::for('countdown-image', fn (Request $request) => Limit::perMinute(1200)->by($request->ip()));
+        // `throttle:goal-image`: the same for a goal's image (drawn once while the goal is unchanged).
+        RateLimiter::for('goal-image', fn (Request $request) => Limit::perMinute(1200)->by($request->ip()));
 
         // Reset links open the SPA (FRONTEND_URL/reset-password), which posts to /api/reset-password.
         // The API has no `password.reset` route, so Laravel's default link would throw.

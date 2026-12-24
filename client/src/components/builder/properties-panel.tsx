@@ -8,6 +8,7 @@ import {
   BRAND_CLASSES,
   colorVariables,
   countdownRef,
+  goalRef,
   duplicateAt,
   lengthVariables,
   otherAttributes,
@@ -16,6 +17,7 @@ import {
   removeAt,
   treeOf,
   type BuilderCountdown,
+  type BuilderGoal,
   type Edit,
   type Scope,
 } from '@/lib/builder'
@@ -50,6 +52,8 @@ export interface PropertiesPanelProps {
   assets: readonly Pick<Asset, 'id' | 'name' | 'url'>[]
   /** The workspace's countdowns: an image's source can be one (`countdown:slug`). */
   countdowns?: readonly Pick<BuilderCountdown, 'id' | 'name' | 'slug' | 'mode' | 'gif'>[]
+  /** The workspace's goals: an image's source can be one (`goal:slug`). */
+  goals?: readonly Pick<BuilderGoal, 'id' | 'name' | 'slug' | 'image'>[]
   /** Switch to the code view with the cursor at this offset of the source. */
   onShowInCode: (offset: number) => void
   /** Open a block's editor (an mj-include's "Open block"). */
@@ -66,7 +70,7 @@ const WIDE = new Set<Field['type']>(['color', 'image', 'spacing', 'block'])
  * field, and every other attribute it has as plain text (the panel never hides what is in the
  * source). Each change is one splice of the source; emptying a field removes the attribute.
  */
-export function PropertiesPanel({ src, tree, scope, selected, onEdit, variables, styleVariables = variables, blocks, assets, countdowns, onShowInCode, onOpenBlock, className }: PropertiesPanelProps) {
+export function PropertiesPanel({ src, tree, scope, selected, onEdit, variables, styleVariables = variables, blocks, assets, countdowns, goals, onShowInCode, onOpenBlock, className }: PropertiesPanelProps) {
   const node = scope && selected ? nodeAt(tree, selected) : undefined
   if (!node || !selected || !scope) {
     return <p className={cn('p-4 text-sm text-muted-foreground', className)}>Select an element in the outline to edit it.</p>
@@ -121,6 +125,7 @@ export function PropertiesPanel({ src, tree, scope, selected, onEdit, variables,
           blocks={blocks}
           assets={assets}
           countdowns={countdowns}
+          goals={goals}
           onOpenBlock={onOpenBlock}
         />
       )}
@@ -128,13 +133,13 @@ export function PropertiesPanel({ src, tree, scope, selected, onEdit, variables,
   )
 }
 
-type FieldsProps = Pick<PropertiesPanelProps, 'src' | 'onEdit' | 'variables' | 'blocks' | 'assets' | 'countdowns' | 'onOpenBlock'> & {
+type FieldsProps = Pick<PropertiesPanelProps, 'src' | 'onEdit' | 'variables' | 'blocks' | 'assets' | 'countdowns' | 'goals' | 'onOpenBlock'> & {
   styleVariables: Variables
   node: ElementNode
   selected: number[]
 }
 
-function ElementFields({ src, node, selected, onEdit, variables, styleVariables, blocks, assets, countdowns, onOpenBlock }: FieldsProps) {
+function ElementFields({ src, node, selected, onEdit, variables, styleVariables, blocks, assets, countdowns, goals, onOpenBlock }: FieldsProps) {
   const spec = specOf(node.tag)
   const key = pathKey(selected)
   // Attributes without a control stay listed once seen, even when emptied (so the field being typed in stays).
@@ -152,13 +157,16 @@ function ElementFields({ src, node, selected, onEdit, variables, styleVariables,
   const setAttr = (name: string, v: string) =>
     onEdit({ src: setAttribute(src, node, name, v === '' ? null : v), select: selected }, `attr:${key}:${name}`)
 
-  // A countdown as an image's source brings the width it is drawn for (and its name as the alt
-  // text when there is none), as the palette's tag does: else the column's width stretches it.
+  // A countdown or a goal as an image's source brings the width it is drawn for (and its name as
+  // the alt text when there is none), as the palette's tag does: else the column's width stretches it.
   const setImage = (name: string, v: string) => {
-    const countdown = node.tag === 'mj-image' && name === 'src' ? countdowns?.find((c) => c.mode === 'deadline' && countdownRef(c.slug) === v) : undefined
-    if (!countdown) return setAttr(name, v)
-    const values: [string, string][] = [['src', v], ['width', `${countdown.gif.width}px`]]
-    if (!value('alt')) values.push(['alt', countdown.name])
+    const src_ = node.tag === 'mj-image' && name === 'src'
+    const countdown = src_ ? countdowns?.find((c) => c.mode === 'deadline' && countdownRef(c.slug) === v) : undefined
+    const goal = src_ ? goals?.find((g) => goalRef(g.slug) === v) : undefined
+    const drawn = countdown ? { name: countdown.name, width: countdown.gif.width } : goal ? { name: goal.name, width: goal.image.width } : null
+    if (!drawn) return setAttr(name, v)
+    const values: [string, string][] = [['src', v], ['width', `${drawn.width}px`]]
+    if (!value('alt')) values.push(['alt', drawn.name])
     let out = src
     for (const [attr, val] of values) out = setAttribute(out, nodeAt(treeOf(out), selected) as ElementNode, attr, val)
     onEdit({ src: out, select: selected }, `attr:${key}:${name}`)
@@ -175,7 +183,7 @@ function ElementFields({ src, node, selected, onEdit, variables, styleVariables,
       case 'class':
         return <ChoiceField {...props} options={BRAND_CLASSES} />
       case 'image':
-        return <ImageField {...props} assets={assets} countdowns={countdowns} />
+        return <ImageField {...props} assets={assets} countdowns={countdowns} goals={goals} />
       case 'block':
         return <BlockField {...props} blocks={blocks} />
       case 'align':

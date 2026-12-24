@@ -2813,6 +2813,68 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/goals/preview": {
+            "post": {
+                "operationId": "goals.preview",
+                "description": "The email image for a goal as the dialog has it (saved or not): the same body as a save,\nwithout the name. Returns a PNG, without the preview band; nothing is counted. 422 when the\nnumbers or the look are not valid.",
+                "summary": "Preview a goal image",
+                "tags": [
+                    "Goal"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "image/png": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "no-store"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/agencies/{agency}/workspaces/{workspace}/goals": {
             "get": {
                 "operationId": "goal.index",
@@ -2868,7 +2930,7 @@
             },
             "post": {
                 "operationId": "goal.store",
-                "description": "Whole numbers: `current` towards `target`. `format: currency` writes them as money in\n`currency` (ISO 4217).",
+                "description": "Whole numbers: `current` towards `target`. `format: currency` writes them as money in\n`currency` (ISO 4217). `slug` (made from the name if not given, then fixed) is how MJML\nnames it: `<mj-image src=\"goal:slug\" />`. `image` is the email image's look.",
                 "summary": "Create a goal",
                 "tags": [
                     "Goal"
@@ -2989,7 +3051,7 @@
             },
             "patch": {
                 "operationId": "goal.update",
-                "description": "Send only what changes, often just `current`. Live pop-ups show it within a minute.",
+                "description": "Send only what changes, often just `current`. Live pop-ups show it within a minute, and\nemails at their next open. While it is in emails (opened in the last 30 days), changing the\nimage's look is an owner's or an admin's (403 for a member).",
                 "summary": "Update a goal",
                 "tags": [
                     "Goal"
@@ -8129,6 +8191,109 @@
                             "type": "integer"
                         }
                     },
+                    "slug": {
+                        "type": "string"
+                    },
+                    "image": {
+                        "type": "object",
+                        "properties": {
+                            "width": {
+                                "type": "integer"
+                            },
+                            "shape": {
+                                "type": "string",
+                                "enum": [
+                                    "bar",
+                                    "segments",
+                                    "thermometer",
+                                    "ring"
+                                ]
+                            },
+                            "font": {
+                                "type": "string",
+                                "enum": [
+                                    "sans",
+                                    "serif",
+                                    "mono",
+                                    "lato",
+                                    "lato-black",
+                                    "archivo-black",
+                                    "anton",
+                                    "bebas-neue",
+                                    "fjalla-one",
+                                    "alfa-slab-one",
+                                    "abril-fatface",
+                                    "space-mono"
+                                ]
+                            },
+                            "background": {
+                                "type": "string"
+                            },
+                            "fill": {
+                                "type": "string"
+                            },
+                            "track": {
+                                "type": "string"
+                            },
+                            "color": {
+                                "type": "string"
+                            },
+                            "label_color": {
+                                "type": "string"
+                            },
+                            "text": {
+                                "type": "string"
+                            },
+                            "supporters_text": {
+                                "type": "string"
+                            },
+                            "milestones": {
+                                "type": "boolean"
+                            },
+                            "height": {
+                                "type": "integer"
+                            },
+                            "radius": {
+                                "type": "integer"
+                            },
+                            "segments": {
+                                "type": "integer"
+                            },
+                            "length": {
+                                "type": "integer"
+                            },
+                            "size": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "width",
+                            "shape",
+                            "font",
+                            "background",
+                            "fill",
+                            "track",
+                            "color",
+                            "label_color",
+                            "text",
+                            "supporters_text",
+                            "milestones",
+                            "height",
+                            "radius",
+                            "segments",
+                            "length",
+                            "size"
+                        ]
+                    },
+                    "image_url": {
+                        "type": "string"
+                    },
+                    "preview_image_url": {
+                        "type": "string"
+                    },
+                    "opens_30d": {
+                        "type": "integer"
+                    },
                     "used_by": {
                         "type": "array",
                         "items": {
@@ -8169,6 +8334,11 @@
                     "supporters",
                     "milestones",
                     "stretch",
+                    "slug",
+                    "image",
+                    "image_url",
+                    "preview_image_url",
+                    "opens_30d",
                     "used_by",
                     "created_at",
                     "updated_at"
@@ -9855,6 +10025,12 @@
                         "description": "ISO 4217 (USD, EUR), for `currency`.",
                         "pattern": "^[A-Z]{3}$"
                     },
+                    "slug": {
+                        "type": "string",
+                        "description": "How MJML names it (`goal:slug`): made from the name when not given; fixed.",
+                        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                        "maxLength": 100
+                    },
                     "start": {
                         "type": "integer",
                         "description": "The amount the bar starts from (an appeal that begins at 40,000): below the target.",
@@ -9880,7 +10056,7 @@
                             "properties": {
                                 "amount": {
                                     "type": "integer",
-                                    "minimum": 0,
+                                    "minimum": 1,
                                     "maximum": 1000000000000
                                 },
                                 "label": {
@@ -9909,6 +10085,95 @@
                         },
                         "maxItems": 5,
                         "uniqueItems": true
+                    },
+                    "image": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "width": {
+                                "type": "integer",
+                                "description": "The width the email shows it at, in pixels (drawn at twice that).",
+                                "minimum": 240,
+                                "maximum": 600
+                            },
+                            "shape": {
+                                "type": "string",
+                                "enum": [
+                                    "bar",
+                                    "segments",
+                                    "thermometer",
+                                    "ring"
+                                ]
+                            },
+                            "font": {
+                                "type": "string",
+                                "description": "The bundled fonts (CountdownGif::FONTS)."
+                            },
+                            "background": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "fill": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "track": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "color": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "label_color": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "text": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 120
+                            },
+                            "supporters_text": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 120
+                            },
+                            "milestones": {
+                                "type": "boolean"
+                            },
+                            "height": {
+                                "type": "integer",
+                                "minimum": 4,
+                                "maximum": 40
+                            },
+                            "radius": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 24
+                            },
+                            "segments": {
+                                "type": "integer",
+                                "minimum": 2,
+                                "maximum": 20
+                            },
+                            "length": {
+                                "type": "integer",
+                                "minimum": 80,
+                                "maximum": 400
+                            },
+                            "size": {
+                                "type": "integer",
+                                "minimum": 60,
+                                "maximum": 240
+                            }
+                        }
                     }
                 },
                 "required": [
@@ -11442,7 +11707,7 @@
             },
             "UpdateGoalRequest": {
                 "type": "object",
-                "description": "PATCH \u2026/goals/{goal}: send only what changes, often just `current`.",
+                "description": "PATCH \u2026/goals/{goal}: send only what changes, often just `current`. The slug is fixed.",
                 "properties": {
                     "name": {
                         "type": "string",
@@ -11467,6 +11732,9 @@
                             "null"
                         ],
                         "pattern": "^[A-Z]{3}$"
+                    },
+                    "slug": {
+                        "type": "string"
                     },
                     "start": {
                         "type": "integer",
@@ -11493,7 +11761,7 @@
                             "properties": {
                                 "amount": {
                                     "type": "integer",
-                                    "minimum": 0,
+                                    "minimum": 1,
                                     "maximum": 1000000000000
                                 },
                                 "label": {
@@ -11522,6 +11790,106 @@
                         },
                         "maxItems": 5,
                         "uniqueItems": true
+                    },
+                    "image": {
+                        "type": "object",
+                        "properties": {
+                            "width": {
+                                "type": "integer",
+                                "description": "The width the email shows it at, in pixels (drawn at twice that).",
+                                "minimum": 240,
+                                "maximum": 600
+                            },
+                            "shape": {
+                                "type": "string",
+                                "enum": [
+                                    "bar",
+                                    "segments",
+                                    "thermometer",
+                                    "ring"
+                                ]
+                            },
+                            "font": {
+                                "type": "string",
+                                "description": "The bundled fonts (CountdownGif::FONTS).",
+                                "enum": [
+                                    "sans",
+                                    "serif",
+                                    "mono",
+                                    "lato",
+                                    "lato-black",
+                                    "archivo-black",
+                                    "anton",
+                                    "bebas-neue",
+                                    "fjalla-one",
+                                    "alfa-slab-one",
+                                    "abril-fatface",
+                                    "space-mono"
+                                ]
+                            },
+                            "background": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "fill": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "track": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "color": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "label_color": {
+                                "type": "string",
+                                "pattern": "^#[0-9A-Fa-f]{6}$"
+                            },
+                            "text": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 120
+                            },
+                            "supporters_text": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 120
+                            },
+                            "milestones": {
+                                "type": "boolean"
+                            },
+                            "height": {
+                                "type": "integer",
+                                "minimum": 4,
+                                "maximum": 40
+                            },
+                            "radius": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 24
+                            },
+                            "segments": {
+                                "type": "integer",
+                                "minimum": 2,
+                                "maximum": 20
+                            },
+                            "length": {
+                                "type": "integer",
+                                "minimum": 80,
+                                "maximum": 400
+                            },
+                            "size": {
+                                "type": "integer",
+                                "minimum": 60,
+                                "maximum": 240
+                            }
+                        }
                     }
                 },
                 "title": "UpdateGoalRequest"

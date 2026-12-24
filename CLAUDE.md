@@ -157,8 +157,8 @@ navigates away).
   is stale). So the server renders exactly what the editor previews. One process per render (~300 ms), no file or
   network access from MJML. PHP still never parses or evaluates MJML itself. Needs `node` at runtime
   (`NODE_BINARY`). A render also returns `text`, the plain-text version (`RenderResult::$text`). Pop-ups render the
-  same way (`PopupRenderer`, `resources/render/popup.cjs`), and the same build writes `resources/embed/loader.js`. A server render resolves `countdown:slug` to the
-  banded preview image.
+  same way (`PopupRenderer`, `resources/render/popup.cjs`), and the same build writes `resources/embed/loader.js`. A server render resolves `countdown:slug` and
+  `goal:slug` to the banded preview images.
 - **CORS** is locked to `CORS_ALLOWED_ORIGINS` (defaults: `FRONTEND_URL`, the local Vite origins, the Zevo hostname).
   Never `*`. The one exception is `/e` (pop-up embeds), which answers each client's own listed domains itself.
 - **Tenancy:** an `Agency` is the tenant (and, later, the billable account). Users belong to it through a
@@ -310,6 +310,17 @@ navigates away).
     opens err low. Evergreen countdowns cannot be in an email (a blank image, and a warning in the editor).
     While a countdown was opened in the last 30 days (`opens_30d`), changing its timing or look or deleting it
     is a manager's. `POST …/countdowns/preview` draws a draft (unbanded, uncounted) for the look dialog.
+  - **Goals in emails** work the same way: a PNG drawn at each open with the numbers of that moment
+    (`GoalImage`, GD, the countdown image's fonts; numbers from `GoalNumbers`, the PHP twin of `lib/embed/live.ts`,
+    held to the same cases), named by its fixed `slug` (`<mj-image src="goal:slug" />`), public at
+    `GET /g/{public_id}.png` (`routes/goals.php`, `GoalImageController`, `throttle:goal-image`; drawn once per
+    `updated_at`, cached a minute). `image` is its look (`Goal::IMAGE_DEFAULTS`: shape `bar|segments|thermometer|ring`,
+    colours, font, `text` / `supporters_text` with the element's tokens, milestones, sizes). `?preview=1` and an
+    agency not on a plan get the band; otherwise opens go to `goal_stats` and the `views` meter (`GoalOpens`).
+    The numbers stay anyone's to move; while it was opened in the last 30 days, changing the look or deleting it
+    is a manager's. `POST …/goals/preview` draws a draft; the Goals page's "Email image" dialog (`GoalEmailDialog`)
+    sets the look, and the Build palette, the image field and exports offer goals beside countdowns
+    (`lib/builder/goals.ts`).
 - **Projects** (a workspace owns `Project`s; routes `…/workspaces/{workspace}/projects/{project}` with
   `deliverables/{id}` and `tasks/{id}` bound through the project, all `Gate::authorize('build', $workspace)`;
   `GET agencies/{agency}/projects` lists across the workspaces the user can open; `GET …/workspaces/{workspace}/tasks`
@@ -360,7 +371,7 @@ navigates away).
     Tests bind a fake gateway and insert subscription rows (`FakesBilling`); never call Stripe in a test.
   - Staff grants (`/staff/agencies/{agency}/grants`): a plan and/or raised limits, a required note, an optional end.
     A new grant replaces the current one. This is comping, custom deals and trial extensions.
-  - **Metered use** (`config('billing.meters')`; today one meter, `views`: pop-up views and countdown image opens): a plan's `limits` hold what a calendar
+  - **Metered use** (`config('billing.meters')`; today one meter, `views`: pop-up views and countdown and goal image opens): a plan's `limits` hold what a calendar
     month (UTC) includes; past that, each started `per` costs the meter's price, billed in arrears on its own
     invoice. Never cut off mid-campaign, never on a trial, never for a comped (grant) plan. Views: 25k / 100k / 500k a
     month (Solo / Studio / Agency; Scale unlimited), $1 per started 1,000 over; the Stripe price
@@ -469,7 +480,7 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   an unset one is a warning that names the block that needs it, `variableUses()` lists what an email asks for) and replaces `asset:name` with the URLs the caller passes (clean in
   the editor, the client's host or the banded public URL in an export), and `countdown:slug` the same way
   (`lib/builder/countdowns.ts`: the banded preview image in the editor and QA's preview, the live, counted one
-  in an export). `keepLines: true` keeps inserted content on one line so MJML's error
+  in an export), and `goal:slug` likewise (`lib/builder/goals.ts`). `keepLines: true` keeps inserted content on one line so MJML's error
   lines are the editor's lines; exports use `false`. `compile()` lazy-loads `mjml-browser`.
   `html.ts` reads compiled HTML without a DOM: `htmlFragment()` (no `<html>`, `<head>`, `<body>`; the head's
   styles come along), `htmlToText()` (the text version, laid out like Mailchimp's converter), `extractLinks()`,

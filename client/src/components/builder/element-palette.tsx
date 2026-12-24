@@ -1,10 +1,10 @@
 import { useId, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Timer } from 'lucide-react'
+import { Gauge, Timer } from 'lucide-react'
 import { ElementIcon } from '@/components/builder/element-icon'
 import type { Asset, Block } from '@/lib/api-client/types'
-import { blockItem, countdownTag, emailCountdowns, imageTag, type BuilderCountdown, type NewItem } from '@/lib/builder'
-import { countdownEnded, countdownSummary } from '@/lib/live-elements'
+import { blockItem, countdownTag, emailCountdowns, goalTag, imageTag, type BuilderCountdown, type BuilderGoal, type NewItem } from '@/lib/builder'
+import { countdownEnded, countdownSummary, goalSummary } from '@/lib/live-elements'
 import { ELEMENTS } from '@/lib/mjml'
 import { fmtNum } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -14,6 +14,8 @@ export interface ElementPaletteProps {
   assets: readonly Pick<Asset, 'id' | 'name' | 'url' | 'width' | 'height'>[]
   /** The workspace's countdowns; those to a deadline are offered as email images. */
   countdowns?: readonly BuilderCountdown[]
+  /** The workspace's goals, offered as email images. */
+  goals?: readonly BuilderGoal[]
   /** For the "ended" note; when the palette opened by default. */
   now?: number
   /** Add it where the selection says (the builder picks the place). */
@@ -23,7 +25,7 @@ export interface ElementPaletteProps {
   onDragEnd?: () => void
   /** Nothing can be added (a template without an mj-body). */
   disabled?: boolean
-  /** For the links to the Images and Countdowns pages when there are none. */
+  /** For the links to the Images, Countdowns and Goals pages when there are none. */
   agency?: string
   workspace?: string
   className?: string
@@ -92,13 +94,14 @@ function Group({ title, children, empty }: { title: string; children: React.Reac
 }
 
 const NO_COUNTDOWNS: readonly BuilderCountdown[] = []
+const NO_GOALS: readonly BuilderGoal[] = []
 
 /**
  * What can be added: the standard elements (layout, content), the workspace's blocks, its
- * images and its countdowns (to a deadline: an evergreen one cannot be in an email). Click one
+ * images, its countdowns (to a deadline: an evergreen one cannot be in an email) and its goals. Click one
  * to add it next to the selection, or drag it onto the outline.
  */
-export function ElementPalette({ blocks, assets, countdowns = NO_COUNTDOWNS, now, onAdd, onDragStart, onDragEnd, disabled, agency, workspace, className }: ElementPaletteProps) {
+export function ElementPalette({ blocks, assets, countdowns = NO_COUNTDOWNS, goals = NO_GOALS, now, onAdd, onDragStart, onDragEnd, disabled, agency, workspace, className }: ElementPaletteProps) {
   const props = { onAdd, onDragStart, onDragEnd, disabled }
   const [opened] = useState(() => Date.now())
   const at = now ?? opened
@@ -172,6 +175,32 @@ export function ElementPalette({ blocks, assets, countdowns = NO_COUNTDOWNS, now
             label={c.name}
             description={countdownEnded(c, at) ? `Ended · ${c.slug}` : countdownSummary(c, at)}
             icon={<Timer className="size-4" aria-hidden />}
+            props={props}
+          />
+        ))}
+      </Group>
+      <Group
+        title="Goals"
+        empty={
+          goals.length === 0 && (
+            <p className="px-3 py-1 text-sm text-muted-foreground">
+              No goals for this client yet.{' '}
+              {agency && workspace && (
+                <Link to="/a/$agency/w/$workspace/goals" params={{ agency, workspace }} className="underline underline-offset-4 hover:text-foreground">
+                  Make one
+                </Link>
+              )}
+            </p>
+          )
+        }
+      >
+        {goals.map((g) => (
+          <Item
+            key={g.id}
+            item={{ tag: 'mj-image', snippet: goalTag(g) }}
+            label={g.name}
+            description={goalSummary(g)}
+            icon={<Gauge className="size-4" aria-hidden />}
             props={props}
           />
         ))}

@@ -23,7 +23,8 @@ import { hasUtm, tagLinks, type Utm } from './utm'
  *      that image: a signed clean link in the editor, the public banded one in a server
  *      render, the client's own host in an export.
  *      `countdown:slug` the same way becomes that countdown's image (lib/builder/countdowns.ts:
- *      the banded preview in the editor and a server render, the live, counted one in an export).
+ *      the banded preview in the editor and a server render, the live, counted one in an export),
+ *      and `goal:slug` that goal's image (lib/builder/goals.ts, likewise).
  *   7. with `utm`, every http(s) link in the body gets the campaign's utm_ parameters (one
  *      a link already carries is kept).
  *
@@ -52,6 +53,8 @@ export type AssembleInput = {
    * null for an evergreen one, which an email cannot show.
    */
   countdowns?: { slug: string; url: string | null }[]
+  /** The workspace's goals and the URL each `goal:{slug}` resolves to in this render. */
+  goals?: { slug: string; url: string }[]
   keepLines?: boolean
 }
 
@@ -68,6 +71,14 @@ const COUNTDOWN_REF = /(["'(]\s*)countdown:([a-z0-9]+(?:-[a-z0-9]+)*)/g
 /** The countdown slugs a piece of MJML refers to. */
 export function referencedCountdowns(text: string): string[] {
   return [...new Set([...text.matchAll(COUNTDOWN_REF)].map((m) => m[2]))]
+}
+
+/** `goal:slug`, in the same places. */
+const GOAL_REF = /(["'(]\s*)goal:([a-z0-9]+(?:-[a-z0-9]+)*)/g
+
+/** The goal slugs a piece of MJML refers to. */
+export function referencedGoals(text: string): string[] {
+  return [...new Set([...text.matchAll(GOAL_REF)].map((m) => m[2]))]
 }
 
 /** The image names a piece of MJML (or CSS) refers to. */
@@ -327,6 +338,22 @@ export function assemble(input: AssembleInput): AssembleResult {
     const index = input.mjml.indexOf(`countdown:${slug}`)
     warnings.push({
       message: `Countdown "${slug}" counts from each visitor's first view, which an email cannot know. Use a countdown to a deadline.`,
+      line: index === -1 ? undefined : lineAt(input.mjml, index),
+    })
+  }
+
+  const goals = new Map((input.goals ?? []).map((g) => [g.slug, g.url]))
+  const unknownGoals = new Set<string>()
+  doc = doc.replace(GOAL_REF, (whole, before: string, slug: string) => {
+    const url = goals.get(slug)
+    if (url !== undefined) return before + escapeAttr(url)
+    unknownGoals.add(slug)
+    return whole
+  })
+  for (const slug of unknownGoals) {
+    const index = input.mjml.indexOf(`goal:${slug}`)
+    warnings.push({
+      message: `Goal "${slug}" is not among this client's goals.`,
       line: index === -1 ? undefined : lineAt(input.mjml, index),
     })
   }

@@ -807,6 +807,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/goals/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a goal image
+         * @description The email image for a goal as the dialog has it (saved or not): the same body as a save,
+         *     without the name. Returns a PNG, without the preview band; nothing is counted. 422 when the
+         *     numbers or the look are not valid.
+         */
+        post: operations["goals.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/agencies/{agency}/workspaces/{workspace}/goals": {
         parameters: {
             query?: never;
@@ -823,7 +845,8 @@ export interface paths {
         /**
          * Create a goal
          * @description Whole numbers: `current` towards `target`. `format: currency` writes them as money in
-         *     `currency` (ISO 4217).
+         *     `currency` (ISO 4217). `slug` (made from the name if not given, then fixed) is how MJML
+         *     names it: `<mj-image src="goal:slug" />`. `image` is the email image's look.
          */
         post: operations["goal.store"];
         delete?: never;
@@ -853,7 +876,9 @@ export interface paths {
         head?: never;
         /**
          * Update a goal
-         * @description Send only what changes, often just `current`. Live pop-ups show it within a minute.
+         * @description Send only what changes, often just `current`. Live pop-ups show it within a minute, and
+         *     emails at their next open. While it is in emails (opened in the last 30 days), changing the
+         *     image's look is an owner's or an admin's (403 for a member).
          */
         patch: operations["goal.update"];
         trace?: never;
@@ -2191,6 +2216,30 @@ export interface components {
                 label: string;
             }[];
             stretch: number[];
+            slug: string;
+            image: {
+                width: number;
+                /** @enum {string} */
+                shape: "bar" | "segments" | "thermometer" | "ring";
+                /** @enum {string} */
+                font: "sans" | "serif" | "mono" | "lato" | "lato-black" | "archivo-black" | "anton" | "bebas-neue" | "fjalla-one" | "alfa-slab-one" | "abril-fatface" | "space-mono";
+                background: string;
+                fill: string;
+                track: string;
+                color: string;
+                label_color: string;
+                text: string;
+                supporters_text: string;
+                milestones: boolean;
+                height: number;
+                radius: number;
+                segments: number;
+                length: number;
+                size: number;
+            };
+            image_url: string;
+            preview_image_url: string;
+            opens_30d: number;
             used_by: {
                 id: number;
                 name: string;
@@ -2727,6 +2776,8 @@ export interface components {
             format: components["schemas"]["GoalFormat"];
             /** @description ISO 4217 (USD, EUR), for `currency`. */
             currency?: string | null;
+            /** @description How MJML names it (`goal:slug`): made from the name when not given; fixed. */
+            slug?: string;
             /** @description The amount the bar starts from (an appeal that begins at 40,000): below the target. */
             start?: number;
             /** @description How many have given: shown with the element's `{supporters}`. */
@@ -2737,6 +2788,27 @@ export interface components {
             }[] | null;
             /** @description Targets after the first, each above it: once one is passed, the bar runs to the next. */
             stretch?: number[] | null;
+            image?: {
+                /** @description The width the email shows it at, in pixels (drawn at twice that). */
+                width?: number;
+                /** @enum {string} */
+                shape?: "bar" | "segments" | "thermometer" | "ring";
+                /** @description The bundled fonts (CountdownGif::FONTS). */
+                font?: string;
+                background?: string;
+                fill?: string;
+                track?: string;
+                color?: string;
+                label_color?: string;
+                text?: string | null;
+                supporters_text?: string | null;
+                milestones?: boolean;
+                height?: number;
+                radius?: number;
+                segments?: number;
+                length?: number;
+                size?: number;
+            } | null;
         };
         /**
          * StoreGrantRequest
@@ -3157,7 +3229,7 @@ export interface components {
         };
         /**
          * UpdateGoalRequest
-         * @description PATCH …/goals/{goal}: send only what changes, often just `current`.
+         * @description PATCH …/goals/{goal}: send only what changes, often just `current`. The slug is fixed.
          */
         UpdateGoalRequest: {
             name?: string;
@@ -3165,6 +3237,7 @@ export interface components {
             target?: number;
             format?: components["schemas"]["GoalFormat"];
             currency?: string | null;
+            slug?: string;
             /** @description The amount the bar starts from (an appeal that begins at 40,000): below the target. */
             start?: number;
             /** @description How many have given: shown with the element's `{supporters}`. */
@@ -3175,6 +3248,30 @@ export interface components {
             }[] | null;
             /** @description Targets after the first, each above it: once one is passed, the bar runs to the next. */
             stretch?: number[] | null;
+            image?: {
+                /** @description The width the email shows it at, in pixels (drawn at twice that). */
+                width?: number;
+                /** @enum {string} */
+                shape?: "bar" | "segments" | "thermometer" | "ring";
+                /**
+                 * @description The bundled fonts (CountdownGif::FONTS).
+                 * @enum {string}
+                 */
+                font?: "sans" | "serif" | "mono" | "lato" | "lato-black" | "archivo-black" | "anton" | "bebas-neue" | "fjalla-one" | "alfa-slab-one" | "abril-fatface" | "space-mono";
+                background?: string;
+                fill?: string;
+                track?: string;
+                color?: string;
+                label_color?: string;
+                text?: string | null;
+                supporters_text?: string | null;
+                milestones?: boolean;
+                height?: number;
+                radius?: number;
+                segments?: number;
+                length?: number;
+                size?: number;
+            };
         };
         /**
          * UpdateLookRequest
@@ -5096,6 +5193,35 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "goals.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "goal.index": {

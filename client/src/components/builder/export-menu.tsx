@@ -11,8 +11,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { Asset } from '@/lib/api-client/types'
-import { assembleForExport, downloadFile, fileName, type CountdownLinks, type ExportAssembly } from '@/lib/builder'
-import { compile, htmlFragment, htmlToText, referencedCountdowns, type AssembleInput } from '@/lib/mjml'
+import { assembleForExport, downloadFile, fileName, type CountdownLinks, type ExportAssembly, type GoalLinks } from '@/lib/builder'
+import { compile, htmlFragment, htmlToText, referencedCountdowns, referencedGoals, type AssembleInput } from '@/lib/mjml'
 import { plural } from '@/lib/format'
 
 export interface ExportMenuProps {
@@ -26,12 +26,15 @@ export interface ExportMenuProps {
   imageBaseUrl?: string | null
   /** The workspace's countdowns: an export points `countdown:slug` at the live image. Null: not loaded yet. */
   countdowns?: readonly CountdownLinks[] | null
+  /** The workspace's goals: an export points `goal:slug` at the live image. Null: not loaded yet. */
+  goals?: readonly GoalLinks[] | null
   /** Go to where the image host is set (offered when an export's images carry the band). */
   onSetImageHost?: () => void
 }
 
 const NO_ASSETS: ExportMenuProps['assets'] = []
 const NO_COUNTDOWNS: readonly CountdownLinks[] = []
+const NO_GOALS: readonly GoalLinks[] = []
 const BANDED = 'They carry the preview band until the client’s image host is set.'
 
 /**
@@ -39,19 +42,23 @@ const BANDED = 'They carry the preview band until the client’s image host is s
  * compiled HTML, that HTML without its <html>, <head> and <body> tags (for a provider that takes
  * custom HTML but owns the page), or the plain-text version.
  */
-export function ExportMenu({ source, name, assets = NO_ASSETS, imageBaseUrl = null, countdowns = NO_COUNTDOWNS, onSetImageHost }: ExportMenuProps) {
+export function ExportMenu({ source, name, assets = NO_ASSETS, imageBaseUrl = null, countdowns = NO_COUNTDOWNS, goals = NO_GOALS, onSetImageHost }: ExportMenuProps) {
   const [open, setOpen] = useState(false)
-  // Without the countdowns an email that shows one would go out with a broken image: refuse until they load.
+  // Without the countdowns (or goals) an email that shows one would go out with a broken image: refuse until they load.
   const assembled = (): ExportAssembly | null => {
-    const out = assembleForExport(source, assets ?? [], imageBaseUrl, countdowns ?? [])
+    const out = assembleForExport(source, assets ?? [], imageBaseUrl, countdowns ?? [], goals ?? [])
     if (countdowns === null && referencedCountdowns(out.mjml).length > 0) {
       toast.error('The client’s countdowns have not loaded yet. Try again in a moment.')
+      return null
+    }
+    if (goals === null && referencedGoals(out.mjml).length > 0) {
+      toast.error('The client’s goals have not loaded yet. Try again in a moment.')
       return null
     }
     return out
   }
   // Only while the menu is open: it says whether this export's images carry the band.
-  const current = useMemo(() => (open ? assembleForExport(source, assets ?? [], imageBaseUrl, countdowns ?? []) : null), [open, source, assets, imageBaseUrl, countdowns])
+  const current = useMemo(() => (open ? assembleForExport(source, assets ?? [], imageBaseUrl, countdowns ?? [], goals ?? []) : null), [open, source, assets, imageBaseUrl, countdowns, goals])
 
   const notify = (done: string, out: ExportAssembly, extra?: string) => {
     const lines = [extra, out.banded ? `${plural(out.images.length, 'image')} in it. ${BANDED}` : undefined].filter(Boolean)

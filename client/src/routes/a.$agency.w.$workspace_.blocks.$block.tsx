@@ -25,8 +25,8 @@ import { useStyles, type Style } from '@/hooks/useStyles'
 import { useVisualBuilder } from '@/hooks/useVisualBuilder'
 import { useUpdatePreviewData, useWorkspace, type Workspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
-import { previewAssetUrls, previewCountdownUrls, withBuildMarks } from '@/lib/builder'
-import { useCountdowns, type Countdown } from '@/hooks/useLiveElements'
+import { previewAssetUrls, previewCountdownUrls, previewGoalUrls, withBuildMarks } from '@/lib/builder'
+import { useCountdowns, useGoals, type Countdown, type Goal } from '@/hooks/useLiveElements'
 import { errorMessage } from '@/lib/errors'
 import { applyPreviewData, detectTags, includedSlugs, resolveSettings, toVariables, unsetVariables, variableUses } from '@/lib/mjml'
 
@@ -44,6 +44,7 @@ function BlockEditorPage() {
   const ws = useWorkspace(agency, workspace)
   // Not waited for: without them a countdown in the block is only a warning.
   const countdowns = useCountdowns(agency, workspace)
+  const goals = useGoals(agency, workspace)
 
   const back = (
     <Link to="/a/$agency/w/$workspace/blocks" params={{ agency, workspace }} className="inline-flex items-center gap-1 hover:text-foreground">
@@ -65,6 +66,8 @@ function BlockEditorPage() {
       assets={assets.data}
       countdowns={countdowns.data ?? NO_COUNTDOWNS}
       countdownsLoaded={!!countdowns.data}
+      goals={goals.data ?? NO_GOALS}
+      goalsLoaded={!!goals.data}
       imageBaseUrl={ws.data.image_base_url}
       previewData={ws.data.preview_data}
       back={back}
@@ -73,6 +76,7 @@ function BlockEditorPage() {
 }
 
 const NO_COUNTDOWNS: readonly Countdown[] = []
+const NO_GOALS: readonly Goal[] = []
 
 /** The block's fields as edited; its MJML lives in useVisualBuilder (with its undo history). */
 type Draft = { name: string; description: string }
@@ -94,6 +98,8 @@ function BlockEditor({
   assets,
   countdowns,
   countdownsLoaded,
+  goals,
+  goalsLoaded,
   imageBaseUrl,
   previewData,
   back,
@@ -107,6 +113,8 @@ function BlockEditor({
   countdowns: readonly Countdown[]
   /** False while they load (or failed): exports that show one wait for them. */
   countdownsLoaded: boolean
+  goals: readonly Goal[]
+  goalsLoaded: boolean
   imageBaseUrl: Workspace['image_base_url']
   previewData: Workspace['preview_data']
   back: React.ReactNode
@@ -137,9 +145,10 @@ function BlockEditor({
   // In the editor, images are the clean signed links; the export picks its own URLs.
   const images = useMemo(() => previewAssetUrls(assets), [assets])
   const countdownUrls = useMemo(() => previewCountdownUrls(countdowns), [countdowns])
+  const goalUrls = useMemo(() => previewGoalUrls(goals), [goals])
   const source = useMemo(
-    () => ({ mjml: builder.mjml, blocks: withDraft, brand, overlay, assets: images, countdowns: countdownUrls }),
-    [builder.mjml, withDraft, brand, overlay, images, countdownUrls],
+    () => ({ mjml: builder.mjml, blocks: withDraft, brand, overlay, assets: images, countdowns: countdownUrls, goals: goalUrls }),
+    [builder.mjml, withDraft, brand, overlay, images, countdownUrls, goalUrls],
   )
   const variables = useMemo(() => toVariables(resolveSettings(brand?.settings, overlay?.settings)), [brand, overlay])
   const otherBlocks = useMemo(() => blocks.filter((b) => b.id !== block.id), [blocks, block.id])
@@ -176,7 +185,7 @@ function BlockEditor({
               <>
                 <InsertBlockMenu blocks={otherBlocks} onInsert={builder.insertSnippet} />
                 <InsertImageMenu assets={assets} agency={agency} workspace={workspace} onInsert={builder.insertSnippet} />
-                <ExportMenu source={source} name={draft.name} assets={assets} imageBaseUrl={imageBaseUrl} countdowns={countdownsLoaded ? countdowns : null} onSetImageHost={setImageHost} />
+                <ExportMenu source={source} name={draft.name} assets={assets} imageBaseUrl={imageBaseUrl} countdowns={countdownsLoaded ? countdowns : null} goals={goalsLoaded ? goals : null} onSetImageHost={setImageHost} />
               </>
             }
           />
@@ -211,6 +220,7 @@ function BlockEditor({
                 blocks={otherBlocks}
                 assets={assets}
                 countdowns={countdowns}
+                goals={goals}
                 variables={variables}
                 onShowInCode={(offset) => builder.showInCode({ offset })}
                 onOpenBlock={(b) => void navigate({ to: '/a/$agency/w/$workspace/blocks/$block', params: { agency, workspace, block: String(b.id) } })}

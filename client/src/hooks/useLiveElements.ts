@@ -7,6 +7,7 @@ import type {
   CountdownMode,
   Goal,
   GoalFormat,
+  GoalImageLook,
   LiveElementUse,
   StoreCountdownBody,
   StoreGoalBody,
@@ -15,7 +16,7 @@ import type {
 } from '@/lib/api-client/types'
 import { invalidateOwned, workspaceKeys, workspacePath } from './useWorkspaces'
 
-export type { Countdown, CountdownAfter, CountdownLook, CountdownMode, Goal, GoalFormat, LiveElementUse, StoreCountdownBody, StoreGoalBody, UpdateCountdownBody, UpdateGoalBody }
+export type { Countdown, CountdownAfter, CountdownLook, CountdownMode, Goal, GoalFormat, GoalImageLook, LiveElementUse, StoreCountdownBody, StoreGoalBody, UpdateCountdownBody, UpdateGoalBody }
 
 /** Countdowns and goals: a workspace's live elements, shown by its pop-ups. */
 type Kind = 'countdowns' | 'goals'
@@ -54,6 +55,13 @@ function useSave<T, Store, Update>(agency: string, workspace: string, kind: Kind
 
 export const useSaveCountdown = (agency: string, workspace: string) => useSave<Countdown, StoreCountdownBody, UpdateCountdownBody>(agency, workspace, 'countdowns')
 export const useSaveGoal = (agency: string, workspace: string) => useSave<Goal, StoreGoalBody, UpdateGoalBody>(agency, workspace, 'goals')
+
+/** The body of a goal image preview: a goal's numbers and look, saved or not (no name). */
+export type PreviewGoalBody = Omit<StoreGoalBody, 'name' | 'slug'>
+
+/** POST …/goals/preview: the email image of a draft, as a PNG. Nothing is counted. */
+export const previewGoalImage = (agency: string, workspace: string, body: PreviewGoalBody): Promise<Blob> =>
+  apiBlob(`${base(agency, workspace, 'goals')}/preview`, { method: 'POST', ...jsonBody(body) }).then((r) => r.blob)
 
 /** DELETE …/countdowns/{id} or …/goals/{id}. */
 export const useDeleteLiveElement = (agency: string, workspace: string, kind: Kind) => {

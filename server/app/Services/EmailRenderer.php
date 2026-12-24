@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\CountdownMode;
 use App\Models\Asset;
 use App\Models\Countdown;
+use App\Models\Goal;
 use App\Models\Style;
 use App\Models\Workspace;
 use Illuminate\Process\Exceptions\ProcessTimedOutException;
@@ -38,10 +39,14 @@ class EmailRenderer
             // A server render never gets the clean images: its output leaves the app (a test
             // send, an agent), so it points at the public, banded copies.
             'assets' => $workspace->assets()->get()->map(fn (Asset $a) => ['name' => $a->name, 'url' => $a->publicUrl()])->all(),
-            // Countdowns the same way: the preview image (banded, not counted).
+            // Countdowns and goals the same way: the preview image (banded, not counted).
             'countdowns' => $workspace->countdowns()->get()->map(fn (Countdown $c) => [
                 'slug' => $c->slug,
                 'url' => $c->mode === CountdownMode::Deadline ? route('countdown.image', [$c->public_id, 'preview' => 1]) : null,
+            ])->all(),
+            'goals' => $workspace->goals()->get(['slug', 'public_id'])->map(fn (Goal $g) => [
+                'slug' => $g->slug,
+                'url' => route('goal.image', [$g->public_id, 'preview' => 1]),
             ])->all(),
             ...$this->styles($workspace, $overlay),
         ]);

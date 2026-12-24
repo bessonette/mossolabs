@@ -911,13 +911,27 @@ export const countdownsFixture: Countdown[] = [
     created_at: '2026-11-01T10:00:00.000000Z', updated_at: '2026-11-01T10:00:00.000000Z',
   },
 ]
+/** A goal's email image look: the server's defaults (Goal::IMAGE_DEFAULTS). */
+export const goalImageFixture: Goal['image'] = {
+  width: 480, shape: 'bar', font: 'sans', background: '#FFFFFF', fill: '#16171A', track: '#E8E8E4', color: '#16171A', label_color: '#6B6F76',
+  text: '{current} raised of {target}', supporters_text: '', milestones: false, height: 14, radius: 7, segments: 10, length: 200, size: 120,
+}
+const goalLinks = (publicId: string) => ({
+  image_url: `https://api.mossolabs.example/g/${publicId}.png`,
+  preview_image_url: `https://api.mossolabs.example/g/${publicId}.png?preview=1`,
+})
 export const goalsFixture: Goal[] = [
   {
     id: 7, name: 'Coffee for the food bank', current: 3120, target: 5000, format: 'currency', currency: 'USD',
     start: 0, supporters: 312, milestones: [{ amount: 2500, label: 'Match unlocked' }, { amount: 4000, label: '' }], stretch: [7500],
+    slug: 'coffee-for-the-food-bank', image: { ...goalImageFixture, fill: '#C8102E', supporters_text: '{supporters} donors', milestones: true }, ...goalLinks('f4d8s2a6g1h5j9k3l7z0x4c8'), opens_30d: 2210,
     used_by: [{ id: 2, name: 'Free shipping bar', live: true }], created_at: '2026-12-01T10:00:00.000000Z', updated_at: '2026-12-20T10:00:00.000000Z',
   },
-  { id: 8, name: 'Pledges', current: 412, target: 1000, format: 'number', currency: null, start: 0, supporters: null, milestones: [], stretch: [], used_by: [], created_at: '2026-12-01T10:00:00.000000Z', updated_at: '2026-12-01T10:00:00.000000Z' },
+  {
+    id: 8, name: 'Pledges', current: 412, target: 1000, format: 'number', currency: null, start: 0, supporters: null, milestones: [], stretch: [],
+    slug: 'pledges', image: goalImageFixture, ...goalLinks('p1l2e3d4g5e6s7a8b9c0d1e2'), opens_30d: 0,
+    used_by: [], created_at: '2026-12-01T10:00:00.000000Z', updated_at: '2026-12-01T10:00:00.000000Z',
+  },
 ]
 
 // ---- Sign-ups (pop-up forms) ------------------------------------------------------------------

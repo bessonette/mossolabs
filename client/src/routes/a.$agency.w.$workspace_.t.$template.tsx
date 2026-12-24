@@ -33,8 +33,8 @@ import { useTemplate, useUpdateTemplate, type Template, type UpdateTemplateBody 
 import { useVisualBuilder } from '@/hooks/useVisualBuilder'
 import { useUpdatePreviewData, useWorkspace, type Workspace } from '@/hooks/useWorkspaces'
 import { isApiError } from '@/lib/api'
-import { checkSpelling, downloadFile, fileName, previewAssetUrls, previewCountdownUrls, withBuildMarks, type CountdownLinks } from '@/lib/builder'
-import { useCountdowns, type Countdown } from '@/hooks/useLiveElements'
+import { checkSpelling, downloadFile, fileName, previewAssetUrls, previewCountdownUrls, previewGoalUrls, withBuildMarks, type CountdownLinks, type GoalLinks } from '@/lib/builder'
+import { useCountdowns, useGoals, type Countdown, type Goal } from '@/hooks/useLiveElements'
 import { errorMessage } from '@/lib/errors'
 import { plural } from '@/lib/format'
 import { resolveSettings, toVariables, UTM_KEYS, applyPreviewData, detectTags, unsetVariables, variableProblem, variableUses, withEmailVariables, type AssembleInput, type EmailVariable, type Utm } from '@/lib/mjml'
@@ -53,6 +53,7 @@ function TemplateEditorPage() {
   const ws = useWorkspace(agency, workspace)
   // Not waited for: without them a countdown in the email is only a warning.
   const countdowns = useCountdowns(agency, workspace)
+  const goals = useGoals(agency, workspace)
 
   const back = (
     <Link to="/a/$agency/w/$workspace/emails" params={{ agency, workspace }} className="inline-flex items-center gap-1 hover:text-foreground">
@@ -74,6 +75,8 @@ function TemplateEditorPage() {
       assets={assets.data}
       countdowns={countdowns.data ?? NO_COUNTDOWNS}
       countdownsLoaded={!!countdowns.data}
+      goals={goals.data ?? NO_GOALS}
+      goalsLoaded={!!goals.data}
       imageBaseUrl={ws.data.image_base_url}
       previewData={ws.data.preview_data}
       back={back}
@@ -82,6 +85,7 @@ function TemplateEditorPage() {
 }
 
 const NO_COUNTDOWNS: readonly Countdown[] = []
+const NO_GOALS: readonly Goal[] = []
 
 /** The template's fields as edited; its MJML lives in useVisualBuilder (with its undo history). */
 type Draft = { name: string; subject: string; preheader: string; style_id: number | null; variables: readonly EmailVariable[]; utm: Utm }
@@ -126,6 +130,8 @@ function TemplateEditor({
   assets,
   countdowns,
   countdownsLoaded,
+  goals,
+  goalsLoaded,
   imageBaseUrl,
   previewData,
   back,
@@ -139,6 +145,8 @@ function TemplateEditor({
   countdowns: readonly Countdown[]
   /** False while they load (or failed): exports that show one wait for them. */
   countdownsLoaded: boolean
+  goals: readonly Goal[]
+  goalsLoaded: boolean
   imageBaseUrl: Workspace['image_base_url']
   previewData: Workspace['preview_data']
   back: React.ReactNode
@@ -167,14 +175,15 @@ function TemplateEditor({
   // In the editor, images are the clean signed links; the export picks its own URLs.
   const images = useMemo(() => previewAssetUrls(assets), [assets])
   const countdownUrls = useMemo(() => previewCountdownUrls(countdowns), [countdowns])
+  const goalUrls = useMemo(() => previewGoalUrls(goals), [goals])
   // Rows that would be refused (a bad name, a twin) are left out of the render until they are fixed.
   const emailVariables = useMemo(
     () => named(draft.variables).filter((v) => !variableProblem(v, draft.variables.indexOf(v), draft.variables).name),
     [draft.variables],
   )
   const source = useMemo(
-    () => ({ mjml: builder.mjml, blocks, brand, overlay, subject: draft.subject, preheader: draft.preheader, variables: emailVariables, utm: draft.utm, assets: images, countdowns: countdownUrls }),
-    [builder.mjml, draft.subject, draft.preheader, emailVariables, draft.utm, blocks, brand, overlay, images, countdownUrls],
+    () => ({ mjml: builder.mjml, blocks, brand, overlay, subject: draft.subject, preheader: draft.preheader, variables: emailVariables, utm: draft.utm, assets: images, countdowns: countdownUrls, goals: goalUrls }),
+    [builder.mjml, draft.subject, draft.preheader, emailVariables, draft.utm, blocks, brand, overlay, images, countdownUrls, goalUrls],
   )
   const styleVariables = useMemo(() => toVariables(resolveSettings(brand?.settings, overlay?.settings)), [brand, overlay])
   // What Build's fields offer: the styles' variables with the email's own on top.
@@ -226,7 +235,7 @@ function TemplateEditor({
               <>
                 <InsertBlockMenu blocks={blocks} onInsert={builder.insertSnippet} />
                 <InsertImageMenu assets={assets} agency={agency} workspace={workspace} onInsert={builder.insertSnippet} />
-                <ExportMenu source={source} name={draft.name} assets={assets} imageBaseUrl={imageBaseUrl} countdowns={countdownsLoaded ? countdowns : null} onSetImageHost={setImageHost} />
+                <ExportMenu source={source} name={draft.name} assets={assets} imageBaseUrl={imageBaseUrl} countdowns={countdownsLoaded ? countdowns : null} goals={goalsLoaded ? goals : null} onSetImageHost={setImageHost} />
               </>
             }
           />
@@ -274,6 +283,7 @@ function TemplateEditor({
                 blocks={blocks}
                 assets={assets}
                 countdowns={countdowns}
+                goals={goals}
                 variables={variables}
                 styleVariables={styleVariables}
                 onShowInCode={(offset) => builder.showInCode({ offset })}
@@ -301,7 +311,7 @@ function TemplateEditor({
                 error={savePreviewData.error}
               />
             }
-            qa={<TemplateQa agency={agency} workspace={workspace} source={source} assets={assets} countdowns={countdowns} imageBaseUrl={imageBaseUrl} name={draft.name} />}
+            qa={<TemplateQa agency={agency} workspace={workspace} source={source} assets={assets} countdowns={countdowns} goals={goals} imageBaseUrl={imageBaseUrl} name={draft.name} />}
           />
         }
       />
@@ -317,6 +327,7 @@ function TemplateQa({
   source,
   assets,
   countdowns,
+  goals,
   imageBaseUrl,
   name,
 }: {
@@ -325,10 +336,11 @@ function TemplateQa({
   source: Omit<AssembleInput, 'keepLines'>
   assets: Asset[]
   countdowns: readonly CountdownLinks[]
+  goals: readonly GoalLinks[]
   imageBaseUrl: Workspace['image_base_url']
   name: string
 }) {
-  const { report } = useQaReport(source, assets, imageBaseUrl, countdowns)
+  const { report } = useQaReport(source, assets, imageBaseUrl, countdowns, goals)
   const checkLinks = useCheckLinks(agency, workspace)
   const [ignored, ignore] = useIgnoredWords(agency, workspace)
   // By address: an answer stays beside its link while the email changes around it.

@@ -1,7 +1,7 @@
 meta {
   name: Create a goal
   type: http
-  seq: 2
+  seq: 3
 }
 
 post {
@@ -24,10 +24,29 @@ body:json {
     "target": 0,
     "format": "number",
     "currency": "",
+    "slug": "",
     "start": 0,
     "supporters": "",
     "milestones": "",
-    "stretch": ""
+    "stretch": "",
+    "image": {
+      "width": 0,
+      "shape": "bar",
+      "font": "",
+      "background": "",
+      "fill": "",
+      "track": "",
+      "color": "",
+      "label_color": "",
+      "text": "",
+      "supporters_text": "",
+      "milestones": false,
+      "height": 0,
+      "radius": 0,
+      "segments": 0,
+      "length": 0,
+      "size": 0
+    }
   }
 }
 
@@ -37,5 +56,6 @@ assert {
 
 docs {
   Whole numbers: `current` towards `target`. `format: currency` writes them as money in
-  `currency` (ISO 4217).
+  `currency` (ISO 4217). `slug` (made from the name if not given, then fixed) is how MJML
+  names it: `<mj-image src="goal:slug" />`. `image` is the email image's look.
 }

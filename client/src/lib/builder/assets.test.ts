@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fmtBytes } from '@/lib/format'
-import { assembleForExport, countdownTag, emailCountdowns, exportAssetUrls, hostedImageUrl, imageTag, keepFreshUrls, previewAssetUrls, previewCountdownUrls } from '.'
+import { assembleForExport, countdownTag, emailCountdowns, exportAssetUrls, goalTag, hostedImageUrl, imageTag, keepFreshUrls, previewAssetUrls, previewCountdownUrls, previewGoalUrls } from '.'
+import { assemble, referencedGoals } from '@/lib/mjml'
 
 const hero = {
   id: 1,
@@ -100,6 +101,28 @@ describe('countdowns', () => {
     const out = assembleForExport(source, [], null, [sale])
     expect(out.mjml).toContain('src="https://api.example/c/abc.gif"')
     expect(out.warnings).toEqual([])
+  })
+})
+
+describe('goals', () => {
+  const bank = { slug: 'food-bank', name: 'Food <bank>', image: { width: 400 }, image_url: 'https://api.example/g/xyz.png', preview_image_url: 'https://api.example/g/xyz.png?preview=1' }
+
+  it('writes the tag at the width the image is drawn for, its name as the alt text', () => {
+    expect(goalTag(bank as never)).toBe('<mj-image src="goal:food-bank" width="400px" alt="Food &lt;bank>" />')
+  })
+  it('previews the banded image and exports the live one', () => {
+    expect(previewGoalUrls([bank])).toEqual([{ slug: 'food-bank', url: bank.preview_image_url }])
+    const source = { mjml: doc('<mj-image src="goal:food-bank" />'), goals: previewGoalUrls([bank]) }
+    expect(assemble(source).mjml).toContain('src="https://api.example/g/xyz.png?preview=1"')
+    const out = assembleForExport(source, [], null, [], [bank])
+    expect(out.mjml).toContain('src="https://api.example/g/xyz.png"')
+    expect(out.warnings).toEqual([])
+  })
+  it('warns about a goal the client does not have, and leaves it as written', () => {
+    const out = assemble({ mjml: doc('<mj-image src="goal:nope" />'), goals: [] })
+    expect(out.mjml).toContain('goal:nope')
+    expect(out.warnings[0].message).toBe('Goal "nope" is not among this client\'s goals.')
+    expect(referencedGoals(out.mjml)).toEqual(['nope'])
   })
 })
 
