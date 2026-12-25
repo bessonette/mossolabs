@@ -773,7 +773,7 @@ the client's website (Puck), whose source of truth is its Puck document.
 - **Planned, not built:** client-side approval of a deliverable (clients have no accounts); task dependencies;
   agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; doc history, attachments and agency-wide docs; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
-  (Passport), so an agent connects without a pasted token; MCP tools for styles; goal values from an API or an integration (set by hand or through a client's update link today); MCP
+  (Passport), so an agent connects without a pasted token; MCP tools for styles; goal values from an API or an integration (set by hand or through a client's update link today; an integration can already call `PUT /api/goal-link` with a link's secret); telling the agency when a client saves through its link (the app sends no email: the dialog's history shows it); MCP
   tools for countdowns and goals; ESP sending; sending sign-ups on (webhooks, ESP lists); one Turnstile key of
   ours for every client (needs Cloudflare Enterprise's "any hostname").
   `legacy-platform/` (gitignored) is the previous prototype: take
