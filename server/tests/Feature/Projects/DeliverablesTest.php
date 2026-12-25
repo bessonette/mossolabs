@@ -123,9 +123,9 @@ class DeliverablesTest extends TestCase
     {
         $p = $this->project;
         $ready = Deliverable::factory()->for($p)->create(['status' => 'in_progress']);
-        Task::factory()->for($p)->create(['deliverable_id' => $ready->id, 'done_at' => now()]);
+        Task::factory()->for($p)->done()->create(['deliverable_id' => $ready->id]);
         $inReview = Deliverable::factory()->for($p)->create(['status' => 'in_review']);
-        Task::factory()->for($p)->create(['deliverable_id' => $inReview->id, 'done_at' => now()]);
+        Task::factory()->for($p)->done()->create(['deliverable_id' => $inReview->id]);
         $approvedOpen = Deliverable::factory()->for($p)->create(['status' => 'approved', 'due_on' => now()->subWeek()]);
         Task::factory()->for($p)->create(['deliverable_id' => $approvedOpen->id]);
         $late = Deliverable::factory()->for($p)->create(['due_on' => now()->subDay()]);

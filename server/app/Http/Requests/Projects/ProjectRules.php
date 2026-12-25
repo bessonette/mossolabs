@@ -5,6 +5,7 @@ namespace App\Http\Requests\Projects;
 use App\Enums\DeliverableKind;
 use App\Enums\DeliverableStatus;
 use App\Enums\ProjectStatus;
+use App\Enums\TaskStatus;
 use App\Enums\WorkStage;
 use App\Models\Project;
 use App\Models\Workspace;
@@ -81,6 +82,8 @@ class ProjectRules
             'stage' => ['sometimes', 'nullable', Rule::enum(WorkStage::class)],
             'due_on' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'assignee_id' => ['sometimes', 'nullable', 'integer', Rule::in(self::people($workspace))],
+            // The board's column; wins over `done`, the older yes/no, which is still accepted.
+            'status' => ['sometimes', Rule::enum(TaskStatus::class)],
             'done' => ['sometimes', 'boolean'],
         ];
     }

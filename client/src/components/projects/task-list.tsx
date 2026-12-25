@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import type { Person, Task, UpdateTaskBody } from '@/hooks/useProjects'
-import { WORK_STAGE_LABELS } from '@/lib/constants'
+import { TASK_STATUS_LABELS, TASK_STATUSES, toOptions, WORK_STAGE_LABELS, type TaskStatus } from '@/lib/constants'
 import { isPast } from '@/lib/projects'
 import { cn } from '@/lib/utils'
 import { DayInput } from './day-input'
@@ -14,7 +14,7 @@ export interface TaskListProps {
   people: readonly Person[]
   /** Tick (true) or reopen (false). */
   onToggle: (task: Task, done: boolean) => void
-  /** Assignee or due date changed. */
+  /** Status, assignee or due date changed. */
   onUpdate: (task: Task, body: UpdateTaskBody) => void
   onDelete: (task: Task) => void
   /** A new task with this title. */
@@ -26,13 +26,14 @@ export interface TaskListProps {
 }
 
 /**
- * A checklist: tick, assign, date and delete each task, and add one by typing its title. Rows keep
- * their height when ticked, so the list never jumps.
+ * A checklist: tick, move (To do, In progress, Done), assign, date and delete each task, and add one
+ * by typing its title. Rows keep their height when ticked, so the list never jumps.
  */
 export function TaskList({ tasks, people, onToggle, onUpdate, onDelete, onAdd, owner, disabled, className }: TaskListProps) {
   const [title, setTitle] = useState('')
   const addId = useId()
   const peopleOptions = people.map((p) => ({ value: String(p.id), label: p.name }))
+  const statusOptions = toOptions(TASK_STATUSES, TASK_STATUS_LABELS)
   const add = () => {
     const t = title.trim()
     if (!t) return
@@ -53,6 +54,15 @@ export function TaskList({ tasks, people, onToggle, onUpdate, onDelete, onAdd, o
                   <span className="w-14 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
                     {task.stage ? WORK_STAGE_LABELS[task.stage] : ''}
                   </span>
+                  <NativeSelect
+                    size="sm"
+                    className="w-32"
+                    aria-label={`Status of ${task.title}`}
+                    options={statusOptions}
+                    value={task.status}
+                    disabled={disabled}
+                    onChange={(e) => onUpdate(task, { status: e.target.value as TaskStatus })}
+                  />
                   <NativeSelect
                     size="sm"
                     className="w-40"

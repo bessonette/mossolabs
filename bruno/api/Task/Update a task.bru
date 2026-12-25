@@ -28,6 +28,7 @@ body:json {
     "stage": "",
     "due_on": "",
     "assignee_id": "",
+    "status": "todo",
     "done": false
   }
 }
@@ -37,6 +38,7 @@ assert {
 }
 
 docs {
-  Send only what changes. `done: true` ticks it (and records who); `false` reopens it.
-  Finishing a deliverable's last task does not approve the deliverable.
+  Send only what changes. `status` moves it to a column of the task board (into `done` records
+  who and when); `done: true` / `false`, the older field, finishes or reopens it. Finishing a
+  deliverable's last task does not approve the deliverable.
 }

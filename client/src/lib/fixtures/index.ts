@@ -664,16 +664,26 @@ export const peopleFixture: Person[] = [
 ]
 const person = (id: number) => peopleFixture.find((p) => p.id === id)!
 
-const task = (id: number, deliverable_id: number | null, title: string, stage: Task['stage'], due_on: string | null, done = false, assignee: number | null = null): Task => ({
+/** `state`: true for done, or the open column it is in (To do unless said). */
+const task = (
+  id: number,
+  deliverable_id: number | null,
+  title: string,
+  stage: Task['stage'],
+  due_on: string | null,
+  state: boolean | 'in_progress' = false,
+  assignee: number | null = null,
+): Task => ({
   id,
   deliverable_id,
   title,
+  status: state === true ? 'done' : state === 'in_progress' ? 'in_progress' : 'todo',
   stage,
   due_on,
   assignee: assignee ? person(assignee) : null,
-  done,
-  done_at: done ? '2026-11-24T10:00:00.000000Z' : null,
-  done_by: done ? person(3) : null,
+  done: state === true,
+  done_at: state === true ? '2026-11-24T10:00:00.000000Z' : null,
+  done_by: state === true ? person(3) : null,
 })
 
 /** One of each state worth showing: ready for review, signed off with an open task, no tasks, overdue. */
@@ -1010,15 +1020,21 @@ export const declinedSubmissionFixture: FormSubmission = signUp(4, 'lea@example.
 })
 
 // ---- A client's tasks, across its projects --------------------------------------------------------
-const listed = (t: Task, deliverable: string | null, project: WorkspaceTask['project'] = { id: 1, name: 'Winter roast launch', code: 'AUR-24' }): WorkspaceTask => {
+const aurora = { slug: 'aurora-coffee', name: 'Aurora Coffee' }
+const listed = (
+  t: Task,
+  deliverable: string | null,
+  project: WorkspaceTask['project'] = { id: 1, name: 'Winter roast launch', code: 'AUR-24' },
+  workspace: WorkspaceTask['workspace'] = aurora,
+): WorkspaceTask => {
   const { deliverable_id, ...rest } = t
-  return { ...rest, project, deliverable: deliverable_id && deliverable ? { id: deliverable_id, name: deliverable } : null }
+  return { ...rest, workspace, project, deliverable: deliverable_id && deliverable ? { id: deliverable_id, name: deliverable } : null }
 }
 
 /** Aurora Coffee's open tasks, soonest due first. */
 export const workspaceTasksFixture: WorkspaceTask[] = [
   listed(task(9, null, 'Book the kick-off call', null, '2026-11-26', false, 2), null),
-  listed(task(8, 4, 'Build the email', 'build', '2026-12-04', false, 3), 'Welcome email'),
+  listed(task(8, 4, 'Build the email', 'build', '2026-12-04', 'in_progress', 3), 'Welcome email'),
   listed(task(6, 2, 'Test a submission', 'review', '2026-12-06'), 'Coffee club form'),
   listed(task(21, null, 'Send the brief to the roaster', 'copy', null, false, 1), null, { id: 2, name: 'Spring menu', code: null }),
 ]
@@ -1027,6 +1043,17 @@ export const workspaceTasksFixture: WorkspaceTask[] = [
 export const doneWorkspaceTasksFixture: WorkspaceTask[] = [
   listed(task(5, 2, 'Build the form', 'build', '2026-12-04', true, 3), 'Coffee club form'),
   listed(task(7, 4, 'Write the copy', 'copy', '2026-11-27', true), 'Welcome email'),
+]
+
+/** The agency's board: every client's open tasks, and what was done lately. */
+export const agencyTasksFixture: WorkspaceTask[] = [
+  ...workspaceTasksFixture,
+  listed(task(31, 32, 'Shoot the tent range', 'design', '2026-12-02', 'in_progress', 2), 'Winter catalogue', { id: 3, name: 'Winter catalogue', code: 'FJO-07' }, {
+    slug: 'fjord-outdoor',
+    name: 'Fjord Outdoor',
+  }),
+  listed(task(32, null, 'Agree the send dates', null, '2026-12-08'), null, { id: 4, name: 'Year-end statements', code: null }, { slug: 'lumen-bank', name: 'Lumen Bank' }),
+  ...doneWorkspaceTasksFixture,
 ]
 
 // ---- Knowledge ------------------------------------------------------------------------------

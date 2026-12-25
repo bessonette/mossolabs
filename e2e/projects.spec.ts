@@ -185,7 +185,7 @@ test('a client’s Tasks: every project’s work in one list, filtered, ticked t
   await api(owner.token, 'PATCH', `${ws.base}/projects/${paused.id}`, { status: 'on_hold' })
   await injectToken(page, owner.token)
 
-  await page.goto(`${ws.url}/tasks`)
+  await page.goto(`${ws.url}/tasks?view=list`)
   await expect(page.getByRole('heading', { level: 2, name: 'Tasks' })).toBeVisible()
   const table = page.getByRole('table')
   // Active projects only; the overdue one first, undated last.

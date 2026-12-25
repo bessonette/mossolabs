@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AgencyController;
 use App\Http\Controllers\Api\AgencyInviteController;
 use App\Http\Controllers\Api\AgencyMemberController;
+use App\Http\Controllers\Api\AgencyTaskController;
 use App\Http\Controllers\Api\ApiTokenController;
 use App\Http\Controllers\Api\AssetController;
 use App\Http\Controllers\Api\AuthController;
@@ -94,6 +95,8 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
 
         // Projects across every workspace the user can open.
         Route::get('projects', [ProjectController::class, 'all']);
+        // Tasks across every workspace the user can open: the agency's task board.
+        Route::get('tasks', [AgencyTaskController::class, 'index']);
 
         Route::get('workspaces', [WorkspaceController::class, 'index']);
         Route::post('workspaces', [WorkspaceController::class, 'store']);

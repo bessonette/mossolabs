@@ -155,6 +155,13 @@ export const WORK_STAGES = ['copy', 'design', 'build', 'review'] as const satisf
 export type WorkStage = (typeof WORK_STAGES)[number]
 export const WORK_STAGE_LABELS: Record<WorkStage, string> = { copy: 'Copy', design: 'Design', build: 'Build', review: 'Review' }
 
+/** The task board's columns, in order (App\Enums\TaskStatus). */
+export const TASK_STATUSES = ['todo', 'in_progress', 'done'] as const satisfies readonly Api.TaskStatus[]
+export type TaskStatus = (typeof TASK_STATUSES)[number]
+export const TASK_STATUS_LABELS: Record<TaskStatus, string> = { todo: 'To do', in_progress: 'In progress', done: 'Done' }
+/** How far back the board's Done column reaches, in days (`done_days`). */
+export const BOARD_DONE_DAYS = 14
+
 // ---- API tokens ---------------------------------------------------------------------
 /** How long a new API token lasts, in days (StoreApiTokenRequest::LIFETIMES). */
 export const TOKEN_LIFETIMES = ['30', '90', '365'] as const

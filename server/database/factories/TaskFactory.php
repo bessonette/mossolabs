@@ -23,4 +23,10 @@ class TaskFactory extends Factory
             'title' => ucfirst(fake()->unique()->words(3, true)),
         ];
     }
+
+    /** Finished: in the Done column, stamped when (and, optionally, by whom). */
+    public function done(mixed $at = null, ?int $by = null): static
+    {
+        return $this->state(fn () => ['status' => 'done', 'done_at' => $at ?? now(), 'done_by' => $by]);
+    }
 }

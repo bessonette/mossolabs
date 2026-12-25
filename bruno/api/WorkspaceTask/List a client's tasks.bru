@@ -11,12 +11,18 @@ get {
 }
 
 params:query {
-  @description('open (the default), done, or all.')
+  @description('open (the default: not done), done, all, or one open column (todo, in_progress).')
   ~status: open
-  @description('open (the default), done, or all.')
+  @description('open (the default: not done), done, all, or one open column (todo, in_progress).')
   ~status: done
-  @description('open (the default), done, or all.')
+  @description('open (the default: not done), done, all, or one open column (todo, in_progress).')
   ~status: all
+  @description('open (the default: not done), done, all, or one open column (todo, in_progress).')
+  ~status: todo
+  @description('open (the default: not done), done, all, or one open column (todo, in_progress).')
+  ~status: in_progress
+  @description("With status=all: done tasks only from the last N days (the board's Done column).")
+  ~done_days: 1
   @description("`me`, `none` (unassigned), or a user's id.")
   ~assignee: 
   ~stage: copy
@@ -44,6 +50,6 @@ assert {
 docs {
   The tasks of its active projects (of any project when `project` names one): open ones
   soonest due first, undated last; done ones most recently done first. Filters:
-  `status=open|done|all` (open by default), `assignee=me|none|{user id}`, `stage`,
-  `overdue=1`, `project={id}`. `per_page` (max 100) for pages.
+  `status=open|done|all|todo|in_progress` (open by default), `done_days` (with `all`),
+  `assignee=me|none|{user id}`, `stage`, `overdue=1`, `project={id}`. `per_page` (max 100) for pages.
 }

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Billing\Usage;
 use App\Enums\AgencyRole;
+use App\Enums\TaskStatus;
 use App\Jobs\MakeWebFont;
 use App\Models\Agency;
 use App\Models\Asset;
@@ -115,7 +116,7 @@ class DatabaseSeeder extends Seeder
             ],
         ]);
         $project->tasks()->create(['title' => 'Kickoff call with Aurora', 'assignee_id' => $admin->id])
-            ->forceFill(['done_at' => now()->subDays(10), 'done_by' => $admin->id])->save();
+            ->forceFill(['status' => 'done', 'done_at' => now()->subDays(10), 'done_by' => $admin->id])->save();
 
         [$first, $second, $form, $card] = $project->deliverables()->get()->all();
         $tick = fn ($tasks) => $tasks->each(fn ($task) => $task->markDone(true, $member));
@@ -124,6 +125,10 @@ class DatabaseSeeder extends Seeder
         $first->update(['status' => 'in_progress', 'template_id' => $workspace->templates()->where('name', 'December offer')->value('id')]);
         $tick($first->tasks()->limit(2)->get());
         $tick($second->tasks()->limit(1)->get());
+        // Someone is on the next task of each email: the board has something in progress.
+        foreach ([$first, $second] as $email) {
+            $email->tasks()->whereNull('done_at')->orderBy('position')->first()?->setStatus(TaskStatus::InProgress, $member);
+        }
         // Every task done, still "in progress": ready for review.
         $form->update(['status' => 'in_progress']);
         $tick($form->tasks()->get());

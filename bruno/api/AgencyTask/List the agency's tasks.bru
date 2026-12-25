@@ -1,0 +1,54 @@
+meta {
+  name: List the agency's tasks
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/tasks
+  body: none
+  auth: inherit
+}
+
+params:query {
+  @description('open (the default: not done), done, all, or one open column (todo, in_progress).')
+  ~status: open
+  @description('open (the default: not done), done, all, or one open column (todo, in_progress).')
+  ~status: done
+  @description('open (the default: not done), done, all, or one open column (todo, in_progress).')
+  ~status: all
+  @description('open (the default: not done), done, all, or one open column (todo, in_progress).')
+  ~status: todo
+  @description('open (the default: not done), done, all, or one open column (todo, in_progress).')
+  ~status: in_progress
+  @description("With status=all: done tasks only from the last N days (the board's Done column).")
+  ~done_days: 1
+  @description("`me`, `none` (unassigned), or a user's id.")
+  ~assignee: 
+  ~stage: copy
+  ~stage: design
+  ~stage: build
+  ~stage: review
+  @description('Open and due before today.')
+  ~overdue: 
+  @description('One client, by its slug (one the user can open, else nothing is listed).')
+  ~workspace: 
+  @description('One project, whatever its status.')
+  ~project: 
+  ~per_page: 1
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The same filters and order as a client's tasks, plus `workspace={slug}` for one client. The
+  board asks for `status=all&done_days=14`: every open task and the last two weeks' done ones.
+  `per_page` (max 100) for pages.
+}

@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Enums\TaskStatus;
 use App\Enums\WorkStage;
 use App\Http\Requests\Projects\ProjectRules;
 use App\Http\Resources\TaskResource;
@@ -13,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
 
-#[Description('Add a task to a project, or update one when `id` is given (send only what changes). `deliverable_id` puts it under a deliverable; without one it is a task of the project alone. `done: true` ticks it, `false` reopens it. Ticking the last task of a deliverable does not approve the deliverable: put it in review with save-deliverable.')]
+#[Description('Add a task to a project, or update one when `id` is given (send only what changes). `deliverable_id` puts it under a deliverable; without one it is a task of the project alone. `status` moves it on the task board (todo, in_progress, done); `done: true` / `false` also finishes or reopens it. Ticking the last task of a deliverable does not approve the deliverable: put it in review with save-deliverable.')]
 class SaveTask extends BuilderTool
 {
     use WorksOnProjects;
@@ -29,6 +30,7 @@ class SaveTask extends BuilderTool
             'stage' => $schema->string()->enum(array_column(WorkStage::cases(), 'value')),
             'due_on' => $this->dateArgument($schema, 'Due'),
             'assignee_id' => $schema->integer()->description('An id from the `people` of list-projects.'),
+            'status' => $schema->string()->enum(array_column(TaskStatus::cases(), 'value')),
             'done' => $schema->boolean(),
         ];
     }
@@ -45,7 +47,7 @@ class SaveTask extends BuilderTool
             'title' => [$task ? 'sometimes' : 'required', 'string', 'max:200'],
             ...ProjectRules::task($workspace, $project),
         ]);
-        $fields = Arr::except($data, ['done']);
+        $fields = Arr::except($data, ['done', 'status']);
 
         if ($task) {
             $task->update($fields);
@@ -56,9 +58,7 @@ class SaveTask extends BuilderTool
                 'position' => (int) Task::where('project_id', $project->id)->where('deliverable_id', $fields['deliverable_id'] ?? null)->max('position') + 1,
             ]);
         }
-        if (array_key_exists('done', $data)) {
-            $task->markDone((bool) $data['done'], $this->context->user());
-        }
+        $task->applyState($data, $this->context->user());
 
         return [
             'task' => (new TaskResource($task->load(['assignee', 'doneBy'])))->resolve(),

@@ -62,7 +62,7 @@ class ProjectsTest extends TestCase
             $response, 'deliverables.0',
         );
         $this->assertExactKeys(
-            ['id', 'deliverable_id', 'title', 'stage', 'due_on', 'assignee', 'done', 'done_at', 'done_by'],
+            ['id', 'deliverable_id', 'title', 'status', 'stage', 'due_on', 'assignee', 'done', 'done_at', 'done_by'],
             $response, 'deliverables.0.tasks.0',
         );
 
@@ -128,7 +128,7 @@ class ProjectsTest extends TestCase
         Project::factory()->for($workspace)->create(['name' => 'Done', 'due_on' => '2027-01-01', 'status' => 'completed']);
         Project::factory()->create(['name' => 'Elsewhere']);
         $approved = Deliverable::factory()->for($soon)->create(['status' => 'approved']);
-        Task::factory()->for($soon)->create(['deliverable_id' => $approved->id, 'done_at' => now()]);
+        Task::factory()->for($soon)->done()->create(['deliverable_id' => $approved->id]);
         Sanctum::actingAs($this->ownerOf($workspace->agency));
 
         $list = $this->getJson(self::BASE.'/projects')->assertOk()
@@ -176,7 +176,7 @@ class ProjectsTest extends TestCase
         $made = Deliverable::factory()->for($project)->create(['status' => 'in_progress']);
         $delivered = Deliverable::factory()->for($project)->create(['status' => 'delivered']);
         Deliverable::factory()->for($project)->create(['status' => 'in_review']);
-        Task::factory()->for($project)->count(2)->create(['deliverable_id' => $made->id, 'done_at' => now()]);
+        Task::factory()->for($project)->count(2)->done()->create(['deliverable_id' => $made->id]);
         Sanctum::actingAs($this->adminOf($workspace->agency));
 
         $this->getJson(self::BASE."/projects/{$project->id}")->assertOk()
@@ -199,7 +199,7 @@ class ProjectsTest extends TestCase
             'name' => 'Offer email', 'status' => 'delivered', 'due_on' => '2026-12-18', 'owner_id' => $admin->id,
             'template_id' => $template->id, 'approved_by' => $admin->id, 'approved_at' => now(),
         ]);
-        Task::factory()->for($source)->create(['deliverable_id' => $email->id, 'title' => 'Write it', 'stage' => 'copy', 'due_on' => '2026-12-01', 'assignee_id' => $admin->id, 'done_at' => now(), 'done_by' => $admin->id]);
+        Task::factory()->for($source)->done(by: $admin->id)->create(['deliverable_id' => $email->id, 'title' => 'Write it', 'stage' => 'copy', 'due_on' => '2026-12-01', 'assignee_id' => $admin->id]);
         Task::factory()->for($source)->create(['title' => 'Kickoff', 'due_on' => '2026-11-28']);
         Sanctum::actingAs($admin);
 

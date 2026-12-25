@@ -114,6 +114,10 @@ class McpProjectsTest extends TestCase
 
         $agent->tool(SaveTask::class, [...$args, 'title' => 'Check the links', 'deliverable_id' => $deliverable->id])->assertOk()
             ->assertStructuredContentPath('task.done', false);
+        // A column by name, as the board moves it; then `done`, the older field.
+        $first = Task::orderBy('id')->first();
+        $agent->tool(SaveTask::class, [...$args, 'id' => $first->id, 'status' => 'in_progress'])->assertOk()
+            ->assertStructuredContentPath('task.status', 'in_progress')->assertStructuredContentPath('task.done', false);
         foreach (Task::all() as $task) {
             $agent->tool(SaveTask::class, [...$args, 'id' => $task->id, 'done' => true])->assertOk()->assertStructuredContentPath('task.done_by.id', $owner->id);
         }
@@ -143,7 +147,7 @@ class McpProjectsTest extends TestCase
     {
         $project = Project::factory()->for($this->aurora)->create(['name' => 'October news', 'due_on' => '2026-10-20', 'brief' => 'October']);
         $deliverable = Deliverable::factory()->for($project)->create(['name' => 'Newsletter', 'status' => 'delivered', 'due_on' => '2026-10-20']);
-        Task::factory()->for($project)->create(['deliverable_id' => $deliverable->id, 'title' => 'Build', 'due_on' => '2026-10-15', 'done_at' => now()]);
+        Task::factory()->for($project)->done()->create(['deliverable_id' => $deliverable->id, 'title' => 'Build', 'due_on' => '2026-10-15']);
 
         $this->agent($this->assigned())->tool(CloneProject::class, ['workspace' => 'aurora-coffee', 'project' => $project->id, 'name' => 'November news', 'shift_days' => 31])->assertOk()
             ->assertStructuredContentPath('name', 'November news')

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\TaskStatus;
 use App\Enums\WorkStage;
 use App\Models\Task;
 use Illuminate\Http\Request;
@@ -19,6 +20,7 @@ class TaskResource extends JsonResource
      *   id: int,
      *   deliverable_id: ?int,
      *   title: string,
+     *   status: TaskStatus,
      *   stage: WorkStage|null,
      *   due_on: ?string,
      *   assignee: array{id: int, name: string}|null,
@@ -33,6 +35,7 @@ class TaskResource extends JsonResource
             'id' => $this->id,
             'deliverable_id' => $this->deliverable_id,
             'title' => $this->title,
+            'status' => $this->status,
             'stage' => $this->stage?->value,
             'due_on' => $this->due_on?->toDateString(),
             'assignee' => $this->assignee?->only(['id', 'name']),

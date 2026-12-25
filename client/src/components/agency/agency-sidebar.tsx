@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 const WORK = [
   { section: '', to: '/a/$agency', label: 'Clients', icon: Building2, who: 'all' },
   { section: 'projects', to: '/a/$agency/projects', label: 'Projects', icon: FolderKanban, who: 'all' },
+  { section: 'tasks', to: '/a/$agency/tasks', label: 'Tasks', icon: ListChecks, who: 'all' },
 ] as const
 const ADMIN = [
   { section: 'members', to: '/a/$agency/members', label: 'Members', icon: Users, who: 'all' },
@@ -94,7 +95,7 @@ export interface AgencySidebarProps {
 
 /**
  * The one navigation of an agency's pages, beside the content from `lg` and a row above it below.
- * It shows the level you are at and only that: the agency's own pages (Clients, Projects, then who
+ * It shows the level you are at and only that: the agency's own pages (Clients, Projects, Tasks, then who
  * and how it is run), or, inside a client, that client's sections with a way back. Which agency
  * and which client is the top bar's business (ContextCrumbs).
  */

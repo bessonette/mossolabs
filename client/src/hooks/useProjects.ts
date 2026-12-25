@@ -16,11 +16,13 @@ import type {
   StoreProjectBody,
   StoreTaskBody,
   Task,
+  TaskStatus,
   UpdateDeliverableBody,
   UpdateProjectBody,
   UpdateTaskBody,
   WorkStage,
 } from '@/lib/api-client/types'
+import { movedTask, toggledStatus } from '@/lib/projects'
 import { agencyKeys } from './useAgencies'
 import { invalidateOwned, workspaceKeys, workspacePath } from './useWorkspaces'
 
@@ -40,6 +42,7 @@ export type {
   StoreProjectBody,
   StoreTaskBody,
   Task,
+  TaskStatus,
   UpdateDeliverableBody,
   UpdateProjectBody,
   UpdateTaskBody,
@@ -199,13 +202,18 @@ export const useAddTask = (agency: string, workspace: string, projectId: number)
   })
 }
 
-/** Apply `change` to one task wherever it sits in the cached project, and keep `tasks_done` in step. */
+/**
+ * Apply `change` to one task wherever it sits in the cached project, and keep `tasks_done` in step.
+ * A `status` or `done` in it moves the task as the server will (movedTask, toggledStatus).
+ */
 export function patchTask(project: Project, id: number, change: Partial<Task>): Project {
   let delta = 0
   const apply = (t: Task): Task => {
     if (t.id !== id) return t
-    if (change.done !== undefined && change.done !== t.done) delta = change.done ? 1 : -1
-    return { ...t, ...change }
+    const status = change.status ?? (change.done !== undefined ? toggledStatus(t, change.done) : undefined)
+    const next = { ...(status ? movedTask(t, status) : t), ...change }
+    if (next.done !== t.done) delta = next.done ? 1 : -1
+    return next
   }
   const deliverables = project.deliverables.map((d) => (d.tasks.some((t) => t.id === id) ? { ...d, tasks: d.tasks.map(apply) } : d))
   const tasks = project.tasks.map(apply)
@@ -227,7 +235,8 @@ export const useUpdateTask = (agency: string, workspace: string, projectId: numb
     onMutate: async ({ id, ...body }) => {
       await queryClient.cancelQueries({ queryKey: key })
       const before = queryClient.getQueryData<Project>(key)
-      if (before && body.done !== undefined) queryClient.setQueryData<Project>(key, patchTask(before, id, { done: body.done }))
+      const move = body.status !== undefined ? { status: body.status } : body.done !== undefined ? { done: body.done } : null
+      if (before && move) queryClient.setQueryData<Project>(key, patchTask(before, id, move))
       return { before }
     },
     onError: (_e, _v, context) => {

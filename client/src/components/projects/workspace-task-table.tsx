@@ -9,8 +9,9 @@ import { TaskCheck } from './task-list'
 
 export interface WorkspaceTaskTableProps {
   agency: string
-  workspace: string
   tasks: readonly WorkspaceTask[]
+  /** Name each task's client (the agency's list, across clients). */
+  showClient?: boolean
   /** Tick (true) or reopen (false). */
   onToggle: (task: WorkspaceTask, done: boolean) => void
   disabled?: boolean
@@ -18,10 +19,10 @@ export interface WorkspaceTaskTableProps {
 }
 
 /**
- * A client's tasks across its projects: tick each one here, and follow it to the project (and the
- * deliverable) it is for, where it is assigned, dated and deleted.
+ * Tasks across projects (a client's, or the agency's): tick each one here, and follow it to the
+ * project (and the deliverable) it is for, where it is assigned, dated and deleted.
  */
-export function WorkspaceTaskTable({ agency, workspace, tasks, onToggle, disabled, className }: WorkspaceTaskTableProps) {
+export function WorkspaceTaskTable({ agency, tasks, showClient, onToggle, disabled, className }: WorkspaceTaskTableProps) {
   return (
     <div className={cn('border', className)}>
       <Table className="xl:table-fixed">
@@ -41,14 +42,17 @@ export function WorkspaceTaskTable({ agency, workspace, tasks, onToggle, disable
               <TableRow key={t.id}>
                 <TableCell className="pl-4 whitespace-normal">
                   <TaskCheck task={t} disabled={disabled} onToggle={onToggle} />
+                  {t.status === 'in_progress' && (
+                    <span className="mt-0.5 ml-6.5 block font-mono text-[11px] tracking-wider text-muted-foreground uppercase">In progress</span>
+                  )}
                 </TableCell>
                 <TableCell className="hidden whitespace-normal md:table-cell">
                   <Link
                     to="/a/$agency/w/$workspace/projects/$project"
-                    params={{ agency, workspace, project: String(t.project.id) }}
+                    params={{ agency, workspace: t.workspace.slug, project: String(t.project.id) }}
                     className="underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
                   >
-                    {t.project.name}
+                    {showClient ? `${t.workspace.name} · ${t.project.name}` : t.project.name}
                   </Link>
                   {t.project.code && <span className="ml-1.5 font-mono text-xs text-muted-foreground">{t.project.code}</span>}
                   <div className="text-xs text-muted-foreground">{t.deliverable ? t.deliverable.name : 'The project'}</div>

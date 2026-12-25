@@ -36,7 +36,7 @@ class WorkspaceTasksTest extends TestCase
         unset($attributes['done_at']);
         $task = Task::factory()->for($project)->create($attributes + ['due_on' => null]);
         if ($done !== null) {
-            $task->forceFill(['done_at' => $done])->save();
+            $task->forceFill(['status' => 'done', 'done_at' => $done])->save();
         }
 
         return $task;
@@ -67,7 +67,7 @@ class WorkspaceTasksTest extends TestCase
         $this->assertSame(['Kickoff', 'Build', 'Undated'], $this->titles());
 
         $response = $this->getJson($this->url)->assertOk();
-        $this->assertExactKeys(['id', 'title', 'stage', 'due_on', 'assignee', 'done', 'done_at', 'done_by', 'project', 'deliverable'], $response, '0');
+        $this->assertExactKeys(['id', 'title', 'status', 'stage', 'due_on', 'assignee', 'done', 'done_at', 'done_by', 'workspace', 'project', 'deliverable'], $response, '0');
         $response->assertJsonPath('1.project', ['id' => $launch->id, 'name' => 'Winter launch', 'code' => 'WL'])
             ->assertJsonPath('1.deliverable', ['id' => $email->id, 'name' => 'Welcome email'])
             ->assertJsonPath('1.assignee.id', $owner->id)

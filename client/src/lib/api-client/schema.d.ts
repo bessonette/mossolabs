@@ -162,6 +162,28 @@ export interface paths {
         patch: operations["agencyMember.update"];
         trace?: never;
     };
+    "/agencies/{agency}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the agency's tasks
+         * @description The same filters and order as a client's tasks, plus `workspace={slug}` for one client. The
+         *     board asks for `status=all&done_days=14`: every open task and the last two weeks' done ones.
+         *     `per_page` (max 100) for pages.
+         */
+        get: operations["agencyTask.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/user/tokens": {
         parameters: {
             query?: never;
@@ -1713,8 +1735,9 @@ export interface paths {
         head?: never;
         /**
          * Update a task
-         * @description Send only what changes. `done: true` ticks it (and records who); `false` reopens it.
-         *     Finishing a deliverable's last task does not approve the deliverable.
+         * @description Send only what changes. `status` moves it to a column of the task board (into `done` records
+         *     who and when); `done: true` / `false`, the older field, finishes or reopens it. Finishing a
+         *     deliverable's last task does not approve the deliverable.
          */
         patch: operations["task.update"];
         trace?: never;
@@ -1948,8 +1971,8 @@ export interface paths {
          * List a client's tasks
          * @description The tasks of its active projects (of any project when `project` names one): open ones
          *     soonest due first, undated last; done ones most recently done first. Filters:
-         *     `status=open|done|all` (open by default), `assignee=me|none|{user id}`, `stage`,
-         *     `overdue=1`, `project={id}`. `per_page` (max 100) for pages.
+         *     `status=open|done|all|todo|in_progress` (open by default), `done_days` (with `all`),
+         *     `assignee=me|none|{user id}`, `stage`, `overdue=1`, `project={id}`. `per_page` (max 100) for pages.
          */
         get: operations["workspaceTask.index"];
         put?: never;
@@ -3267,6 +3290,8 @@ export interface components {
             /** Format: date */
             due_on?: string | null;
             assignee_id?: number | null;
+            /** @description The board's column; wins over `done`, the older yes/no, which is still accepted. */
+            status?: components["schemas"]["TaskStatus"];
             done?: boolean;
         };
         /**
@@ -3371,6 +3396,7 @@ export interface components {
             id: number;
             deliverable_id: number | null;
             title: string;
+            status: components["schemas"]["TaskStatus"];
             stage: components["schemas"]["WorkStage"] | null;
             due_on: string | null;
             assignee: {
@@ -3384,6 +3410,12 @@ export interface components {
                 name: string;
             } | null;
         };
+        /**
+         * TaskStatus
+         * @description Where a task stands: the columns of the task board. Each belongs to one of three fixed groups (TaskStatusGroup), as in Jira or Linear, so filters and counts ("open", "done", overdue) read the group and still hold when an agency's own columns ("In review", "With client") come later. Done is also `tasks.done_at` (with `done_by`); Task::setStatus keeps the two in step.
+         * @enum {string}
+         */
+        TaskStatus: "todo" | "in_progress" | "done";
         /** TemplateResource */
         TemplateResource: {
             id: number;
@@ -3744,6 +3776,8 @@ export interface components {
             /** Format: date */
             due_on?: string | null;
             assignee_id?: number | null;
+            /** @description The board's column; wins over `done`, the older yes/no, which is still accepted. */
+            status?: components["schemas"]["TaskStatus"];
             done?: boolean;
         };
         /**
@@ -3887,6 +3921,7 @@ export interface components {
         WorkspaceTaskResource: {
             id: number;
             title: string;
+            status: components["schemas"]["TaskStatus"];
             stage: components["schemas"]["WorkStage"] | null;
             due_on: string | null;
             assignee: {
@@ -3899,6 +3934,10 @@ export interface components {
                 id: number;
                 name: string;
             } | null;
+            workspace: {
+                slug: string;
+                name: string;
+            };
             project: {
                 id: number;
                 name: string;
@@ -4241,6 +4280,47 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "agencyTask.index": {
+        parameters: {
+            query?: {
+                /** @description open (the default: not done), done, all, or one open column (todo, in_progress). */
+                status?: "open" | "done" | "all" | "todo" | "in_progress";
+                /** @description With status=all: done tasks only from the last N days (the board's Done column). */
+                done_days?: number;
+                /** @description `me`, `none` (unassigned), or a user's id. */
+                assignee?: string;
+                stage?: components["schemas"]["WorkStage"];
+                /** @description Open and due before today. */
+                overdue?: boolean;
+                /** @description One client, by its slug (one the user can open, else nothing is listed). */
+                workspace?: string;
+                /** @description One project, whatever its status. */
+                project?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `WorkspaceTaskResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceTaskResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
         };
@@ -7887,8 +7967,10 @@ export interface operations {
     "workspaceTask.index": {
         parameters: {
             query?: {
-                /** @description open (the default), done, or all. */
-                status?: "open" | "done" | "all";
+                /** @description open (the default: not done), done, all, or one open column (todo, in_progress). */
+                status?: "open" | "done" | "all" | "todo" | "in_progress";
+                /** @description With status=all: done tasks only from the last N days (the board's Done column). */
+                done_days?: number;
                 /** @description `me`, `none` (unassigned), or a user's id. */
                 assignee?: string;
                 stage?: components["schemas"]["WorkStage"];

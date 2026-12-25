@@ -27,8 +27,10 @@ class ListTasksRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // open (the default), done, or all.
-            'status' => ['sometimes', 'string', Rule::in(['open', 'done', 'all'])],
+            // open (the default: not done), done, all, or one open column (todo, in_progress).
+            'status' => ['sometimes', 'string', Rule::in(['open', 'done', 'all', 'todo', 'in_progress'])],
+            // With status=all: done tasks only from the last N days (the board's Done column).
+            'done_days' => ['sometimes', 'integer', 'min:1', 'max:365'],
             // `me`, `none` (unassigned), or a user's id.
             'assignee' => ['sometimes', 'string', 'regex:/^(me|none|[0-9]+)$/'],
             'stage' => ['sometimes', Rule::enum(WorkStage::class)],

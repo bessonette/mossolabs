@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\TaskStatus;
 use App\Enums\WorkStage;
 use App\Models\Task;
 use Illuminate\Http\Request;
@@ -20,12 +21,14 @@ class WorkspaceTaskResource extends JsonResource
      * @scramble-return array{
      *   id: int,
      *   title: string,
+     *   status: TaskStatus,
      *   stage: WorkStage|null,
      *   due_on: ?string,
      *   assignee: array{id: int, name: string}|null,
      *   done: bool,
      *   done_at: ?string,
      *   done_by: array{id: int, name: string}|null,
+     *   workspace: array{slug: string, name: string},
      *   project: array{id: int, name: string, code: ?string},
      *   deliverable: array{id: int, name: string}|null,
      * }
@@ -35,12 +38,14 @@ class WorkspaceTaskResource extends JsonResource
         return [
             'id' => $this->id,
             'title' => $this->title,
+            'status' => $this->status,
             'stage' => $this->stage?->value,
             'due_on' => $this->due_on?->toDateString(),
             'assignee' => $this->assignee?->only(['id', 'name']),
             'done' => $this->done_at !== null,
             'done_at' => $this->done_at?->toJSON(),
             'done_by' => $this->doneBy?->only(['id', 'name']),
+            'workspace' => $this->project->workspace->only(['slug', 'name']),
             'project' => $this->project->only(['id', 'name', 'code']),
             'deliverable' => $this->deliverable?->only(['id', 'name']),
         ];

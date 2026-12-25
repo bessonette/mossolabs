@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TaskStatus;
 use App\Enums\WorkStage;
 use Database\Factories\TaskFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,12 +13,14 @@ use Illuminate\Support\Carbon;
 
 /**
  * A piece of work: for one deliverable, or for the project alone (`deliverable_id` null, a
- * kickoff call). Done is `done_at`, with who ticked it.
+ * kickoff call). `status` is its column on the task board (TaskStatus); done is also `done_at`, with
+ * who finished it, and setStatus keeps the two in step.
  *
  * @property int $id
  * @property int $project_id
  * @property int|null $deliverable_id
  * @property string $title
+ * @property TaskStatus $status
  * @property WorkStage|null $stage
  * @property Carbon|null $due_on
  * @property int|null $assignee_id
@@ -31,9 +34,12 @@ class Task extends Model
     /** @use HasFactory<TaskFactory> */
     use HasFactory;
 
+    /** @var array<string, mixed> */
+    protected $attributes = ['status' => 'todo'];
+
     protected function casts(): array
     {
-        return ['stage' => WorkStage::class, 'due_on' => 'date', 'done_at' => 'datetime'];
+        return ['status' => TaskStatus::class, 'stage' => WorkStage::class, 'due_on' => 'date', 'done_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Project, $this> */
@@ -60,11 +66,42 @@ class Task extends Model
         return $this->belongsTo(User::class, 'done_by');
     }
 
-    public function markDone(bool $done, ?User $by): void
+    /** Moves it to a column; into Done records who and when, out of Done clears them. */
+    public function setStatus(TaskStatus $status, ?User $by): void
     {
-        if ($done === ($this->done_at !== null)) {
+        if ($status === $this->status && ($status === TaskStatus::Done) === ($this->done_at !== null)) {
             return;
         }
-        $this->forceFill(['done_at' => $done ? now() : null, 'done_by' => $done ? $by?->id : null])->save();
+        $done = $status === TaskStatus::Done;
+        $this->forceFill([
+            'status' => $status,
+            'done_at' => $done ? ($this->done_at ?? now()) : null,
+            'done_by' => $done ? ($this->done_at ? $this->done_by : $by?->id) : null,
+        ])->save();
+    }
+
+    /**
+     * The state a request sends (the API and the MCP tool): `status` moves it to that column; without
+     * one, `done` (the older field, still accepted) finishes or reopens it.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function applyState(array $data, ?User $by): void
+    {
+        if (isset($data['status'])) {
+            $this->setStatus($data['status'] instanceof TaskStatus ? $data['status'] : TaskStatus::from($data['status']), $by);
+        } elseif (array_key_exists('done', $data)) {
+            $this->markDone((bool) $data['done'], $by);
+        }
+    }
+
+    /** `done: true` finishes it; `false` reopens a done task (to To do) and leaves an open one where it is. */
+    public function markDone(bool $done, ?User $by): void
+    {
+        if ($done) {
+            $this->setStatus(TaskStatus::Done, $by);
+        } elseif ($this->status === TaskStatus::Done || $this->done_at !== null) {
+            $this->setStatus(TaskStatus::Todo, $by);
+        }
     }
 }

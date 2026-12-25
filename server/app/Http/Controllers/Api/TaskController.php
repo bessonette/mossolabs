@@ -28,12 +28,12 @@ class TaskController extends Controller
 
         $data = $request->validated();
         $task = $project->tasks()->create([
-            ...Arr::except($data, ['done']),
+            ...Arr::except($data, ['done', 'status']),
             // With a stage and no date of its own: the project's date for that stage.
             'due_on' => $data['due_on'] ?? $project->stageDate($data['stage'] ?? null),
             'position' => (int) Task::where('project_id', $project->id)->where('deliverable_id', $data['deliverable_id'] ?? null)->max('position') + 1,
         ]);
-        $task->markDone((bool) ($data['done'] ?? false), $request->user());
+        $task->applyState($data, $request->user());
 
         return (new TaskResource($task->load(['assignee', 'doneBy'])))->response()->setStatusCode(201);
     }
@@ -41,18 +41,17 @@ class TaskController extends Controller
     /**
      * Update a task
      *
-     * Send only what changes. `done: true` ticks it (and records who); `false` reopens it.
-     * Finishing a deliverable's last task does not approve the deliverable.
+     * Send only what changes. `status` moves it to a column of the task board (into `done` records
+     * who and when); `done: true` / `false`, the older field, finishes or reopens it. Finishing a
+     * deliverable's last task does not approve the deliverable.
      */
     public function update(UpdateTaskRequest $request, Agency $agency, Workspace $workspace, Project $project, Task $task): TaskResource
     {
         Gate::authorize('build', $workspace);
 
         $data = $request->validated();
-        $task->update(Arr::except($data, ['done']));
-        if (array_key_exists('done', $data)) {
-            $task->markDone((bool) $data['done'], $request->user());
-        }
+        $task->update(Arr::except($data, ['done', 'status']));
+        $task->applyState($data, $request->user());
 
         return new TaskResource($task->load(['assignee', 'doneBy']));
     }

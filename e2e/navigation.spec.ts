@@ -17,7 +17,7 @@ test('at the agency, the sidebar shows its pages and Clients is current', async 
   await expect(page.getByRole('heading', { level: 1, name: 'Clients' })).toBeVisible()
 
   const nav = agencyNav(page)
-  for (const name of ['Clients', 'Projects', 'Members', 'Invites', 'Activity', 'Settings', 'Billing']) {
+  for (const name of ['Clients', 'Projects', 'Tasks', 'Members', 'Invites', 'Activity', 'Settings', 'Billing']) {
     await expect(link(nav, name)).toBeVisible()
   }
   await expect(link(nav, 'Clients')).toHaveAttribute('aria-current', 'page')

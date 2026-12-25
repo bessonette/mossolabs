@@ -365,8 +365,16 @@ navigates away).
 - **Projects** (a workspace owns `Project`s; routes `…/workspaces/{workspace}/projects/{project}` with
   `deliverables/{id}` and `tasks/{id}` bound through the project, all `Gate::authorize('build', $workspace)`;
   `GET agencies/{agency}/projects` lists across the workspaces the user can open; `GET …/workspaces/{workspace}/tasks`
-  (`WorkspaceTaskController`, read only) is a client's tasks across its active projects, filtered by status,
-  assignee, stage and overdue, each with its project and deliverable):
+  (`WorkspaceTaskController`, read only) is a client's tasks across its active projects, and
+  `GET agencies/{agency}/tasks` (`AgencyTaskController`) the same across every client the user can open (`?workspace=`
+  a slug); both filter through `App\Services\Projects\TaskFilter` (status, `done_days`, project, assignee, stage,
+  overdue), each task with its client, project and deliverable):
+  - **A task's `status`** (`TaskStatus`: `todo`, `in_progress`, `done`) is its board column. Each status belongs to
+    one of three fixed groups (`TaskStatusGroup`: unstarted, started, done), as in Jira or Linear, so filters and
+    counts read the group and agency-defined columns can come later. Done is also `done_at` / `done_by`:
+    `Task::setStatus` keeps them in step (moved within Done, the first stamp stays). The older `done` field is still
+    accepted (API and MCP; `status` wins): true is Done, false reopens a done task to To do. "Blocked" will be a flag
+    from dependencies, never a column.
   - **Deliverables and tasks are counted apart, always.** A `Deliverable` is a concrete thing owed (an email, a
     form) with its own `DeliverableStatus`; a `Task` is work, for a deliverable or for the project alone. Nothing
     moves a deliverable's status but a person: ticking its last task does not. `progress` returns both counts;
@@ -502,13 +510,19 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
 - **Agency pages** live under `/a/$agency` (layout `routes/a.$agency.tsx`: loads the agency, shows the sidebar)
   and workspaces under `/a/$agency/w/$workspace`.
 - **Navigation is one level at a time.** The top bar says where you are (`ContextCrumbs`: agency / client, each a
-  switcher); `AgencySidebar` lists the pages of that level only: the agency's (Clients, Projects, then Members,
+  switcher); `AgencySidebar` lists the pages of that level only: the agency's (Clients, Projects, Tasks, then Members,
   Invites, Activity, Settings, Billing), or, inside a client, that client's sections in labelled groups (decided with
   the user 2026-12-24): Client (Projects, Tasks, Knowledge), Email (Emails, Blocks, Images: what only emails use), Web
   (Pop-ups, Sign-ups), Shared (Styles, Countdowns, Goals, Fonts: used by both), then Settings on its own, with "All
   clients" to go back. A client opens on Projects (`/w/{client}` redirects there; the emails list is `/w/{client}/emails`).
   A new section is one entry in a group of `agency-sidebar.tsx`; never add a second row of tabs under it.
   Full-height pages (the editors) have no sidebar.
+- **Task boards** (`/a/{agency}/tasks`, every client; `/w/{client}/tasks`, one): `TaskBoard` (To do, In progress, and
+  Done for the last `BOARD_DONE_DAYS`), or a list of open tasks (`?view=list`). A card moves by native drag and drop
+  or from its menu (the keyboard's way; its menu button keeps the focus). `useMoveTask` PATCHes `status` and
+  updates every cached list at once (`movedTask`, `lib/projects/tasks.ts`); the agency board's key sits under
+  `['agencies', slug, 'projects']`, so any project or task change refreshes it. Filters are `TaskFilterBar`, kept in
+  the URL.
 - **Words people read:** a workspace is a "client" and a template an "email" in every label, heading and message
   in the client. Code, URLs, the API and the MCP server keep `workspace` and `template`. `/agencies` is the signed-in home: it goes
   straight into the agency when you have one. Manager-only pages use `requireManager`; the API is still what

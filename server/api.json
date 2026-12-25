@@ -478,6 +478,126 @@
                 }
             }
         },
+        "/agencies/{agency}/tasks": {
+            "get": {
+                "operationId": "agencyTask.index",
+                "description": "The same filters and order as a client's tasks, plus `workspace={slug}` for one client. The\nboard asks for `status=all&done_days=14`: every open task and the last two weeks' done ones.\n`per_page` (max 100) for pages.",
+                "summary": "List the agency's tasks",
+                "tags": [
+                    "AgencyTask"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "open (the default: not done), done, all, or one open column (todo, in_progress).",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "open",
+                                "done",
+                                "all",
+                                "todo",
+                                "in_progress"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "done_days",
+                        "in": "query",
+                        "description": "With status=all: done tasks only from the last N days (the board's Done column).",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
+                        }
+                    },
+                    {
+                        "name": "assignee",
+                        "in": "query",
+                        "description": "`me`, `none` (unassigned), or a user's id.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^(me|none|[0-9]+)$"
+                        }
+                    },
+                    {
+                        "name": "stage",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/WorkStage"
+                        }
+                    },
+                    {
+                        "name": "overdue",
+                        "in": "query",
+                        "description": "Open and due before today.",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "query",
+                        "description": "One client, by its slug (one the user can open, else nothing is listed).",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 120
+                        }
+                    },
+                    {
+                        "name": "project",
+                        "in": "query",
+                        "description": "One project, whatever its status.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `WorkspaceTaskResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/WorkspaceTaskResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/user/tokens": {
             "get": {
                 "operationId": "apiToken.index",
@@ -6174,7 +6294,7 @@
         "/agencies/{agency}/workspaces/{workspace}/projects/{project}/tasks/{task}": {
             "patch": {
                 "operationId": "task.update",
-                "description": "Send only what changes. `done: true` ticks it (and records who); `false` reopens it.\nFinishing a deliverable's last task does not approve the deliverable.",
+                "description": "Send only what changes. `status` moves it to a column of the task board (into `done` records\nwho and when); `done: true` / `false`, the older field, finishes or reopens it. Finishing a\ndeliverable's last task does not approve the deliverable.",
                 "summary": "Update a task",
                 "tags": [
                     "Task"
@@ -7223,7 +7343,7 @@
         "/agencies/{agency}/workspaces/{workspace}/tasks": {
             "get": {
                 "operationId": "workspaceTask.index",
-                "description": "The tasks of its active projects (of any project when `project` names one): open ones\nsoonest due first, undated last; done ones most recently done first. Filters:\n`status=open|done|all` (open by default), `assignee=me|none|{user id}`, `stage`,\n`overdue=1`, `project={id}`. `per_page` (max 100) for pages.",
+                "description": "The tasks of its active projects (of any project when `project` names one): open ones\nsoonest due first, undated last; done ones most recently done first. Filters:\n`status=open|done|all|todo|in_progress` (open by default), `done_days` (with `all`),\n`assignee=me|none|{user id}`, `stage`, `overdue=1`, `project={id}`. `per_page` (max 100) for pages.",
                 "summary": "List a client's tasks",
                 "tags": [
                     "WorkspaceTask"
@@ -7250,14 +7370,26 @@
                     {
                         "name": "status",
                         "in": "query",
-                        "description": "open (the default), done, or all.",
+                        "description": "open (the default: not done), done, all, or one open column (todo, in_progress).",
                         "schema": {
                             "type": "string",
                             "enum": [
                                 "open",
                                 "done",
-                                "all"
+                                "all",
+                                "todo",
+                                "in_progress"
                             ]
+                        }
+                    },
+                    {
+                        "name": "done_days",
+                        "in": "query",
+                        "description": "With status=all: done tasks only from the last N days (the board's Done column).",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 365
                         }
                     },
                     {
@@ -11878,6 +12010,10 @@
                             "null"
                         ]
                     },
+                    "status": {
+                        "description": "The board's column; wins over `done`, the older yes/no, which is still accepted.",
+                        "$ref": "#/components/schemas/TaskStatus"
+                    },
                     "done": {
                         "type": "boolean"
                     }
@@ -12256,6 +12392,9 @@
                     "title": {
                         "type": "string"
                     },
+                    "status": {
+                        "$ref": "#/components/schemas/TaskStatus"
+                    },
                     "stage": {
                         "anyOf": [
                             {
@@ -12322,6 +12461,7 @@
                     "id",
                     "deliverable_id",
                     "title",
+                    "status",
                     "stage",
                     "due_on",
                     "assignee",
@@ -12330,6 +12470,16 @@
                     "done_by"
                 ],
                 "title": "TaskResource"
+            },
+            "TaskStatus": {
+                "type": "string",
+                "description": "Where a task stands: the columns of the task board. Each belongs to one of three fixed groups (TaskStatusGroup), as in Jira or Linear, so filters and counts (\"open\", \"done\", overdue) read the group and still hold when an agency's own columns (\"In review\", \"With client\") come later. Done is also `tasks.done_at` (with `done_by`); Task::setStatus keeps the two in step.\n",
+                "enum": [
+                    "todo",
+                    "in_progress",
+                    "done"
+                ],
+                "title": "TaskStatus"
             },
             "TemplateResource": {
                 "type": "object",
@@ -13625,6 +13775,10 @@
                             "null"
                         ]
                     },
+                    "status": {
+                        "description": "The board's column; wins over `done`, the older yes/no, which is still accepted.",
+                        "$ref": "#/components/schemas/TaskStatus"
+                    },
                     "done": {
                         "type": "boolean"
                     }
@@ -14083,6 +14237,9 @@
                     "title": {
                         "type": "string"
                     },
+                    "status": {
+                        "$ref": "#/components/schemas/TaskStatus"
+                    },
                     "stage": {
                         "anyOf": [
                             {
@@ -14144,6 +14301,21 @@
                             "name"
                         ]
                     },
+                    "workspace": {
+                        "type": "object",
+                        "properties": {
+                            "slug": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "slug",
+                            "name"
+                        ]
+                    },
                     "project": {
                         "type": "object",
                         "properties": {
@@ -14188,12 +14360,14 @@
                 "required": [
                     "id",
                     "title",
+                    "status",
                     "stage",
                     "due_on",
                     "assignee",
                     "done",
                     "done_at",
                     "done_by",
+                    "workspace",
                     "project",
                     "deliverable"
                 ],
