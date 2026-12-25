@@ -87,6 +87,8 @@ export const useMoveTask = (agency: string) => {
   const lists = (task: WorkspaceTask) => [taskKeys.agency(agency), taskKeys.all(agency, task.workspace.slug)]
   return useMutation({
     mutationKey,
+    // One move after another, so the server ends where the last move put the card.
+    scope: { id: mutationKey.join(':') },
     mutationFn: ({ task, status }: { task: WorkspaceTask; status: TaskStatus }) =>
       apiFetch(`${workspacePath(agency, task.workspace.slug)}/projects/${task.project.id}/tasks/${task.id}`, { method: 'PATCH', ...jsonBody({ status }) }),
     onMutate: async ({ task, status }) => {
@@ -100,7 +102,10 @@ export const useMoveTask = (agency: string) => {
       }
       return { before }
     },
-    onError: (_e, _v, context) => context?.before.forEach(([key, rows]) => queryClient.setQueryData(key, rows)),
+    // With later moves on their way, keep what they show: the refetch after the last puts it right.
+    onError: (_e, _v, context) => {
+      if (queryClient.isMutating({ mutationKey }) === 1) context?.before.forEach(([key, rows]) => queryClient.setQueryData(key, rows))
+    },
     onSettled: () => {
       if (queryClient.isMutating({ mutationKey }) !== 1) return
       const slugs = [...touched.current]

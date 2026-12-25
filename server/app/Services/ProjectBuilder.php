@@ -3,11 +3,13 @@
 namespace App\Services;
 
 use App\Enums\DeliverableStatus;
+use App\Enums\WorkStage;
 use App\Models\Deliverable;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Projects\TaskDependencies;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +39,8 @@ class ProjectBuilder
     /**
      * A deliverable with its tasks: the kind's checklist (config/projects.php; on unless
      * `checklist` is false, or tasks are given and it is not asked for), then the tasks given.
-     * A task with a stage and no date takes the project's date for that stage.
+     * A task with a stage and no date takes the project's date for that stage, and waits on the
+     * tasks of the stage before it (waitByStage).
      *
      * @param  array<string, mixed>  $data
      */
@@ -56,9 +59,10 @@ class ProjectBuilder
                 ...($checklist ? config("projects.checklists.{$deliverable->kind->value}", []) : []),
                 ...$given,
             ];
+            $byStage = []; // stage => ids of its new tasks
             foreach (array_values($tasks) as $position => $task) {
                 $stage = $task['stage'] ?? null;
-                $project->tasks()->create([
+                $created = $project->tasks()->create([
                     'deliverable_id' => $deliverable->id,
                     'title' => $task['title'],
                     'stage' => $stage,
@@ -66,10 +70,41 @@ class ProjectBuilder
                     'assignee_id' => $task['assignee_id'] ?? null,
                     'position' => $position,
                 ]);
+                if ($stage !== null) {
+                    $byStage[$stage instanceof WorkStage ? $stage->value : $stage][] = $created->id;
+                }
             }
+            self::waitByStage($byStage);
 
             return $deliverable;
         });
+    }
+
+    /**
+     * The stage defaults: each new task waits on the new tasks of the nearest earlier stage that has
+     * any (design on copy, build on design, review on build; a form's review on its build). Only the
+     * tasks made together, and at most the last TaskDependencies::MAX of a stage; people change it after,
+     * and tasks added later wait on nothing by default.
+     *
+     * @param  array<string, list<int>>  $byStage
+     */
+    private static function waitByStage(array $byStage): void
+    {
+        $earlier = [];
+        $waits = [];
+        foreach (WorkStage::cases() as $stage) {
+            $ids = $byStage[$stage->value] ?? [];
+            foreach ($ids as $id) {
+                foreach ($earlier as $blocker) {
+                    $waits[] = ['task_id' => $id, 'depends_on_id' => $blocker];
+                }
+            }
+            if ($ids !== []) {
+                // No more than anyone could save by hand, so the list stays editable.
+                $earlier = array_slice($ids, -TaskDependencies::MAX);
+            }
+        }
+        DB::table('task_dependencies')->insert($waits);
     }
 
     /** Does this change sign the deliverable off, or take a sign-off back? */

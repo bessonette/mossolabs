@@ -31,7 +31,7 @@ export function AddDeliverableDialog({ open, onOpenChange, ...props }: AddDelive
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add a deliverable</DialogTitle>
-          <DialogDescription>Something the client is owed. It starts planned, with its kind's checklist.</DialogDescription>
+          <DialogDescription>Something the client is owed. It starts planned, with its kind's checklist: each task waits on the stage before it.</DialogDescription>
         </DialogHeader>
         {open && <AddDeliverableForm onCancel={() => onOpenChange(false)} {...props} />}
       </DialogContent>

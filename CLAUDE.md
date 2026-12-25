@@ -381,6 +381,9 @@ navigates away).
     is open the task is `blocked` (`blocked_by` in the lists, `?blocked=1` filters), a flag that never stops a
     move; `due_before_blocker` says its date is before one of theirs. Deleting a task drops it from every list;
     a clone keeps who waits on whom. Saves go through `TaskWriter::save` (the API and `save-task` share it).
+    **Stage defaults:** the tasks made with a new deliverable (its checklist and any given) each wait on that
+    deliverable's tasks of the nearest earlier stage that has any (`ProjectBuilder::waitByStage`: design on copy,
+    build on design, review on build); tasks added later and tasks already there are left alone.
     In the project's checklist, each task's "Waits on" menu offers the project's tasks and disables the ones
     that would make a loop (`waitersOf`, `lib/projects/tasks.ts`).
   - **Deliverables and tasks are counted apart, always.** A `Deliverable` is a concrete thing owed (an email, a

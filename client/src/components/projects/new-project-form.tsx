@@ -120,7 +120,7 @@ export function NewProjectForm({ people, onSubmit, onCancel, error, isPending, i
         </div>
       </Section>
 
-      <Section title="Stage dates" description="Each deliverable's checklist tasks take the date of their stage.">
+      <Section title="Stage dates" description="Each deliverable's checklist tasks take the date of their stage, and wait on the stage before.">
         <StageDates value={stageDates} onChange={setStageDates} />
       </Section>
 

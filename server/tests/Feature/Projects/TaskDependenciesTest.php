@@ -132,4 +132,52 @@ class TaskDependenciesTest extends TestCase
         $this->assertSame([$tasks['Write the copy']['id']], $tasks['Build it']['waits_on']);
         $this->assertSame([], $tasks['Write the copy']['waits_on']);
     }
+
+    public function test_a_new_deliverables_tasks_wait_on_the_stage_before(): void
+    {
+        $old = $this->task('Already here', ['stage' => 'copy']);
+        $deliverables = "/api/agencies/northwind-studio/workspaces/aurora-coffee/projects/{$this->project->id}/deliverables";
+        $waits = fn (int $deliverable) => Task::where('deliverable_id', $deliverable)->with('blockers')->orderBy('position')->get()
+            ->mapWithKeys(fn (Task $t) => [$t->title => $t->blockers->pluck('title')->sort()->values()->all()])->all();
+
+        $email = $this->postJson($deliverables, ['name' => 'Welcome', 'kind' => 'email'])->assertCreated();
+        $this->assertSame([
+            'Write the copy' => [],
+            'Design the email' => ['Write the copy'],
+            'Build the email' => ['Design the email'],
+            'QA and internal review' => ['Build the email'],
+        ], $waits($email->json('id')));
+
+        // A missing stage is skipped: a form's test waits on its build, a graphic's review on its design.
+        $form = $this->postJson($deliverables, ['name' => 'Sign-up', 'kind' => 'form'])->assertCreated();
+        $this->assertSame(['Build the form' => [], 'Test a submission' => ['Build the form']], $waits($form->json('id')));
+
+        // Tasks given with a new project's deliverable are wired the same way; one without a stage waits on
+        // nothing and holds nothing up.
+        $project = $this->postJson('/api/agencies/northwind-studio/workspaces/aurora-coffee/projects', ['name' => 'Press', 'deliverables' => [
+            ['name' => 'Press kit', 'kind' => 'other', 'tasks' => [
+                ['title' => 'Draft', 'stage' => 'copy'],
+                ['title' => 'Facts', 'stage' => 'copy'],
+                ['title' => 'Call the printer'],
+                ['title' => 'Check it', 'stage' => 'review'],
+            ]],
+        ]])->assertCreated();
+        $this->assertSame(['Draft' => [], 'Facts' => [], 'Call the printer' => [], 'Check it' => ['Draft', 'Facts']], $waits($project->json('deliverables.0.id')));
+
+        // At most as many as a person could save, so the list stays editable.
+        $many = $this->postJson('/api/agencies/northwind-studio/workspaces/aurora-coffee/projects', ['name' => 'Big', 'deliverables' => [
+            ['name' => 'Long read', 'kind' => 'other', 'tasks' => [
+                ...array_map(fn ($n) => ['title' => "Section {$n}", 'stage' => 'copy'], range(1, 25)),
+                ['title' => 'Lay it out', 'stage' => 'design'],
+            ]],
+        ]])->assertCreated();
+        $layout = Task::where('deliverable_id', $many->json('deliverables.0.id'))->where('title', 'Lay it out')->sole();
+        $this->assertCount(20, $layout->blockers);
+        $this->assertFalse($layout->blockers->contains('title', 'Section 5'));
+
+        // Tasks already there are left alone, and a task added later waits on nothing.
+        $this->assertSame([], $old->blockers()->pluck('tasks.id')->all());
+        $this->postJson($this->base, ['title' => 'Late design', 'stage' => 'design', 'deliverable_id' => $email->json('id')])->assertCreated()
+            ->assertJsonPath('waits_on', []);
+    }
 }
