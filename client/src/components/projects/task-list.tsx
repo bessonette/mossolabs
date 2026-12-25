@@ -61,7 +61,7 @@ export function TaskList({ tasks, people, onToggle, onUpdate, onDelete, onAdd, w
             // From the project as cached, so a tick elsewhere shows here at once.
             const open = task.done ? [] : (waitable ?? []).filter((o) => task.waits_on.includes(o.id) && !o.done)
             return (
-              <li key={task.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-1.5">
+              <li key={task.id} id={`task-${task.id}`} className="flex scroll-mt-24 flex-wrap items-center gap-x-3 gap-y-1.5 py-1.5 transition-colors duration-700">
                 <div className="min-w-48 flex-1">
                   <TaskCheck task={task} disabled={disabled} onToggle={onToggle} />
                   {open.length > 0 && <WaitsOn tasks={open} className="mt-0.5 ml-6.5" />}

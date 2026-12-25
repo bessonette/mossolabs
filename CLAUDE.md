@@ -530,7 +530,9 @@ The Tailwind skill is pinned in `server/.ai/skills/` (Boost only auto-installs i
   Full-height pages (the editors) have no sidebar.
 - **Task boards** (`/a/{agency}/tasks`, every client; `/w/{client}/tasks`, one): `TaskBoard` (To do, In progress, and
   Done for the last `BOARD_DONE_DAYS`), or a list of open tasks (`?view=list`). A card moves by native drag and drop
-  or from its menu (the keyboard's way; its menu button keeps the focus). `useMoveTask` PATCHes `status` and
+  or from its menu (the keyboard's way; its menu button keeps the focus). A click on a card opens its project at
+  that task (`#task-{id}`; the project page scrolls to it and focuses its tick box): the title link's `::after`
+  covers the card, and whatever has a tooltip or a control sits above it (`relative z-10`). `useMoveTask` PATCHes `status` and
   updates every cached list at once (`movedTask`, `lib/projects/tasks.ts`); the agency board's key sits under
   `['agencies', slug, 'projects']`, so any project or task change refreshes it. Filters are `TaskFilterBar`, kept in
   the URL.

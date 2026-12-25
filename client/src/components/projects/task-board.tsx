@@ -24,7 +24,8 @@ export interface TaskBoardProps {
 
 /**
  * Tasks in columns, To do, In progress, Done: drag a card to another column, or move it from its
- * menu (the way for a keyboard). Each card links to its project, where it is assigned and dated.
+ * menu (the way for a keyboard). A click on a card opens its project at that task, where it is
+ * assigned and dated.
  */
 export function TaskBoard({ agency, tasks, onMove, doneDays, showClient, disabled, className }: TaskBoardProps) {
   const root = useRef<HTMLDivElement>(null)
@@ -139,15 +140,24 @@ function TaskCard({ agency, task, showClient, disabled, dragging, onDragStart, o
         onDragStart()
       }}
       onDragEnd={onDragEnd}
-      className={cn('border bg-background p-3 text-sm', !disabled && 'cursor-grab active:cursor-grabbing', dragging && 'opacity-50')}
+      className={cn('relative border bg-background p-3 text-sm transition-colors hover:bg-accent', dragging && 'opacity-50')}
     >
       <div className="flex items-start gap-2">
         <p id={titleId} className={cn('min-w-0 flex-1 font-medium', task.done && 'text-muted-foreground line-through')}>
-          {task.title}
+          {/* Opens the project at this task; its ::after covers the card, so a click anywhere opens it and a drag still moves it. */}
+          <Link
+            to="/a/$agency/w/$workspace/projects/$project"
+            params={{ agency, workspace: task.workspace.slug, project: String(task.project.id) }}
+            hash={`task-${task.id}`}
+            draggable={false}
+            className="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none"
+          >
+            {task.title}
+          </Link>
         </p>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="icon-sm" className="-mt-1 -mr-1.5" aria-label={`Move ${task.title}`} data-task-menu={task.id} disabled={disabled}>
+            <Button type="button" variant="ghost" size="icon-sm" className="relative z-10 -mt-1 -mr-1.5" aria-label={`Move ${task.title}`} data-task-menu={task.id} disabled={disabled}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
@@ -163,28 +173,22 @@ function TaskCard({ agency, task, showClient, disabled, dragging, onDragStart, o
       </div>
       <div className="mt-1 text-xs text-muted-foreground">
         {showClient && <span className="text-foreground">{task.workspace.name} · </span>}
-        <Link
-          to="/a/$agency/w/$workspace/projects/$project"
-          params={{ agency, workspace: task.workspace.slug, project: String(task.project.id) }}
-          draggable={false}
-          className="underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
-        >
-          {task.project.name}
-        </Link>
+        {task.project.name}
         {task.project.code && <span className="ml-1 font-mono">{task.project.code}</span>}
         <div>{task.deliverable ? task.deliverable.name : 'The project'}</div>
       </div>
-      {task.blocked_by.length > 0 && <WaitsOn tasks={task.blocked_by} className="mt-2" />}
+      {/* Above the card's link, so their tooltips still show on hover. */}
+      {task.blocked_by.length > 0 && <WaitsOn tasks={task.blocked_by} className="relative z-10 mt-2 w-fit" />}
       <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
         {task.stage && <span className="font-mono text-[11px] tracking-wider uppercase">{WORK_STAGE_LABELS[task.stage]}</span>}
         <span className="min-w-0 truncate">{task.assignee?.name ?? 'Unassigned'}</span>
         {task.done_at ? (
-          <span className="ml-auto tabular-nums" title={task.done_by ? `Done by ${task.done_by.name}` : undefined}>
+          <span className="relative z-10 ml-auto tabular-nums" title={task.done_by ? `Done by ${task.done_by.name}` : undefined}>
             {`Done ${fmtDate(task.done_at)}`}
           </span>
         ) : (
           task.due_on && (
-            <span className={cn('ml-auto tabular-nums', late && 'text-destructive')} title={late ? 'Past its due date' : undefined}>
+            <span className={cn('relative z-10 ml-auto tabular-nums', late && 'text-destructive')} title={late ? 'Past its due date' : undefined}>
               {fmtDay(task.due_on)}
             </span>
           )

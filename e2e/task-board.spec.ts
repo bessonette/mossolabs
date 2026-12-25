@@ -78,8 +78,13 @@ test('a client’s tasks: the board by default, the list a click away, and statu
   await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.getByRole('checkbox', { name: 'Build the email' })).toBeChecked()
 
+  // A click on a card opens its project at that task.
+  await page.getByRole('button', { name: 'Board' }).click()
+  await card(page, 'Write the intro').click()
+  await expect(page).toHaveURL(new RegExp(`/projects/${ws.project.id}#task-\\d+$`))
+  await expect(page.getByRole('checkbox', { name: 'Write the intro' })).toBeFocused()
+
   // The project's checklist sets the same status.
-  await page.goto(`/a/${owner.agency.slug}/w/${ws.slug}/projects/${ws.project.id}`)
   const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/tasks/'))
   await page.getByLabel('Status of Write the intro').selectOption('in_progress')
   expect((await saved).ok()).toBeTruthy()

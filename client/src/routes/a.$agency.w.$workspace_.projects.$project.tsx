@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, Copy, PackagePlus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
@@ -121,6 +121,19 @@ function ProjectView({
     onAdd: (title: string) => addTask.mutate({ title, deliverable_id: deliverableId }, { onError: toastError }),
   })
   const projectTasks = taskHandlers(null)
+
+  // Opened from a task board (`#task-{id}`): bring that task into view, mark it a moment, and give its
+  // tick box the focus. Here, not by the router: the project loads after the navigation.
+  const { hash } = useLocation()
+  useEffect(() => {
+    const row = hash.startsWith('task-') ? document.getElementById(hash) : null
+    if (!row) return
+    row.scrollIntoView({ block: 'center' })
+    row.querySelector<HTMLInputElement>('input[type="checkbox"]')?.focus({ preventScroll: true })
+    row.classList.add('bg-accent')
+    const timer = setTimeout(() => row.classList.remove('bg-accent'), 1500)
+    return () => clearTimeout(timer)
+  }, [hash])
   const waitable = waitOptions(project)
 
   return (
