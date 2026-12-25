@@ -1,4 +1,4 @@
-import { Mail, Trash2 } from 'lucide-react'
+import { Link2, Mail, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { Goal } from '@/lib/api-client/types'
@@ -12,12 +12,14 @@ export interface GoalTableProps {
   onEdit: (goal: Goal) => void
   /** Opens its email image. */
   onEmail?: (goal: Goal) => void
+  /** Opens its update links (the client changes its numbers without an account). */
+  onLinks?: (goal: Goal) => void
   onDelete: (goal: Goal) => void
   className?: string
 }
 
 /** A client's goals: name (opens it to update the number), how far along, the pop-ups that show it, opens in emails. */
-export function GoalTable({ goals, onEdit, onEmail, onDelete, className }: GoalTableProps) {
+export function GoalTable({ goals, onEdit, onEmail, onLinks, onDelete, className }: GoalTableProps) {
   return (
     <div className={cn('rounded-xl border', className)}>
       <Table>
@@ -64,6 +66,11 @@ export function GoalTable({ goals, onEdit, onEmail, onDelete, className }: GoalT
               <TableCell className="hidden text-right tabular-nums text-muted-foreground sm:table-cell">{fmtNum(g.opens_30d)}</TableCell>
               <TableCell className="pr-4">
                 <div className="flex justify-end gap-1">
+                  {onLinks && (
+                    <Button variant="ghost" size="icon-sm" onClick={() => onLinks(g)} aria-label={`Update links for ${g.name}`} title="Update links">
+                      <Link2 />
+                    </Button>
+                  )}
                   {onEmail && (
                     <Button variant="ghost" size="icon-sm" onClick={() => onEmail(g)} aria-label={`Email image of ${g.name}`} title="Email image">
                       <Mail />

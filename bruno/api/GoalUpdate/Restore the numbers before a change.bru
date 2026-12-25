@@ -1,0 +1,32 @@
+meta {
+  name: Restore the numbers before a change
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/goals/:goal/updates/:update/restore
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The goal ID')
+  goal: 
+  @description('The update ID')
+  update: 
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  Sets back what this change changed (the total, the supporter count, or both) to what it was
+  before, leaving the other alone, and records that as a change of its own (201). 422 when the
+  goal already has those numbers.
+}

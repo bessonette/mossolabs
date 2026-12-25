@@ -7,7 +7,7 @@ const meta = {
   title: 'Popups/GoalTable',
   component: GoalTable,
   tags: ['autodocs'],
-  args: { goals: goalsFixture, onEdit: fn(), onEmail: fn(), onDelete: fn() },
+  args: { goals: goalsFixture, onEdit: fn(), onEmail: fn(), onLinks: fn(), onDelete: fn() },
 } satisfies Meta<typeof GoalTable>
 export default meta
 type Story = StoryObj<typeof meta>

@@ -88,7 +88,17 @@ class GoalController extends Controller
         if ($goal->isDirty(Goal::LOOK) && GoalOpens::inEmails($goal)) {
             $this->ensureManager($workspace, 'This goal is in emails opened in the last 30 days, so only owners and admins change how its image looks. You can change its numbers.');
         }
+        $before = ['current' => $goal->getOriginal('current'), 'supporters' => $goal->getOriginal('supporters')];
         $goal->save();
+        // New numbers go in the goal's history beside those from update links, so a restore there
+        // knows what came after it.
+        if ($goal->wasChanged(['current', 'supporters'])) {
+            $goal->updates()->create([
+                'user_id' => $request->user()->id,
+                'current_before' => $before['current'], 'current_after' => $goal->current,
+                'supporters_before' => $before['supporters'], 'supporters_after' => $goal->supporters,
+            ]);
+        }
 
         return $this->resource($workspace, $goal);
     }

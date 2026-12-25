@@ -1,0 +1,28 @@
+meta {
+  name: List a goal's changes
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/goals/:goal/updates
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The goal ID')
+  goal: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  The last 20, newest first: each through a client's link or a restore in the app.
+}

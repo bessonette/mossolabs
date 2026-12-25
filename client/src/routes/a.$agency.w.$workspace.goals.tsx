@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Plus, Target } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { GoalLinksDialog } from '@/components/goals/goal-links-dialog'
 import { GoalDialog } from '@/components/popups/goal-dialog'
 import { GoalEmailDialog } from '@/components/popups/goal-email-dialog'
 import { GoalTable } from '@/components/popups/goal-table'
@@ -10,12 +11,16 @@ import { SavedLooks } from '@/components/popups/saved-looks'
 import { EmptyState, ErrorAlert, PageLoader } from '@/components/query-state'
 import { SectionHeader } from '@/components/section-header'
 import { Button } from '@/components/ui/button'
-import { useCanWrite } from '@/hooks/useAgencies'
+import { useAgency, useCanWrite } from '@/hooks/useAgencies'
+import { useCreateGoalLink, useDeleteGoalLink, useGoalLinks, useGoalUpdates, useRestoreGoalUpdate, type GoalLink } from '@/hooks/useGoalLinks'
 import { previewGoalImage, useDeleteLiveElement, useGoals, useSaveGoal, type Goal, type GoalImageLook } from '@/hooks/useLiveElements'
 import { useStyles } from '@/hooks/useStyles'
 import { useFonts } from '@/hooks/useFonts'
 import { useDeleteLook, useLooks, useSaveLook, type Look } from '@/hooks/useLooks'
+import { canManage } from '@/lib/constants'
+import { goalAmount } from '@/lib/embed/live'
 import { plural } from '@/lib/format'
+import { restoreText } from '@/lib/goal-changes'
 import { gifBrandColours, usedByText } from '@/lib/live-elements'
 import { resolveSettings } from '@/lib/mjml/settings'
 
@@ -33,6 +38,7 @@ function GoalsPage() {
   const [editing, setEditing] = useState<Goal | null | undefined>(undefined)
   const [deleting, setDeleting] = useState<Goal | null>(null)
   const [emailing, setEmailing] = useState<Goal | null>(null)
+  const [linking, setLinking] = useState<Goal | null>(null)
   const saveImage = useSaveGoal(agency, workspace)
   const styles = useStyles(agency, workspace)
   const fonts = useFonts(agency, workspace)
@@ -86,7 +92,7 @@ function GoalsPage() {
           description="Money raised, pledges, sign-ups: a number moving towards a target. Make one here, then add it to a pop-up or an email."
         />
       ) : (
-        <GoalTable goals={goals.data} onEdit={setEditing} onEmail={setEmailing} onDelete={setDeleting} />
+        <GoalTable goals={goals.data} onEdit={setEditing} onEmail={setEmailing} onLinks={setLinking} onDelete={setDeleting} />
       )}
 
       {!!looks.data?.length && (
@@ -122,6 +128,7 @@ function GoalsPage() {
           )
         }
       />
+      {linking && <GoalLinks agency={agency} workspace={workspace} goal={goals.data?.find((g) => g.id === linking.id) ?? linking} onClose={() => setLinking(null)} />}
       <GoalEmailDialog
         open={!!emailing}
         onOpenChange={(open) => {
@@ -205,6 +212,68 @@ function GoalsPage() {
             onSuccess: () => {
               toast.success(`Deleted the look “${deletingLook.name}”`)
               setDeletingLook(null)
+            },
+          })
+        }
+      />
+    </>
+  )
+}
+
+/** A goal's update links and recent changes, wired to the API (GoalLinksDialog draws them). */
+function GoalLinks({ agency, workspace, goal, onClose }: { agency: string; workspace: string; goal: Goal; onClose: () => void }) {
+  const manager = canManage(useAgency(agency).data?.role)
+  const links = useGoalLinks(agency, workspace, goal.id)
+  const updates = useGoalUpdates(agency, workspace, goal.id)
+  const create = useCreateGoalLink(agency, workspace, goal.id)
+  const turnOff = useDeleteGoalLink(agency, workspace, goal.id)
+  const restore = useRestoreGoalUpdate(agency, workspace, goal.id)
+  const [turningOff, setTurningOff] = useState<GoalLink | null>(null)
+
+  return (
+    <>
+      <GoalLinksDialog
+        open
+        onOpenChange={(open) => !open && onClose()}
+        goal={goal}
+        links={links.data}
+        updates={updates.data}
+        isLoading={links.isPending || updates.isPending}
+        loadError={links.error ?? updates.error}
+        canManage={manager}
+        created={create.data}
+        onCreate={(body) => create.mutate(body)}
+        createError={create.error}
+        creating={create.isPending}
+        onTurnOff={setTurningOff}
+        onRestore={(u) =>
+          restore.mutate(u.id, {
+            onSuccess: () => toast.success(restoreText(u, (n) => goalAmount(n, goal))),
+          })
+        }
+        restoring={restore.isPending ? (restore.variables ?? null) : null}
+        actionError={restore.error}
+      />
+      <ConfirmDialog
+        open={!!turningOff}
+        onOpenChange={(open) => {
+          if (!open) {
+            setTurningOff(null)
+            turnOff.reset()
+          }
+        }}
+        title="Turn off this link?"
+        description={turningOff ? `The link for “${turningOff.name}” stops working at once. Changes made through it stay in the history.` : undefined}
+        confirmLabel="Turn off link"
+        variant="destructive"
+        isPending={turnOff.isPending}
+        error={turnOff.error}
+        onConfirm={() =>
+          turningOff &&
+          turnOff.mutate(turningOff.id, {
+            onSuccess: () => {
+              toast.success(`Turned off the link for “${turningOff.name}”`)
+              setTurningOff(null)
             },
           })
         }

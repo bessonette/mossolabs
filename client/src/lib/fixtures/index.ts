@@ -7,6 +7,9 @@ import type {
   SubmissionsOverview,
   Font,
   Goal,
+  GoalLink,
+  GoalUpdate,
+  PublicGoal,
   Look,
   Activity,
   Agency,
@@ -1080,3 +1083,35 @@ export const docsFixture: DocSummary[] = [
     updated_by: null,
   },
 ]
+
+export const goalLinksFixture: GoalLink[] = [
+  {
+    id: 2, name: 'Food bank office', url: null, created_by: { id: 2, name: 'Admin User' },
+    expires_at: '2027-01-31T23:59:59.000000Z', expired: false, last_used_at: '2026-12-24T15:10:00.000000Z', created_at: '2026-12-20T09:00:00.000000Z',
+  },
+  {
+    id: 1, name: 'Giving day volunteers', url: null, created_by: { id: 1, name: 'Owner User' },
+    expires_at: '2026-12-01T23:59:59.000000Z', expired: true, last_used_at: null, created_at: '2026-11-20T09:00:00.000000Z',
+  },
+]
+
+/** A link just made: the only answer with its `url`. */
+export const goalLinkCreatedFixture: GoalLink = {
+  ...goalLinksFixture[0], id: 3, name: 'Finance team', url: 'https://app.mossolabs.example/u#Jq8w2Lr5Tz0Kc7Vb1Nx4Hd6Fg9Ys3Pm2Qa8We5Rt', last_used_at: null, expires_at: null,
+}
+
+export const goalUpdatesFixture: GoalUpdate[] = [
+  { id: 4, via: 'app', by: 'Admin User', current_before: 34_000, current_after: 3_400, supporters_before: 41, supporters_after: 41, created_at: '2026-12-24T15:20:00.000000Z' },
+  { id: 3, via: 'link', by: 'Food bank office', current_before: 3_400, current_after: 34_000, supporters_before: 40, supporters_after: 41, created_at: '2026-12-24T15:10:00.000000Z' },
+  { id: 2, via: 'link', by: 'Food bank office', current_before: 3_120, current_after: 3_400, supporters_before: 40, supporters_after: 40, created_at: '2026-12-23T11:00:00.000000Z' },
+]
+
+export const publicGoalFixture: PublicGoal = {
+  agency: 'Northwind Studio',
+  client: 'Aurora Coffee',
+  link: { name: 'Food bank office', expires_at: '2027-01-31T23:59:59.000000Z' },
+  goal: { name: 'Coffee for the food bank', current: 3_400, target: 5_000, start: 0, stretch: [], supporters: 41, format: 'currency', currency: 'USD' },
+  updates: goalUpdatesFixture.map(({ by, current_before, current_after, supporters_before, supporters_after, created_at }, i) => ({
+    by: i === 0 ? 'Northwind Studio' : (by ?? ''), current_before, current_after, supporters_before, supporters_after, created_at,
+  })),
+}

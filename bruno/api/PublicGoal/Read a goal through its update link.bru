@@ -1,0 +1,15 @@
+meta {
+  name: Read a goal through its update link
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/goal-link
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

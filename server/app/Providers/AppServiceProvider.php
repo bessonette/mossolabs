@@ -63,6 +63,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('countdown-image', fn (Request $request) => Limit::perMinute(1200)->by($request->ip()));
         // `throttle:goal-image`: the same for a goal's image (drawn once while the goal is unchanged).
         RateLimiter::for('goal-image', fn (Request $request) => Limit::perMinute(1200)->by($request->ip()));
+        // `throttle:goal-link`: a client's update link, per IP and link (a person saving a number now
+        // and then, or an integration on each donation), and per IP for any link, which bounds guessing.
+        RateLimiter::for('goal-link', fn (Request $request) => [
+            Limit::perMinute(30)->by('l|'.$request->ip().'|'.hash('sha256', (string) $request->bearerToken())),
+            Limit::perMinute(120)->by('i|'.$request->ip()),
+        ]);
         // `throttle:font-file`: fonts for pop-ups on clients' sites; browsers cache them a year.
         RateLimiter::for('font-file', fn (Request $request) => Limit::perMinute(600)->by($request->ip()));
 

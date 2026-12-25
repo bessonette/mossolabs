@@ -3337,6 +3337,328 @@
                 }
             }
         },
+        "/agencies/{agency}/workspaces/{workspace}/goals/{goal}/links": {
+            "get": {
+                "operationId": "goals.links.index",
+                "description": "Newest first. Never includes a link's secret.",
+                "summary": "List a goal's update links",
+                "tags": [
+                    "GoalLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "goal",
+                        "in": "path",
+                        "required": true,
+                        "description": "The goal ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `GoalLinkResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/GoalLinkResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "goals.links.store",
+                "description": "201 with `url`, the link to send the client: shown this once. Owners and admins only (403).",
+                "summary": "Make an update link",
+                "tags": [
+                    "GoalLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "goal",
+                        "in": "path",
+                        "required": true,
+                        "description": "The goal ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreGoalLinkRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`GoalLinkResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoalLinkResource"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/goals/{goal}/links/{link}": {
+            "delete": {
+                "operationId": "goals.links.destroy",
+                "description": "204. The link stops working at once; changes made through it stay in the goal's history.\nOwners and admins only (403).",
+                "summary": "Turn off an update link",
+                "tags": [
+                    "GoalLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "goal",
+                        "in": "path",
+                        "required": true,
+                        "description": "The goal ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "link",
+                        "in": "path",
+                        "required": true,
+                        "description": "The link ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/goals/{goal}/updates": {
+            "get": {
+                "operationId": "goals.updates.index",
+                "description": "The last 20, newest first: each through a client's link or a restore in the app.",
+                "summary": "List a goal's changes",
+                "tags": [
+                    "GoalUpdate"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "goal",
+                        "in": "path",
+                        "required": true,
+                        "description": "The goal ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `GoalUpdateResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/GoalUpdateResource"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/agencies/{agency}/workspaces/{workspace}/goals/{goal}/updates/{update}/restore": {
+            "post": {
+                "operationId": "goals.updates.restore",
+                "description": "Sets back what this change changed (the total, the supporter count, or both) to what it was\nbefore, leaving the other alone, and records that as a change of its own (201). 422 when the\ngoal already has those numbers.",
+                "summary": "Restore the numbers before a change",
+                "tags": [
+                    "GoalUpdate"
+                ],
+                "parameters": [
+                    {
+                        "name": "agency",
+                        "in": "path",
+                        "required": true,
+                        "description": "The agency slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace slug",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "goal",
+                        "in": "path",
+                        "required": true,
+                        "description": "The goal ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "update",
+                        "in": "path",
+                        "required": true,
+                        "description": "The update ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "`GoalUpdateResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoalUpdateResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/invites/{invite}": {
             "get": {
                 "operationId": "invite.show",
@@ -4799,6 +5121,116 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/goal-link": {
+            "get": {
+                "operationId": "goal-link.show",
+                "summary": "Read a goal through its update link",
+                "tags": [
+                    "PublicGoal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`PublicGoalResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicGoalResource"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "put": {
+                "operationId": "goal-link.update",
+                "description": "Send `current` and/or `supporters` (null clears the count). Live pop-ups show the numbers\nwithin a minute, and emails at their next open. 402 while the agency's account is paused.",
+                "summary": "Update a goal through its update link",
+                "tags": [
+                    "PublicGoal"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GoalLinkUpdateRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`PublicGoalResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PublicGoalResource"
+                                }
+                            }
+                        }
+                    },
+                    "402": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -8433,6 +8865,90 @@
                 ],
                 "title": "GoalFormat"
             },
+            "GoalLinkResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "expired": {
+                        "type": "boolean"
+                    },
+                    "last_used_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "url",
+                    "created_by",
+                    "expires_at",
+                    "expired",
+                    "last_used_at",
+                    "created_at"
+                ],
+                "title": "GoalLinkResource"
+            },
+            "GoalLinkUpdateRequest": {
+                "type": "object",
+                "description": "PUT /goal-link: the numbers a client sets through their link. Only the total and the supporter\ncount; the target, stretch targets and look stay the agency's.",
+                "properties": {
+                    "current": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000000000
+                    },
+                    "supporters": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 1000000000000
+                    }
+                },
+                "title": "GoalLinkUpdateRequest"
+            },
             "GoalResource": {
                 "type": "object",
                 "properties": {
@@ -8629,6 +9145,59 @@
                     "updated_at"
                 ],
                 "title": "GoalResource"
+            },
+            "GoalUpdateResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "via": {
+                        "type": "string",
+                        "enum": [
+                            "link",
+                            "app"
+                        ]
+                    },
+                    "by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "current_before": {
+                        "type": "integer"
+                    },
+                    "current_after": {
+                        "type": "integer"
+                    },
+                    "supporters_before": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "supporters_after": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "via",
+                    "by",
+                    "current_before",
+                    "current_after",
+                    "supporters_before",
+                    "supporters_after",
+                    "created_at"
+                ],
+                "title": "GoalUpdateResource"
             },
             "GrantResource": {
                 "type": "object",
@@ -9639,6 +10208,131 @@
                 ],
                 "title": "ProjectSummaryResource"
             },
+            "PublicGoalResource": {
+                "type": "object",
+                "properties": {
+                    "agency": {
+                        "type": "string"
+                    },
+                    "client": {
+                        "type": "string"
+                    },
+                    "link": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "expires_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "expires_at"
+                        ]
+                    },
+                    "goal": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string"
+                            },
+                            "current": {
+                                "type": "integer"
+                            },
+                            "target": {
+                                "type": "integer"
+                            },
+                            "start": {
+                                "type": "integer"
+                            },
+                            "stretch": {
+                                "type": "array",
+                                "items": {
+                                    "type": "integer"
+                                }
+                            },
+                            "supporters": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "format": {
+                                "$ref": "#/components/schemas/GoalFormat"
+                            },
+                            "currency": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "current",
+                            "target",
+                            "start",
+                            "stretch",
+                            "supporters",
+                            "format",
+                            "currency"
+                        ]
+                    },
+                    "updates": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "by": {
+                                    "type": "string"
+                                },
+                                "current_before": {
+                                    "type": "integer"
+                                },
+                                "current_after": {
+                                    "type": "integer"
+                                },
+                                "supporters_before": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "supporters_after": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "created_at": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "by",
+                                "current_before",
+                                "current_after",
+                                "supporters_before",
+                                "supporters_after",
+                                "created_at"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "agency",
+                    "client",
+                    "link",
+                    "goal",
+                    "updates"
+                ],
+                "title": "PublicGoalResource"
+            },
             "RedirectResource": {
                 "type": "object",
                 "properties": {
@@ -10328,6 +11022,27 @@
                     "name"
                 ],
                 "title": "StoreFontRequest"
+            },
+            "StoreGoalLinkRequest": {
+                "type": "object",
+                "description": "POST \u2026/goals/{goal}/links: who the link is for, and when it ends (none: until turned off).",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 80
+                    },
+                    "expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "StoreGoalLinkRequest"
             },
             "StoreGoalRequest": {
                 "type": "object",

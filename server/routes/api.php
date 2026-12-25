@@ -14,11 +14,14 @@ use App\Http\Controllers\Api\DocController;
 use App\Http\Controllers\Api\FontController;
 use App\Http\Controllers\Api\FormSubmissionController;
 use App\Http\Controllers\Api\GoalController;
+use App\Http\Controllers\Api\GoalLinkController;
+use App\Http\Controllers\Api\GoalUpdateController;
 use App\Http\Controllers\Api\InviteController;
 use App\Http\Controllers\Api\LinkCheckController;
 use App\Http\Controllers\Api\LookController;
 use App\Http\Controllers\Api\PopupController;
 use App\Http\Controllers\Api\ProjectController;
+use App\Http\Controllers\Api\PublicGoalController;
 use App\Http\Controllers\Api\StaffController;
 use App\Http\Controllers\Api\StyleController;
 use App\Http\Controllers\Api\TaskController;
@@ -133,6 +136,12 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
             Route::get('popups/{popup}/stats', [PopupController::class, 'stats'])->name('popups.stats');
             Route::post('countdowns/preview', [CountdownController::class, 'preview'])->name('countdowns.preview');
             Route::post('goals/preview', [GoalController::class, 'preview'])->name('goals.preview');
+            // A goal's update links (a client changes its numbers without an account) and its history.
+            Route::get('goals/{goal}/links', [GoalLinkController::class, 'index'])->name('goals.links.index');
+            Route::post('goals/{goal}/links', [GoalLinkController::class, 'store'])->name('goals.links.store');
+            Route::delete('goals/{goal}/links/{link}', [GoalLinkController::class, 'destroy'])->name('goals.links.destroy');
+            Route::get('goals/{goal}/updates', [GoalUpdateController::class, 'index'])->name('goals.updates.index');
+            Route::post('goals/{goal}/updates/{update}/restore', [GoalUpdateController::class, 'restore'])->name('goals.updates.restore');
             Route::get('fonts', [FontController::class, 'index']);
             Route::post('fonts', [FontController::class, 'store']);
             Route::delete('fonts/{font}', [FontController::class, 'destroy']);
@@ -154,6 +163,12 @@ Route::middleware(['auth:sanctum', 'app-token'])->group(function () {
             }
         });
     });
+});
+
+// A client's update link for a goal: public, the secret in the Authorization header (PublicGoalController).
+Route::middleware('throttle:goal-link')->group(function () {
+    Route::get('goal-link', [PublicGoalController::class, 'show'])->name('goal-link.show');
+    Route::put('goal-link', [PublicGoalController::class, 'update'])->name('goal-link.update');
 });
 
 // Staff back office (global users.is_staff; EnsureStaff → 403 "Staff only.").

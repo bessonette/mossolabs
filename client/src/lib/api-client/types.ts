@@ -89,6 +89,11 @@ export type Goal = Schemas['GoalResource']
 export type GoalImageLook = Goal['image']
 export type Font = Schemas['FontResource']
 export type GoalFormat = Schemas['GoalFormat']
+export type GoalLink = Schemas['GoalLinkResource']
+export type GoalUpdate = Schemas['GoalUpdateResource']
+export type PublicGoal = Schemas['PublicGoalResource']
+export type StoreGoalLinkBody = Schemas['StoreGoalLinkRequest']
+export type GoalLinkUpdateBody = Schemas['GoalLinkUpdateRequest']
 /**
  * A client's saved look. Its settings are lib/looks' schema, set keys only (the server checks each
  * key by kind with rules Scramble cannot read, so they are typed here).

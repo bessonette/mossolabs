@@ -1,0 +1,27 @@
+meta {
+  name: Update a goal through its update link
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/goal-link
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "current": 0,
+    "supporters": ""
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Send `current` and/or `supporters` (null clears the count). Live pop-ups show the numbers
+  within a minute, and emails at their next open. 402 while the agency's account is paused.
+}

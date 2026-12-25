@@ -1,0 +1,31 @@
+meta {
+  name: Turn off an update link
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/goals/:goal/links/:link
+  body: none
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The goal ID')
+  goal: 
+  @description('The link ID')
+  link: 
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  204. The link stops working at once; changes made through it stay in the goal's history.
+  Owners and admins only (403).
+}

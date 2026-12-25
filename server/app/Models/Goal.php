@@ -121,6 +121,18 @@ class Goal extends Model
         return $slug;
     }
 
+    /** @return HasMany<GoalLink, $this> */
+    public function links(): HasMany
+    {
+        return $this->hasMany(GoalLink::class);
+    }
+
+    /** @return HasMany<GoalUpdate, $this> */
+    public function updates(): HasMany
+    {
+        return $this->hasMany(GoalUpdate::class);
+    }
+
     /** @return HasMany<GoalStat, $this> */
     public function stats(): HasMany
     {

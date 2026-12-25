@@ -1,0 +1,35 @@
+meta {
+  name: Make an update link
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/agencies/:agency/workspaces/:workspace/goals/:goal/links
+  body: json
+  auth: inherit
+}
+
+params:path {
+  @description('The agency slug')
+  agency: 
+  @description('The workspace slug')
+  workspace: 
+  @description('The goal ID')
+  goal: 
+}
+
+body:json {
+  {
+    "name": "",
+    "expires_at": ""
+  }
+}
+
+assert {
+  res.status: lt 300
+}
+
+docs {
+  201 with `url`, the link to send the client: shown this once. Owners and admins only (403).
+}

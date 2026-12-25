@@ -931,6 +931,93 @@ export interface paths {
         patch: operations["goal.update"];
         trace?: never;
     };
+    "/agencies/{agency}/workspaces/{workspace}/goals/{goal}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a goal's update links
+         * @description Newest first. Never includes a link's secret.
+         */
+        get: operations["goals.links.index"];
+        put?: never;
+        /**
+         * Make an update link
+         * @description 201 with `url`, the link to send the client: shown this once. Owners and admins only (403).
+         */
+        post: operations["goals.links.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/goals/{goal}/links/{link}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Turn off an update link
+         * @description 204. The link stops working at once; changes made through it stay in the goal's history.
+         *     Owners and admins only (403).
+         */
+        delete: operations["goals.links.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/goals/{goal}/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a goal's changes
+         * @description The last 20, newest first: each through a client's link or a restore in the app.
+         */
+        get: operations["goals.updates.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agencies/{agency}/workspaces/{workspace}/goals/{goal}/updates/{update}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore the numbers before a change
+         * @description Sets back what this change changed (the total, the supporter count, or both) to what it was
+         *     before, leaving the other alone, and records that as a change of its own (201). 422 when the
+         *     goal already has those numbers.
+         */
+        post: operations["goals.updates.restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invites/{invite}": {
         parameters: {
             query?: never;
@@ -1269,6 +1356,28 @@ export interface paths {
          *     and every date moves by `shift_days`.
          */
         post: operations["project.clone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goal-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read a goal through its update link */
+        get: operations["goal-link.show"];
+        /**
+         * Update a goal through its update link
+         * @description Send `current` and/or `supporters` (null clears the count). Live pop-ups show the numbers
+         *     within a minute, and emails at their next open. 402 while the agency's account is paused.
+         */
+        put: operations["goal-link.update"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2282,6 +2391,29 @@ export interface components {
          * @enum {string}
          */
         GoalFormat: "number" | "currency";
+        /** GoalLinkResource */
+        GoalLinkResource: {
+            id: number;
+            name: string;
+            url: string | null;
+            created_by: {
+                id: number;
+                name: string;
+            } | null;
+            expires_at: string | null;
+            expired: boolean;
+            last_used_at: string | null;
+            created_at: string;
+        };
+        /**
+         * GoalLinkUpdateRequest
+         * @description PUT /goal-link: the numbers a client sets through their link. Only the total and the supporter
+         *     count; the target, stretch targets and look stay the agency's.
+         */
+        GoalLinkUpdateRequest: {
+            current?: number;
+            supporters?: number | null;
+        };
         /** GoalResource */
         GoalResource: {
             id: number;
@@ -2327,6 +2459,18 @@ export interface components {
             }[];
             created_at: string;
             updated_at: string;
+        };
+        /** GoalUpdateResource */
+        GoalUpdateResource: {
+            id: number;
+            /** @enum {string} */
+            via: "link" | "app";
+            by: string | null;
+            current_before: number;
+            current_after: number;
+            supporters_before: number | null;
+            supporters_after: number | null;
+            created_at: string;
         };
         /** GrantResource */
         GrantResource: {
@@ -2635,6 +2779,33 @@ export interface components {
             }[];
             updated_at: string;
         };
+        /** PublicGoalResource */
+        PublicGoalResource: {
+            agency: string;
+            client: string;
+            link: {
+                name: string;
+                expires_at: string | null;
+            };
+            goal: {
+                name: string;
+                current: number;
+                target: number;
+                start: number;
+                stretch: number[];
+                supporters: number | null;
+                format: components["schemas"]["GoalFormat"];
+                currency: string | null;
+            };
+            updates: {
+                by: string;
+                current_before: number;
+                current_after: number;
+                supporters_before: number | null;
+                supporters_after: number | null;
+                created_at: string;
+            }[];
+        };
         /** RedirectResource */
         RedirectResource: {
             url: string;
@@ -2863,6 +3034,15 @@ export interface components {
              * @enum {unknown}
              */
             licence?: "yes" | "on" | "1" | 1 | "true" | true;
+        };
+        /**
+         * StoreGoalLinkRequest
+         * @description POST …/goals/{goal}/links: who the link is for, and when it ends (none: until turned off).
+         */
+        StoreGoalLinkRequest: {
+            name: string;
+            /** Format: date-time */
+            expires_at?: string | null;
         };
         /**
          * StoreGoalRequest
@@ -5573,6 +5753,161 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "goals.links.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The goal ID */
+                goal: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `GoalLinkResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalLinkResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "goals.links.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The goal ID */
+                goal: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreGoalLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description `GoalLinkResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalLinkResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "goals.links.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The goal ID */
+                goal: number;
+                /** @description The link ID */
+                link: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "goals.updates.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The goal ID */
+                goal: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `GoalUpdateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalUpdateResource"][];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "goals.updates.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The agency slug */
+                agency: string;
+                /** @description The workspace slug */
+                workspace: string;
+                /** @description The goal ID */
+                goal: number;
+                /** @description The update ID */
+                update: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `GoalUpdateResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalUpdateResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "invite.show": {
         parameters: {
             query?: never;
@@ -6339,6 +6674,87 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "goal-link.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `PublicGoalResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicGoalResource"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "goal-link.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GoalLinkUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description `PublicGoalResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicGoalResource"];
+                };
+            };
+            /** @description An error */
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "staff.overview": {

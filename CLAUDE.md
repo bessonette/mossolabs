@@ -327,6 +327,19 @@ navigates away).
     is a manager's. `POST …/goals/preview` draws a draft; the Goals page's "Email image" dialog (`GoalEmailDialog`)
     sets the look, and the Build palette, the image field and exports offer goals beside countdowns
     (`lib/builder/goals.ts`).
+  - **Goal update links** (decided with the user 2026-12-25: the client updates a goal's numbers itself, without an
+    account; integrations wait). A `GoalLink` (`…/goals/{goal}/links`, `GoalLinkController`: everyone who builds lists
+    them, **only managers make and turn them off**, logged by hand on the agency) is `FRONTEND_URL/u#{secret}`: the
+    secret is **after the `#`, never in a path or a query string** (those reach server logs, history and `Referer`).
+    The page (`routes/u.tsx`) sends it as `Authorization: Bearer {secret}` to `GET|PUT /api/goal-link`
+    (`PublicGoalController`, public, `throttle:goal-link`), which an integration can call the same way. Only its
+    sha256 is stored, so it is shown once; optional `expires_at` (410 after it), 404 for anything unknown, never
+    401 (the SPA would log its own user out). It changes the total and supporters only (not the target, stretch
+    targets or look), and not while the agency is read-only (402). Every change to the numbers is a `GoalUpdate` (before
+    and after, the link's name or the person; nothing about a visitor; a year, `model:prune`): through a link or a
+    restore by `GoalUpdater` under a lock on the goal, and a save in the goal's form by `GoalController::update`.
+    `…/goals/{goal}/updates` lists the last 20 and `…/updates/{id}/restore` puts back only what that change changed
+    (anyone who builds). On the Goals page: the link button opens `GoalLinksDialog`.
   - **Fonts** (decided with the user 2026-12-24: bundled fonts, the site's own by name, and the client's uploads).
     A pop-up names one of ours by a family no site uses, first in a stack whose rest is the fallback:
     `'Mosso Anton', Anton, sans-serif` (bundled, `Fonts::WEB`, Latin WOFF2 in `resources/fonts/web`) or
@@ -760,7 +773,7 @@ the client's website (Puck), whose source of truth is its Puck document.
 - **Planned, not built:** client-side approval of a deliverable (clients have no accounts); task dependencies;
   agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; doc history, attachments and agency-wide docs; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
-  (Passport), so an agent connects without a pasted token; MCP tools for styles; goal values from an API or an integration (set by hand today); MCP
+  (Passport), so an agent connects without a pasted token; MCP tools for styles; goal values from an API or an integration (set by hand or through a client's update link today); MCP
   tools for countdowns and goals; ESP sending; sending sign-ups on (webhooks, ESP lists); one Turnstile key of
   ours for every client (needs Cloudflare Enterprise's "any hostname").
   `legacy-platform/` (gitignored) is the previous prototype: take
