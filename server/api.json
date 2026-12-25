@@ -546,6 +546,13 @@
                         }
                     },
                     {
+                        "name": "blocked",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
                         "name": "workspace",
                         "in": "query",
                         "description": "One client, by its slug (one the user can open, else nothing is listed).",
@@ -6294,7 +6301,7 @@
         "/agencies/{agency}/workspaces/{workspace}/projects/{project}/tasks/{task}": {
             "patch": {
                 "operationId": "task.update",
-                "description": "Send only what changes. `status` moves it to a column of the task board (into `done` records\nwho and when); `done: true` / `false`, the older field, finishes or reopens it. Finishing a\ndeliverable's last task does not approve the deliverable.",
+                "description": "Send only what changes. `status` moves it to a column of the task board (into `done` records\nwho and when); `done: true` / `false`, the older field, finishes or reopens it. `waits_on`\nreplaces the tasks of this project it waits on (422 for a loop); while one is open it is\n`blocked`, a flag that never stops a move. Finishing a deliverable's last task does not approve\nthe deliverable.",
                 "summary": "Update a task",
                 "tags": [
                     "Task"
@@ -7412,6 +7419,13 @@
                         "name": "overdue",
                         "in": "query",
                         "description": "Open and due before today.",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "blocked",
+                        "in": "query",
                         "schema": {
                             "type": "boolean"
                         }
@@ -12016,6 +12030,15 @@
                     },
                     "done": {
                         "type": "boolean"
+                    },
+                    "waits_on": {
+                        "type": "array",
+                        "description": "The tasks of this project it waits on: the whole list each time ([] clears it). Loops are\nTaskDependencies' to refuse.",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 20,
+                        "uniqueItems": true
                     }
                 },
                 "required": [
@@ -12455,6 +12478,18 @@
                             "id",
                             "name"
                         ]
+                    },
+                    "waits_on": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        }
+                    },
+                    "blocked": {
+                        "type": "boolean"
+                    },
+                    "due_before_blocker": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -12467,7 +12502,10 @@
                     "assignee",
                     "done",
                     "done_at",
-                    "done_by"
+                    "done_by",
+                    "waits_on",
+                    "blocked",
+                    "due_before_blocker"
                 ],
                 "title": "TaskResource"
             },
@@ -13781,6 +13819,15 @@
                     },
                     "done": {
                         "type": "boolean"
+                    },
+                    "waits_on": {
+                        "type": "array",
+                        "description": "The tasks of this project it waits on: the whole list each time ([] clears it). Loops are\nTaskDependencies' to refuse.",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 20,
+                        "uniqueItems": true
                     }
                 },
                 "title": "UpdateTaskRequest"
@@ -14355,6 +14402,24 @@
                             "id",
                             "name"
                         ]
+                    },
+                    "blocked_by": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "title": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "title"
+                            ]
+                        }
                     }
                 },
                 "required": [
@@ -14369,7 +14434,8 @@
                     "done_by",
                     "workspace",
                     "project",
-                    "deliverable"
+                    "deliverable",
+                    "blocked_by"
                 ],
                 "title": "WorkspaceTaskResource"
             }

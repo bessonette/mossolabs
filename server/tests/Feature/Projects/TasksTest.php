@@ -49,7 +49,7 @@ class TasksTest extends TestCase
 
         // A task of the project alone.
         $kickoff = $this->postJson($this->base, ['title' => 'Kickoff call', 'due_on' => '2027-01-04'])->assertCreated();
-        $this->assertExactKeys(['id', 'deliverable_id', 'title', 'status', 'stage', 'due_on', 'assignee', 'done', 'done_at', 'done_by'], $kickoff);
+        $this->assertExactKeys(['id', 'deliverable_id', 'title', 'status', 'stage', 'due_on', 'assignee', 'done', 'done_at', 'done_by', 'waits_on', 'blocked', 'due_before_blocker'], $kickoff);
         $kickoff->assertJsonPath('deliverable_id', null)->assertJsonPath('done', false)->assertJsonPath('done_by', null);
 
         // A deliverable's task, done on creation.

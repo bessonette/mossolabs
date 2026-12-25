@@ -76,7 +76,7 @@ class SaveDeliverable extends BuilderTool
         }
 
         return [
-            'deliverable' => (new DeliverableResource($deliverable->load(['tasks.assignee', 'tasks.doneBy', 'owner', 'approvedBy', 'template'])))->resolve(),
+            'deliverable' => (new DeliverableResource($deliverable->load(['tasks.assignee', 'tasks.doneBy', 'tasks.blockers', 'owner', 'approvedBy', 'template'])))->resolve(),
             'progress' => $project->load(['tasks', 'deliverables'])->progress(),
             'url' => $this->context->editorUrl($workspace, "/projects/{$project->id}"),
         ];

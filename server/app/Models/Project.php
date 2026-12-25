@@ -88,7 +88,7 @@ class Project extends Model
     /** Everything ProjectResource reads. */
     public function loadForResource(): static
     {
-        return $this->load(['workspace', 'owner', 'tasks.assignee', 'tasks.doneBy', 'deliverables.owner', 'deliverables.approvedBy', 'deliverables.template']);
+        return $this->load(['workspace', 'owner', 'tasks.assignee', 'tasks.doneBy', 'tasks.blockers', 'deliverables.owner', 'deliverables.approvedBy', 'deliverables.template']);
     }
 
     /**

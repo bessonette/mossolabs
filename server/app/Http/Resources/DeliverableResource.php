@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * A deliverable with its tasks. `flags` say where the tasks and the status disagree
- * (Deliverable::flags). Load `tasks.assignee`, `tasks.doneBy`, `owner`, `approvedBy`, `template`.
+ * (Deliverable::flags). Load `tasks.assignee`, `tasks.doneBy`, `tasks.blockers`, `owner`, `approvedBy`, `template`.
  *
  * @mixin Deliverable
  */

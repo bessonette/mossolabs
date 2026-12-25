@@ -36,6 +36,7 @@ class ListTasksRequest extends FormRequest
             'stage' => ['sometimes', Rule::enum(WorkStage::class)],
             // Open and due before today.
             'overdue' => ['sometimes', 'boolean'],
+            'blocked' => ['sometimes', 'boolean'],
             // One project of this workspace, whatever its status.
             'project' => ['sometimes', 'integer'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],

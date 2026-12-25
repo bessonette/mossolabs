@@ -110,8 +110,8 @@ class ProjectBuilder
     }
 
     /**
-     * A new project shaped like $source: its deliverables and tasks with who they belong to,
-     * nothing done, nothing signed off, no brief, no template links. Every date moves by
+     * A new project shaped like $source: its deliverables and tasks with who they belong to and
+     * which waits on which, nothing done, nothing signed off, no brief, no template links. Every date moves by
      * `shift_days`.
      *
      * @param  array{name: string, code?: ?string, shift_days?: int}  $data
@@ -130,14 +130,17 @@ class ProjectBuilder
                 'stage_dates' => array_map(fn (string $date) => $move(Carbon::parse($date)), $source->stage_dates),
             ]);
 
-            $copyTask = fn (Task $task, ?int $deliverableId) => $project->tasks()->create([
-                'deliverable_id' => $deliverableId,
-                'title' => $task->title,
-                'stage' => $task->stage,
-                'due_on' => $move($task->due_on),
-                'assignee_id' => $task->assignee_id,
-                'position' => $task->position,
-            ]);
+            $copies = []; // source task id => its copy's id
+            $copyTask = function (Task $task, ?int $deliverableId) use ($project, $move, &$copies) {
+                $copies[$task->id] = $project->tasks()->create([
+                    'deliverable_id' => $deliverableId,
+                    'title' => $task->title,
+                    'stage' => $task->stage,
+                    'due_on' => $move($task->due_on),
+                    'assignee_id' => $task->assignee_id,
+                    'position' => $task->position,
+                ])->id;
+            };
 
             $tasks = $source->tasks()->get()->groupBy(fn (Task $task) => $task->deliverable_id ?? 0);
             foreach ($source->deliverables()->get() as $deliverable) {
@@ -152,6 +155,12 @@ class ProjectBuilder
             foreach ($tasks->get(0, []) as $task) {
                 $copyTask($task, null);
             }
+
+            // Who waits on whom, between the copies.
+            $waits = DB::table('task_dependencies')->whereIn('task_id', array_keys($copies))->get(['task_id', 'depends_on_id'])
+                ->filter(fn ($w) => isset($copies[$w->depends_on_id]))
+                ->map(fn ($w) => ['task_id' => $copies[$w->task_id], 'depends_on_id' => $copies[$w->depends_on_id]]);
+            DB::table('task_dependencies')->insert($waits->values()->all());
 
             return $project;
         });

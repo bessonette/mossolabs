@@ -9,6 +9,7 @@ use App\Enums\TaskStatus;
 use App\Enums\WorkStage;
 use App\Models\Project;
 use App\Models\Workspace;
+use App\Services\Projects\TaskDependencies;
 use Illuminate\Validation\Rule;
 
 /**
@@ -85,6 +86,10 @@ class ProjectRules
             // The board's column; wins over `done`, the older yes/no, which is still accepted.
             'status' => ['sometimes', Rule::enum(TaskStatus::class)],
             'done' => ['sometimes', 'boolean'],
+            // The tasks of this project it waits on: the whole list each time ([] clears it). Loops are
+            // TaskDependencies' to refuse.
+            'waits_on' => ['sometimes', 'array', 'max:'.TaskDependencies::MAX],
+            'waits_on.*' => ['integer', 'distinct', Rule::exists('tasks', 'id')->where('project_id', $project->id)],
         ];
     }
 

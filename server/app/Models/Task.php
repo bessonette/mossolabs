@@ -9,12 +9,15 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * A piece of work: for one deliverable, or for the project alone (`deliverable_id` null, a
  * kickoff call). `status` is its column on the task board (TaskStatus); done is also `done_at`, with
- * who finished it, and setStatus keeps the two in step.
+ * who finished it, and setStatus keeps the two in step. It may wait on other tasks of its project
+ * (`blockers`): while one of those is open it is blocked, a flag and never a lock.
  *
  * @property int $id
  * @property int $project_id
@@ -64,6 +67,42 @@ class Task extends Model
     public function doneBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'done_by');
+    }
+
+    /**
+     * The tasks this one waits on, all of its project (TaskDependencies::sync sets them).
+     *
+     * @return BelongsToMany<Task, $this>
+     */
+    public function blockers(): BelongsToMany
+    {
+        return $this->belongsToMany(Task::class, 'task_dependencies', 'task_id', 'depends_on_id');
+    }
+
+    /**
+     * The tasks that wait on this one.
+     *
+     * @return BelongsToMany<Task, $this>
+     */
+    public function dependents(): BelongsToMany
+    {
+        return $this->belongsToMany(Task::class, 'task_dependencies', 'depends_on_id', 'task_id');
+    }
+
+    /**
+     * What it still waits on: its unfinished blockers (none once it is done itself). Needs `blockers`.
+     *
+     * @return Collection<int, Task>
+     */
+    public function openBlockers(): Collection
+    {
+        return $this->done_at ? collect() : $this->blockers->whereNull('done_at')->sortBy('id')->values()->toBase();
+    }
+
+    /** Open and due before something it waits on is due: one of the two dates is wrong. Needs `blockers`. */
+    public function dueBeforeBlocker(): bool
+    {
+        return $this->due_on !== null && $this->openBlockers()->contains(fn (Task $b) => $b->due_on !== null && $b->due_on->gt($this->due_on));
     }
 
     /** Moves it to a column; into Done records who and when, out of Done clears them. */

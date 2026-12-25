@@ -7,14 +7,13 @@ use App\Enums\WorkStage;
 use App\Http\Requests\Projects\ProjectRules;
 use App\Http\Resources\TaskResource;
 use App\Mcp\Tools\Concerns\WorksOnProjects;
-use App\Models\Task;
+use App\Services\Projects\TaskWriter;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Server\Attributes\Description;
 
-#[Description('Add a task to a project, or update one when `id` is given (send only what changes). `deliverable_id` puts it under a deliverable; without one it is a task of the project alone. `status` moves it on the task board (todo, in_progress, done); `done: true` / `false` also finishes or reopens it. Ticking the last task of a deliverable does not approve the deliverable: put it in review with save-deliverable.')]
+#[Description('Add a task to a project, or update one when `id` is given (send only what changes). `deliverable_id` puts it under a deliverable; without one it is a task of the project alone. `status` moves it on the task board (todo, in_progress, done); `done: true` / `false` also finishes or reopens it. `waits_on` lists tasks of the same project it waits on (copy before design, design before build): until those are done it shows as blocked, but nothing stops it moving. Ticking the last task of a deliverable does not approve the deliverable: put it in review with save-deliverable.')]
 class SaveTask extends BuilderTool
 {
     use WorksOnProjects;
@@ -32,6 +31,8 @@ class SaveTask extends BuilderTool
             'assignee_id' => $schema->integer()->description('An id from the `people` of list-projects.'),
             'status' => $schema->string()->enum(array_column(TaskStatus::cases(), 'value')),
             'done' => $schema->boolean(),
+            'waits_on' => $schema->array()->items($schema->integer())
+                ->description('Ids of tasks of this project it waits on (replaces the list; [] clears it). Soft: a waiting task is flagged as blocked, never locked. No loops.'),
         ];
     }
 
@@ -47,21 +48,10 @@ class SaveTask extends BuilderTool
             'title' => [$task ? 'sometimes' : 'required', 'string', 'max:200'],
             ...ProjectRules::task($workspace, $project),
         ]);
-        $fields = Arr::except($data, ['done', 'status']);
-
-        if ($task) {
-            $task->update($fields);
-        } else {
-            $task = $project->tasks()->create([
-                ...$fields,
-                'due_on' => $fields['due_on'] ?? $project->stageDate($fields['stage'] ?? null),
-                'position' => (int) Task::where('project_id', $project->id)->where('deliverable_id', $fields['deliverable_id'] ?? null)->max('position') + 1,
-            ]);
-        }
-        $task->applyState($data, $this->context->user());
+        $task = TaskWriter::save($project, $task, $data, $this->context->user());
 
         return [
-            'task' => (new TaskResource($task->load(['assignee', 'doneBy'])))->resolve(),
+            'task' => (new TaskResource($task))->resolve(),
             'progress' => $project->load(['tasks', 'deliverables'])->progress(),
         ];
     }

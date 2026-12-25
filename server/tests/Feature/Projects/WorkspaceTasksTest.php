@@ -67,7 +67,7 @@ class WorkspaceTasksTest extends TestCase
         $this->assertSame(['Kickoff', 'Build', 'Undated'], $this->titles());
 
         $response = $this->getJson($this->url)->assertOk();
-        $this->assertExactKeys(['id', 'title', 'status', 'stage', 'due_on', 'assignee', 'done', 'done_at', 'done_by', 'workspace', 'project', 'deliverable'], $response, '0');
+        $this->assertExactKeys(['id', 'title', 'status', 'stage', 'due_on', 'assignee', 'done', 'done_at', 'done_by', 'workspace', 'project', 'deliverable', 'blocked_by'], $response, '0');
         $response->assertJsonPath('1.project', ['id' => $launch->id, 'name' => 'Winter launch', 'code' => 'WL'])
             ->assertJsonPath('1.deliverable', ['id' => $email->id, 'name' => 'Welcome email'])
             ->assertJsonPath('1.assignee.id', $owner->id)

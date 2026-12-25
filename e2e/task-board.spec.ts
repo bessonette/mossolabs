@@ -15,7 +15,7 @@ async function clientWithTasks(owner: Owner, tasks: { title: string; stage?: str
 }
 
 const column = (page: Page, name: string) => page.getByRole('region', { name, exact: true })
-const card = (page: Page, title: string) => page.getByRole('listitem').filter({ has: page.getByText(title, { exact: true }) })
+const card = (page: Page, title: string) => page.getByRole('listitem', { name: title, exact: true })
 
 test('move tasks on the agency board by dragging and from the keyboard, and filter it', async ({ page }) => {
   const owner = await createUser()
@@ -32,9 +32,9 @@ test('move tasks on the agency board by dragging and from the keyboard, and filt
 
   // Drag a card to In progress; it stays there after a reload.
   await card(page, 'Write the intro').dragTo(column(page, 'In progress'))
-  await expect(column(page, 'In progress').getByText('Write the intro')).toBeVisible()
+  await expect(column(page, 'In progress').getByRole('listitem', { name: 'Write the intro' })).toBeVisible()
   await page.reload()
-  await expect(column(page, 'In progress').getByText('Write the intro')).toBeVisible()
+  await expect(column(page, 'In progress').getByRole('listitem', { name: 'Write the intro' })).toBeVisible()
 
   // From its menu with the keyboard: the card moves and its menu button keeps the focus.
   const menu = page.getByRole('button', { name: 'Move Shoot the range' })
@@ -42,7 +42,7 @@ test('move tasks on the agency board by dragging and from the keyboard, and filt
   await page.keyboard.press('Enter')
   await page.getByRole('menuitem', { name: 'Done' }).focus()
   await page.keyboard.press('Enter')
-  await expect(column(page, 'Done').getByText('Shoot the range')).toBeVisible()
+  await expect(column(page, 'Done').getByRole('listitem', { name: 'Shoot the range' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Move Shoot the range' })).toBeFocused()
 
   // Filters live in the URL: one client, one stage.
@@ -70,7 +70,7 @@ test('a client’s tasks: the board by default, the list a click away, and statu
 
   await expect(column(page, 'To do').getByRole('listitem')).toHaveCount(2)
   await card(page, 'Build the email').dragTo(column(page, 'Done'))
-  await expect(column(page, 'Done').getByText('Build the email')).toBeVisible()
+  await expect(column(page, 'Done').getByRole('listitem', { name: 'Build the email' })).toBeVisible()
 
   await page.getByRole('button', { name: 'List' }).click()
   await expect(page).toHaveURL(/view=list/)
@@ -84,5 +84,49 @@ test('a client’s tasks: the board by default, the list a click away, and statu
   await page.getByLabel('Status of Write the intro').selectOption('in_progress')
   expect((await saved).ok()).toBeTruthy()
   await page.goto(`/a/${owner.agency.slug}/w/${ws.slug}/tasks`)
-  await expect(column(page, 'In progress').getByText('Write the intro')).toBeVisible()
+  await expect(column(page, 'In progress').getByRole('listitem', { name: 'Write the intro' })).toBeVisible()
+})
+
+test('a task waits on another: set on the project, flagged on the board, never a loop', async ({ page }) => {
+  const owner = await createUser()
+  const ws = await clientWithTasks(owner, [{ title: 'Write the copy' }, { title: 'Design the email' }, { title: 'Build the email' }])
+  await injectToken(page, owner.token)
+  const projectUrl = `/a/${owner.agency.slug}/w/${ws.slug}/projects/${ws.project.id}`
+  await page.goto(projectUrl)
+
+  await page.getByRole('button', { name: 'What Build the email waits on' }).click()
+  // The menu stays open: two quick ticks, both kept (each sends the whole list, in order).
+  await page.getByRole('menuitemcheckbox', { name: 'Write the copy' }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Design the email' }).click()
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Write the copy' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Design the email' })).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Escape')
+  const build = page.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: 'Build the email' }) })
+  await expect(build).toContainText('Waits on Write the copy, +1')
+  await page.waitForLoadState('networkidle')
+  await page.reload()
+  await expect(build).toContainText('Waits on Write the copy, +1')
+
+  // The other way round would be a loop: offered, but disabled.
+  await page.getByRole('button', { name: 'What Write the copy waits on' }).click()
+  await expect(page.getByRole('menuitemcheckbox', { name: /Build the email/ })).toBeDisabled()
+  await page.keyboard.press('Escape')
+
+  // The board flags it, and "Blocked only" finds it.
+  await page.goto(`/a/${owner.agency.slug}/tasks`)
+  await expect(card(page, 'Build the email')).toContainText('Waits on Write the copy, +1')
+  await page.getByLabel('Blocked only').check()
+  await expect(page).toHaveURL(/blocked=true/)
+  await expect(card(page, 'Write the copy')).toHaveCount(0)
+  await expect(card(page, 'Build the email')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'To do' }).getByRole('listitem')).toHaveCount(1)
+
+  // Soft: it moves while blocked. Once the copy is done, it waits on nothing.
+  await page.getByLabel('Blocked only').uncheck()
+  await card(page, 'Build the email').dragTo(column(page, 'In progress'))
+  await expect(column(page, 'In progress').getByRole('listitem', { name: 'Build the email' })).toBeVisible()
+  await card(page, 'Write the copy').dragTo(column(page, 'Done'))
+  await expect(column(page, 'Done').getByRole('listitem', { name: 'Write the copy' })).toBeVisible()
+  await expect(card(page, 'Build the email')).toContainText('Waits on Design the email')
+  await expect(card(page, 'Build the email')).not.toContainText('+1')
 })

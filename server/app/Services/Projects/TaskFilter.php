@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
  * - `status`: `open` (default: not done), `done`, `all`, or one column (`todo`, `in_progress`);
  * - `done_days`: with `all`, done tasks only from the last N days (the board's Done column);
  * - `assignee`: `me`, `none` or a user's id; `stage`; `overdue` (open and due before today);
+ * - `blocked`: open and waiting on a task that is still open;
  * - `project`: one project, whatever its status (otherwise active projects only).
  */
 class TaskFilter
@@ -46,7 +47,8 @@ class TaskFilter
             ->when(is_string($assignee) && ctype_digit($assignee), fn ($q) => $q->where('assignee_id', (int) $assignee))
             ->when($filters['stage'] ?? null, fn ($q, $stage) => $q->where('stage', $stage))
             ->when((bool) ($filters['overdue'] ?? false), fn ($q) => $q->whereNull('done_at')->whereDate('due_on', '<', now()->toDateString()))
-            ->with(['project.workspace', 'deliverable', 'assignee', 'doneBy']);
+            ->when((bool) ($filters['blocked'] ?? false), fn ($q) => $q->whereNull('done_at')->whereHas('blockers', fn ($b) => $b->whereNull('done_at')))
+            ->with(['project.workspace', 'deliverable', 'assignee', 'doneBy', 'blockers']);
 
         if ($status === 'done') {
             $query->orderByDesc('done_at');

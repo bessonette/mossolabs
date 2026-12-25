@@ -62,7 +62,7 @@ class ProjectsTest extends TestCase
             $response, 'deliverables.0',
         );
         $this->assertExactKeys(
-            ['id', 'deliverable_id', 'title', 'status', 'stage', 'due_on', 'assignee', 'done', 'done_at', 'done_by'],
+            ['id', 'deliverable_id', 'title', 'status', 'stage', 'due_on', 'assignee', 'done', 'done_at', 'done_by', 'waits_on', 'blocked', 'due_before_blocker'],
             $response, 'deliverables.0.tasks.0',
         );
 

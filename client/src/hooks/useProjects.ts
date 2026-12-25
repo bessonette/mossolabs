@@ -221,30 +221,41 @@ export function patchTask(project: Project, id: number, change: Partial<Task>): 
 }
 
 /**
- * PATCH …/tasks/{id}. Optimistic: the box ticks (and the count moves) at once, and goes back if
- * the save fails. The project is refetched after, for the flags the server works out.
+ * PATCH …/tasks/{id}. Optimistic: the box ticks (and the count moves), and the "Waits on" list
+ * changes, at once, and goes back if the save fails. The project is refetched after, for the flags
+ * the server works out.
+ *
+ * Several quick changes (ticks in the "Waits on" menu each send the whole list) go one after another
+ * (`scope`), so the server ends with the last; while later ones are on their way, an earlier answer or
+ * failure never overwrites what they show, and the refetch after the last puts everything right.
  */
 export const useUpdateTask = (agency: string, workspace: string, projectId: number) => {
   const queryClient = useQueryClient()
   const key = projectKeys.detail(agency, workspace, projectId)
   const mutationKey = [...key, 'task-update']
+  const othersPending = () => queryClient.isMutating({ mutationKey }) > 1
   return useMutation({
     mutationKey,
+    scope: { id: mutationKey.join(':') },
     mutationFn: ({ id, ...body }: UpdateTaskBody & { id: number }) =>
       apiFetch<Task>(`${projectPath(agency, workspace, projectId)}/tasks/${id}`, { method: 'PATCH', ...jsonBody(body) }),
     onMutate: async ({ id, ...body }) => {
       await queryClient.cancelQueries({ queryKey: key })
       const before = queryClient.getQueryData<Project>(key)
-      const move = body.status !== undefined ? { status: body.status } : body.done !== undefined ? { done: body.done } : null
-      if (before && move) queryClient.setQueryData<Project>(key, patchTask(before, id, move))
+      const change: Partial<Task> = {
+        ...(body.status !== undefined ? { status: body.status } : body.done !== undefined ? { done: body.done } : {}),
+        ...(body.waits_on !== undefined ? { waits_on: body.waits_on } : {}),
+      }
+      if (before && Object.keys(change).length) queryClient.setQueryData<Project>(key, patchTask(before, id, change))
       return { before }
     },
     onError: (_e, _v, context) => {
-      if (context?.before) queryClient.setQueryData(key, context.before)
+      if (context?.before && !othersPending()) queryClient.setQueryData(key, context.before)
     },
-    onSuccess: (t) => queryClient.setQueryData<Project>(key, (p) => p && patchTask(p, t.id, t)),
-    // Ticking several boxes quickly: refetch once, after the last, so an early refetch never
-    // un-ticks a box whose save is still on its way.
+    onSuccess: (t) => {
+      if (!othersPending()) queryClient.setQueryData<Project>(key, (p) => p && patchTask(p, t.id, t))
+    },
+    // Refetch once, after the last, so an early refetch never undoes a change still on its way.
     onSettled: () => (queryClient.isMutating({ mutationKey }) === 1 ? invalidateProjects(queryClient, agency, workspace) : undefined),
   })
 }

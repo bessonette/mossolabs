@@ -21,6 +21,8 @@ export interface TaskFilters {
   assignee?: string
   stage?: WorkStage
   overdue?: boolean
+  /** Open and waiting on a task that is still open. */
+  blocked?: boolean
   /** One project, whatever its status. */
   project?: number
 }
@@ -39,6 +41,7 @@ const params = (f: AgencyTaskFilters) =>
     assignee: f.assignee,
     stage: f.stage,
     overdue: f.overdue ? 1 : undefined,
+    blocked: f.blocked ? 1 : undefined,
   })
 
 /**

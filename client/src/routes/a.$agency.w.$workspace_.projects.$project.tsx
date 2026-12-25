@@ -38,6 +38,7 @@ import {
 import { useTemplates } from '@/hooks/useTemplates'
 import { isApiError } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
+import { waitOptions } from '@/lib/projects'
 import { plural } from '@/lib/format'
 
 export const Route = createFileRoute('/a/$agency/w/$workspace_/projects/$project')({
@@ -120,6 +121,7 @@ function ProjectView({
     onAdd: (title: string) => addTask.mutate({ title, deliverable_id: deliverableId }, { onError: toastError }),
   })
   const projectTasks = taskHandlers(null)
+  const waitable = waitOptions(project)
 
   return (
     <PageContainer width="wide">
@@ -197,6 +199,7 @@ function ProjectView({
                   onUpdateTask={tasks.onUpdate}
                   onDeleteTask={tasks.onDelete}
                   onAddTask={tasks.onAdd}
+                  waitable={waitable}
                 />
               )
             })}
@@ -215,6 +218,7 @@ function ProjectView({
           onUpdate={projectTasks.onUpdate}
           onDelete={projectTasks.onDelete}
           onAdd={projectTasks.onAdd}
+          waitable={waitable}
         />
       </section>
 

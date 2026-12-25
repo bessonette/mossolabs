@@ -10,8 +10,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * A task in a client's list of tasks: the task, and the project and deliverable it is for
- * (`deliverable` null: a task of the project alone). Load `project`, `deliverable`, `assignee`
- * and `doneBy`.
+ * (`deliverable` null: a task of the project alone). `blocked_by`: the unfinished tasks it waits on
+ * (empty once it is done). Load `project.workspace`, `deliverable`, `assignee`, `doneBy` and `blockers`.
  *
  * @mixin Task
  */
@@ -31,6 +31,7 @@ class WorkspaceTaskResource extends JsonResource
      *   workspace: array{slug: string, name: string},
      *   project: array{id: int, name: string, code: ?string},
      *   deliverable: array{id: int, name: string}|null,
+     *   blocked_by: array<array{id: int, title: string}>,
      * }
      */
     public function toArray(Request $request): array
@@ -48,6 +49,7 @@ class WorkspaceTaskResource extends JsonResource
             'workspace' => $this->project->workspace->only(['slug', 'name']),
             'project' => $this->project->only(['id', 'name', 'code']),
             'deliverable' => $this->deliverable?->only(['id', 'name']),
+            'blocked_by' => $this->openBlockers()->map(fn (Task $b) => $b->only(['id', 'title']))->all(),
         ];
     }
 }

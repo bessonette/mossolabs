@@ -34,6 +34,7 @@ export const Route = createFileRoute('/a/$agency/tasks')({
     assignee: z.string().regex(/^(me|none|\d+)$/).optional().catch(undefined),
     stage: z.enum(WORK_STAGES).optional().catch(undefined),
     overdue: z.boolean().optional().catch(undefined),
+    blocked: z.boolean().optional().catch(undefined),
   }),
   component: AgencyTasksPage,
 })
@@ -44,7 +45,7 @@ export const Route = createFileRoute('/a/$agency/tasks')({
  */
 function AgencyTasksPage() {
   const { agency } = Route.useParams()
-  const { view = 'board', client, project, assignee, stage, overdue } = Route.useSearch()
+  const { view = 'board', client, project, assignee, stage, overdue, blocked } = Route.useSearch()
   const navigate = Route.useNavigate()
   const board = view === 'board'
   const tasks = useAgencyTasks(agency, {
@@ -55,6 +56,7 @@ function AgencyTasksPage() {
     assignee,
     stage,
     overdue,
+    blocked,
   })
   const clients = useWorkspaces(agency)
   const projects = useAgencyProjects(agency, 'active')
@@ -66,7 +68,7 @@ function AgencyTasksPage() {
   const setSearch = (next: Partial<Search>) => navigate({ search: (s) => ({ ...s, ...next }), replace: true })
   const moveTo = (task: WorkspaceTask, to: TaskStatus) =>
     move.mutate({ task, status: to }, { onError: (e) => toast.error(errorMessage(e) ?? 'The task was not saved.') })
-  const filtered = client !== undefined || project !== undefined || assignee !== undefined || stage !== undefined || overdue === true
+  const filtered = client !== undefined || project !== undefined || assignee !== undefined || stage !== undefined || overdue === true || blocked === true
   const open = tasks.data?.filter((t) => !t.done).length ?? 0
 
   return (
@@ -83,7 +85,7 @@ function AgencyTasksPage() {
       />
 
       <TaskFilterBar
-        value={{ workspace: client, project, assignee, stage, overdue }}
+        value={{ workspace: client, project, assignee, stage, overdue, blocked }}
         onChange={(next) => {
           const { workspace, ...rest } = next
           setSearch('workspace' in next ? { ...rest, client: workspace } : rest)

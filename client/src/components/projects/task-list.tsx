@@ -1,21 +1,32 @@
 import { useId, useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
+import { Link2, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import type { Person, Task, UpdateTaskBody } from '@/hooks/useProjects'
 import { TASK_STATUS_LABELS, TASK_STATUSES, toOptions, WORK_STAGE_LABELS, type TaskStatus } from '@/lib/constants'
-import { isPast } from '@/lib/projects'
+import { isPast, waitersOf, type WaitOption } from '@/lib/projects'
 import { cn } from '@/lib/utils'
 import { DayInput } from './day-input'
+import { WaitsOn } from './task-board'
 
 export interface TaskListProps {
   tasks: readonly Task[]
   people: readonly Person[]
   /** Tick (true) or reopen (false). */
   onToggle: (task: Task, done: boolean) => void
-  /** Status, assignee or due date changed. */
+  /** Status, assignee, due date or what it waits on changed. */
   onUpdate: (task: Task, body: UpdateTaskBody) => void
+  /** Every task of the project (waitOptions): what each task here can wait on. Without it, no menu. */
+  waitable?: readonly WaitOption[]
   onDelete: (task: Task) => void
   /** A new task with this title. */
   onAdd: (title: string) => void
@@ -26,10 +37,10 @@ export interface TaskListProps {
 }
 
 /**
- * A checklist: tick, move (To do, In progress, Done), assign, date and delete each task, and add one
- * by typing its title. Rows keep their height when ticked, so the list never jumps.
+ * A checklist: tick, move (To do, In progress, Done), assign, date and delete each task, say what it
+ * waits on, and add one by typing its title. Rows keep their height when ticked, so the list never jumps.
  */
-export function TaskList({ tasks, people, onToggle, onUpdate, onDelete, onAdd, owner, disabled, className }: TaskListProps) {
+export function TaskList({ tasks, people, onToggle, onUpdate, onDelete, onAdd, waitable, owner, disabled, className }: TaskListProps) {
   const [title, setTitle] = useState('')
   const addId = useId()
   const peopleOptions = people.map((p) => ({ value: String(p.id), label: p.name }))
@@ -47,9 +58,17 @@ export function TaskList({ tasks, people, onToggle, onUpdate, onDelete, onAdd, o
         <ul aria-label={`Tasks of ${owner}`} className="divide-y border-y">
           {tasks.map((task) => {
             const late = !task.done && isPast(task.due_on)
+            // From the project as cached, so a tick elsewhere shows here at once.
+            const open = task.done ? [] : (waitable ?? []).filter((o) => task.waits_on.includes(o.id) && !o.done)
             return (
               <li key={task.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-1.5">
-                <TaskCheck task={task} disabled={disabled} onToggle={onToggle} />
+                <div className="min-w-48 flex-1">
+                  <TaskCheck task={task} disabled={disabled} onToggle={onToggle} />
+                  {open.length > 0 && <WaitsOn tasks={open} className="mt-0.5 ml-6.5" />}
+                  {task.due_before_blocker && open.length > 0 && (
+                    <p className="mt-0.5 ml-6.5 text-xs text-destructive">Due before what it waits on.</p>
+                  )}
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="w-14 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
                     {task.stage ? WORK_STAGE_LABELS[task.stage] : ''}
@@ -82,6 +101,9 @@ export function TaskList({ tasks, people, onToggle, onUpdate, onDelete, onAdd, o
                     className={cn(late && 'border-destructive text-destructive')}
                     title={late ? 'Past its due date' : undefined}
                   />
+                  {waitable && (
+                    <WaitsOnMenu task={task} options={waitable} disabled={disabled} onChange={(waits_on) => onUpdate(task, { waits_on })} />
+                  )}
                   <Button
                     type="button"
                     variant="ghost"
@@ -121,6 +143,54 @@ export function TaskList({ tasks, people, onToggle, onUpdate, onDelete, onAdd, o
         </Button>
       </form>
     </div>
+  )
+}
+
+/**
+ * "Waits on": tick the tasks of the project this one waits on. Grouped by what each is for; a task
+ * that already waits on this one (however far down) is offered but disabled, since it would be a loop.
+ * The menu stays open for several ticks.
+ */
+function WaitsOnMenu({ task, options, disabled, onChange }: { task: Task; options: readonly WaitOption[]; disabled?: boolean; onChange: (ids: number[]) => void }) {
+  const waiters = waitersOf(options, task.id)
+  const others = options.filter((o) => o.id !== task.id)
+  const groups = [...new Set(others.map((o) => o.group))]
+  const count = task.waits_on.length
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="sm" className="w-12 justify-start gap-1 px-2 text-muted-foreground" aria-label={`What ${task.title} waits on`} disabled={disabled || others.length === 0}>
+          <Link2 />
+          {count > 0 && <span className="tabular-nums">{count}</span>}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="max-h-80 w-72 overflow-y-auto">
+        <DropdownMenuLabel className="font-normal text-muted-foreground">{`${task.title} waits on`}</DropdownMenuLabel>
+        {groups.map((group) => (
+          <div key={group}>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">{group}</DropdownMenuLabel>
+            {others
+              .filter((o) => o.group === group)
+              .map((o) => {
+                const checked = task.waits_on.includes(o.id)
+                return (
+                  <DropdownMenuCheckboxItem
+                    key={o.id}
+                    checked={checked}
+                    disabled={waiters.has(o.id) && !checked}
+                    onSelect={(e) => e.preventDefault()}
+                    onCheckedChange={(on) => onChange(on ? [...task.waits_on, o.id] : task.waits_on.filter((id) => id !== o.id))}
+                  >
+                    <span className={cn('min-w-0 truncate', o.done && 'text-muted-foreground line-through')}>{o.title}</span>
+                    {waiters.has(o.id) && <span className="ml-auto pl-2 text-xs text-muted-foreground">waits on this</span>}
+                  </DropdownMenuCheckboxItem>
+                )
+              })}
+          </div>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

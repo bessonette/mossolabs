@@ -29,7 +29,8 @@ body:json {
     "due_on": "",
     "assignee_id": "",
     "status": "todo",
-    "done": false
+    "done": false,
+    "waits_on": []
   }
 }
 
@@ -39,6 +40,8 @@ assert {
 
 docs {
   Send only what changes. `status` moves it to a column of the task board (into `done` records
-  who and when); `done: true` / `false`, the older field, finishes or reopens it. Finishing a
-  deliverable's last task does not approve the deliverable.
+  who and when); `done: true` / `false`, the older field, finishes or reopens it. `waits_on`
+  replaces the tasks of this project it waits on (422 for a loop); while one is open it is
+  `blocked`, a flag that never stops a move. Finishing a deliverable's last task does not approve
+  the deliverable.
 }

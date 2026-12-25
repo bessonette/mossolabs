@@ -1736,8 +1736,10 @@ export interface paths {
         /**
          * Update a task
          * @description Send only what changes. `status` moves it to a column of the task board (into `done` records
-         *     who and when); `done: true` / `false`, the older field, finishes or reopens it. Finishing a
-         *     deliverable's last task does not approve the deliverable.
+         *     who and when); `done: true` / `false`, the older field, finishes or reopens it. `waits_on`
+         *     replaces the tasks of this project it waits on (422 for a loop); while one is open it is
+         *     `blocked`, a flag that never stops a move. Finishing a deliverable's last task does not approve
+         *     the deliverable.
          */
         patch: operations["task.update"];
         trace?: never;
@@ -3293,6 +3295,11 @@ export interface components {
             /** @description The board's column; wins over `done`, the older yes/no, which is still accepted. */
             status?: components["schemas"]["TaskStatus"];
             done?: boolean;
+            /**
+             * @description The tasks of this project it waits on: the whole list each time ([] clears it). Loops are
+             *     TaskDependencies' to refuse.
+             */
+            waits_on?: number[];
         };
         /**
          * StoreTemplateRequest
@@ -3409,6 +3416,9 @@ export interface components {
                 id: number;
                 name: string;
             } | null;
+            waits_on: number[];
+            blocked: boolean;
+            due_before_blocker: boolean;
         };
         /**
          * TaskStatus
@@ -3779,6 +3789,11 @@ export interface components {
             /** @description The board's column; wins over `done`, the older yes/no, which is still accepted. */
             status?: components["schemas"]["TaskStatus"];
             done?: boolean;
+            /**
+             * @description The tasks of this project it waits on: the whole list each time ([] clears it). Loops are
+             *     TaskDependencies' to refuse.
+             */
+            waits_on?: number[];
         };
         /**
          * UpdateTemplateRequest
@@ -3947,6 +3962,10 @@ export interface components {
                 id: number;
                 name: string;
             } | null;
+            blocked_by: {
+                id: number;
+                title: string;
+            }[];
         };
     };
     responses: {
@@ -4296,6 +4315,7 @@ export interface operations {
                 stage?: components["schemas"]["WorkStage"];
                 /** @description Open and due before today. */
                 overdue?: boolean;
+                blocked?: boolean;
                 /** @description One client, by its slug (one the user can open, else nothing is listed). */
                 workspace?: string;
                 /** @description One project, whatever its status. */
@@ -7976,6 +7996,7 @@ export interface operations {
                 stage?: components["schemas"]["WorkStage"];
                 /** @description Open and due before today. */
                 overdue?: boolean;
+                blocked?: boolean;
                 /** @description One project of this workspace, whatever its status. */
                 project?: number;
                 per_page?: number;

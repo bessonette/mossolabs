@@ -11,6 +11,8 @@ export interface TaskFilterValue {
   assignee?: string
   stage?: WorkStage
   overdue?: boolean
+  /** Waiting on a task that is still open. */
+  blocked?: boolean
 }
 
 export interface TaskFilterBarProps {
@@ -22,14 +24,14 @@ export interface TaskFilterBarProps {
   clients?: readonly { slug: string; name: string }[]
   /** Offer a project filter: the active projects, of the chosen client when there is one. */
   projects?: readonly { id: number; name: string; workspace: { slug: string } }[]
-  /** Overdue means nothing for done tasks. */
-  overdueDisabled?: boolean
+  /** Overdue and blocked mean nothing for done tasks. */
+  openOnlyDisabled?: boolean
   /** Controls before the filters: the view, the status. */
   children?: ReactNode
 }
 
 /** One row of filters above a task list or board, every value kept in the URL by the page. */
-export function TaskFilterBar({ value, onChange, people, clients, projects, overdueDisabled, children }: TaskFilterBarProps) {
+export function TaskFilterBar({ value, onChange, people, clients, projects, openOnlyDisabled, children }: TaskFilterBarProps) {
   const shownProjects = projects?.filter((p) => !value.workspace || p.workspace.slug === value.workspace)
   return (
     <div role="search" aria-label="Filter tasks" className="mb-4 flex flex-wrap items-center gap-2">
@@ -71,16 +73,23 @@ export function TaskFilterBar({ value, onChange, people, clients, projects, over
         onChange={(e) => onChange({ stage: (e.target.value || undefined) as WorkStage | undefined })}
         options={toOptions(WORK_STAGES, WORK_STAGE_LABELS)}
       />
-      <label className="flex items-center gap-2 px-1 text-sm">
-        <input
-          type="checkbox"
-          checked={value.overdue === true && !overdueDisabled}
-          disabled={overdueDisabled}
-          onChange={(e) => onChange({ overdue: e.target.checked || undefined })}
-          className="size-4 accent-foreground disabled:cursor-not-allowed"
-        />
-        Overdue only
-      </label>
+      <OpenOnly label="Overdue only" checked={value.overdue === true} disabled={openOnlyDisabled} onChange={(overdue) => onChange({ overdue })} />
+      <OpenOnly label="Blocked only" checked={value.blocked === true} disabled={openOnlyDisabled} onChange={(blocked) => onChange({ blocked })} />
     </div>
+  )
+}
+
+function OpenOnly({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (on: true | undefined) => void }) {
+  return (
+    <label className="flex items-center gap-2 px-1 text-sm">
+      <input
+        type="checkbox"
+        checked={checked && !disabled}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked || undefined)}
+        className="size-4 accent-foreground disabled:cursor-not-allowed"
+      />
+      {label}
+    </label>
   )
 }

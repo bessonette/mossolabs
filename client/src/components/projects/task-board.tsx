@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { MoreHorizontal } from 'lucide-react'
+import { Hourglass, MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { TaskStatus, WorkspaceTask } from '@/hooks/useTasks'
@@ -128,8 +128,10 @@ interface TaskCardProps {
 
 function TaskCard({ agency, task, showClient, disabled, dragging, onDragStart, onDragEnd, onMove }: TaskCardProps) {
   const late = !task.done && isPast(task.due_on)
+  const titleId = useId()
   return (
     <li
+      aria-labelledby={titleId}
       draggable={!disabled}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = 'move'
@@ -140,7 +142,9 @@ function TaskCard({ agency, task, showClient, disabled, dragging, onDragStart, o
       className={cn('border bg-background p-3 text-sm', !disabled && 'cursor-grab active:cursor-grabbing', dragging && 'opacity-50')}
     >
       <div className="flex items-start gap-2">
-        <p className={cn('min-w-0 flex-1 font-medium', task.done && 'text-muted-foreground line-through')}>{task.title}</p>
+        <p id={titleId} className={cn('min-w-0 flex-1 font-medium', task.done && 'text-muted-foreground line-through')}>
+          {task.title}
+        </p>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button type="button" variant="ghost" size="icon-sm" className="-mt-1 -mr-1.5" aria-label={`Move ${task.title}`} data-task-menu={task.id} disabled={disabled}>
@@ -170,6 +174,7 @@ function TaskCard({ agency, task, showClient, disabled, dragging, onDragStart, o
         {task.project.code && <span className="ml-1 font-mono">{task.project.code}</span>}
         <div>{task.deliverable ? task.deliverable.name : 'The project'}</div>
       </div>
+      {task.blocked_by.length > 0 && <WaitsOn tasks={task.blocked_by} className="mt-2" />}
       <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
         {task.stage && <span className="font-mono text-[11px] tracking-wider uppercase">{WORK_STAGE_LABELS[task.stage]}</span>}
         <span className="min-w-0 truncate">{task.assignee?.name ?? 'Unassigned'}</span>
@@ -186,5 +191,19 @@ function TaskCard({ agency, task, showClient, disabled, dragging, onDragStart, o
         )}
       </div>
     </li>
+  )
+}
+
+/** "Waits on Write the copy, +1": the open tasks a task waits on. A flag; nothing stops it moving. */
+export function WaitsOn({ tasks, className }: { tasks: readonly { id: number; title: string }[]; className?: string }) {
+  const [first, ...rest] = tasks
+  return (
+    <p className={cn('flex items-start gap-1.5 text-xs', className)} title={tasks.map((t) => t.title).join(', ')}>
+      <Hourglass className="mt-px size-3.5 shrink-0" aria-hidden />
+      <span className="min-w-0">
+        Waits on <span className="font-medium">{first.title}</span>
+        {rest.length > 0 && <span className="text-muted-foreground">{`, +${rest.length}`}</span>}
+      </span>
+    </p>
   )
 }

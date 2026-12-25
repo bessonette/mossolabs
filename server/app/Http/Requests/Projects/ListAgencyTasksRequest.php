@@ -34,6 +34,7 @@ class ListAgencyTasksRequest extends FormRequest
             'stage' => ['sometimes', Rule::enum(WorkStage::class)],
             // Open and due before today.
             'overdue' => ['sometimes', 'boolean'],
+            'blocked' => ['sometimes', 'boolean'],
             // One client, by its slug (one the user can open, else nothing is listed).
             'workspace' => ['sometimes', 'string', 'max:120'],
             // One project, whatever its status.

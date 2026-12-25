@@ -5,6 +5,7 @@ import { WORK_STAGE_LABELS } from '@/lib/constants'
 import { EMPTY } from '@/lib/format'
 import { fmtDay, isPast } from '@/lib/projects'
 import { cn } from '@/lib/utils'
+import { WaitsOn } from './task-board'
 import { TaskCheck } from './task-list'
 
 export interface WorkspaceTaskTableProps {
@@ -45,6 +46,7 @@ export function WorkspaceTaskTable({ agency, tasks, showClient, onToggle, disabl
                   {t.status === 'in_progress' && (
                     <span className="mt-0.5 ml-6.5 block font-mono text-[11px] tracking-wider text-muted-foreground uppercase">In progress</span>
                   )}
+                  {t.blocked_by.length > 0 && <WaitsOn tasks={t.blocked_by} className="mt-1 ml-6.5" />}
                 </TableCell>
                 <TableCell className="hidden whitespace-normal md:table-cell">
                   <Link

@@ -17,7 +17,7 @@ import {
 } from '@/lib/constants'
 import { fmtDate } from '@/lib/format'
 import { revalidateLogic, useAppForm } from '@/lib/form'
-import { DELIVERABLE_NAME_MAX } from '@/lib/projects'
+import { DELIVERABLE_NAME_MAX, type WaitOption } from '@/lib/projects'
 import { cn } from '@/lib/utils'
 import { DayInput } from './day-input'
 import { DeliverableFlags } from './deliverable-flags'
@@ -38,6 +38,8 @@ export interface DeliverableCardProps {
   onUpdateTask: (task: Task, body: UpdateTaskBody) => void
   onDeleteTask: (task: Task) => void
   onAddTask: (title: string) => void
+  /** Every task of the project, for each task's "Waits on" menu (waitOptions). */
+  waitable?: readonly WaitOption[]
   disabled?: boolean
   className?: string
 }
@@ -60,6 +62,7 @@ export function DeliverableCard({
   onUpdateTask,
   onDeleteTask,
   onAddTask,
+  waitable,
   disabled,
   className,
 }: DeliverableCardProps) {
@@ -189,6 +192,7 @@ export function DeliverableCard({
           onUpdate={onUpdateTask}
           onDelete={onDeleteTask}
           onAdd={onAddTask}
+          waitable={waitable}
         />
       </div>
     </section>

@@ -65,6 +65,6 @@ class DeliverableController extends Controller
 
     private function loaded(Deliverable $deliverable): Deliverable
     {
-        return $deliverable->load(['tasks.assignee', 'tasks.doneBy', 'owner', 'approvedBy', 'template']);
+        return $deliverable->load(['tasks.assignee', 'tasks.doneBy', 'tasks.blockers', 'owner', 'approvedBy', 'template']);
     }
 }

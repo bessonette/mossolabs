@@ -375,6 +375,14 @@ navigates away).
     `Task::setStatus` keeps them in step (moved within Done, the first stamp stays). The older `done` field is still
     accepted (API and MCP; `status` wins): true is Done, false reopens a done task to To do. "Blocked" will be a flag
     from dependencies, never a column.
+  - **Dependencies** (decided with the user 2026-12-25: soft, same project only). A task `waits_on` other tasks
+    of its project (`task_dependencies`, `Task::blockers`), the whole list each save (`[]` clears it), at most 20.
+    `TaskDependencies::sync` refuses itself and loops (however far down) under a lock on the project. While one
+    is open the task is `blocked` (`blocked_by` in the lists, `?blocked=1` filters), a flag that never stops a
+    move; `due_before_blocker` says its date is before one of theirs. Deleting a task drops it from every list;
+    a clone keeps who waits on whom. Saves go through `TaskWriter::save` (the API and `save-task` share it).
+    In the project's checklist, each task's "Waits on" menu offers the project's tasks and disables the ones
+    that would make a loop (`waitersOf`, `lib/projects/tasks.ts`).
   - **Deliverables and tasks are counted apart, always.** A `Deliverable` is a concrete thing owed (an email, a
     form) with its own `DeliverableStatus`; a `Task` is work, for a deliverable or for the project alone. Nothing
     moves a deliverable's status but a person: ticking its last task does not. `progress` returns both counts;
@@ -784,8 +792,7 @@ the client's website (Puck), whose source of truth is its Puck document.
   workspace. Billing actions (granting a plan or limits, releasing or waiving overage) live there.
 - **Styling model:** one brand style per workspace (settings that generate the defaults, plus CSS) and optional
   overlays for a series (a holiday design). An overlay holds only what it changes.
-- **Planned, not built:** client-side approval of a deliverable (clients have no accounts); task dependencies;
-  agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; doc history, attachments and agency-wide docs; test
+- **Planned, not built:** client-side approval of a deliverable (clients have no accounts); agency-defined deliverable kinds and checklists; brief files (a brief is pasted text today); editing text in the preview itself; template version history; doc history, attachments and agency-wide docs; test
   sends and thumbnails (the server render is there for them); unbanded image hosting as a paid add-on; OAuth for the MCP server
   (Passport), so an agent connects without a pasted token; MCP tools for styles; goal values from an API or an integration (set by hand or through a client's update link today; an integration can already call `PUT /api/goal-link` with a link's secret); telling the agency when a client saves through its link (the app sends no email: the dialog's history shows it); MCP
   tools for countdowns and goals; ESP sending; sending sign-ups on (webhooks, ESP lists); one Turnstile key of

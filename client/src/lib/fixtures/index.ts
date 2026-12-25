@@ -684,6 +684,9 @@ const task = (
   done: state === true,
   done_at: state === true ? '2026-11-24T10:00:00.000000Z' : null,
   done_by: state === true ? person(3) : null,
+  waits_on: [],
+  blocked: false,
+  due_before_blocker: false,
 })
 
 /** One of each state worth showing: ready for review, signed off with an open task, no tasks, overdue. */
@@ -719,7 +722,11 @@ export const deliverablesFixture: Deliverable[] = [
     approved_by: person(1),
     approved_at: '2026-11-25T09:00:00.000000Z',
     flags: ['open_tasks'],
-    tasks: [task(5, 2, 'Build the form', 'build', '2026-12-04', true, 3), task(6, 2, 'Test a submission', 'review', '2026-12-06')],
+    tasks: [
+      task(5, 2, 'Build the form', 'build', '2026-12-04', true, 3),
+      // Waits on a task still open, and is due before it: blocked, with a warning.
+      { ...task(6, 2, 'Test a submission', 'review', '2026-12-03'), waits_on: [5, 8], blocked: true, due_before_blocker: true },
+    ],
   },
   {
     id: 3,
@@ -747,7 +754,10 @@ export const deliverablesFixture: Deliverable[] = [
     approved_by: null,
     approved_at: null,
     flags: ['overdue'],
-    tasks: [task(7, 4, 'Write the copy', 'copy', '2026-11-27', true), task(8, 4, 'Build the email', 'build', '2026-12-04', false, 3)],
+    tasks: [
+      task(7, 4, 'Write the copy', 'copy', '2026-11-27', true),
+      { ...task(8, 4, 'Build the email', 'build', '2026-12-04', false, 3), waits_on: [7, 9], blocked: true },
+    ],
   },
 ]
 
@@ -1027,14 +1037,15 @@ const listed = (
   project: WorkspaceTask['project'] = { id: 1, name: 'Winter roast launch', code: 'AUR-24' },
   workspace: WorkspaceTask['workspace'] = aurora,
 ): WorkspaceTask => {
-  const { deliverable_id, ...rest } = t
-  return { ...rest, workspace, project, deliverable: deliverable_id && deliverable ? { id: deliverable_id, name: deliverable } : null }
+  const { id, title, status, stage, due_on, assignee, done, done_at, done_by, deliverable_id } = t
+  const forDeliverable = deliverable_id && deliverable ? { id: deliverable_id, name: deliverable } : null
+  return { id, title, status, stage, due_on, assignee, done, done_at, done_by, workspace, project, deliverable: forDeliverable, blocked_by: [] }
 }
 
 /** Aurora Coffee's open tasks, soonest due first. */
 export const workspaceTasksFixture: WorkspaceTask[] = [
   listed(task(9, null, 'Book the kick-off call', null, '2026-11-26', false, 2), null),
-  listed(task(8, 4, 'Build the email', 'build', '2026-12-04', 'in_progress', 3), 'Welcome email'),
+  { ...listed(task(8, 4, 'Build the email', 'build', '2026-12-04', 'in_progress', 3), 'Welcome email'), blocked_by: [{ id: 9, title: 'Book the kick-off call' }] },
   listed(task(6, 2, 'Test a submission', 'review', '2026-12-06'), 'Coffee club form'),
   listed(task(21, null, 'Send the brief to the roaster', 'copy', null, false, 1), null, { id: 2, name: 'Spring menu', code: null }),
 ]

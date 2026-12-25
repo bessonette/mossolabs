@@ -118,6 +118,11 @@ class McpProjectsTest extends TestCase
         $first = Task::orderBy('id')->first();
         $agent->tool(SaveTask::class, [...$args, 'id' => $first->id, 'status' => 'in_progress'])->assertOk()
             ->assertStructuredContentPath('task.status', 'in_progress')->assertStructuredContentPath('task.done', false);
+        // What it waits on: flagged as blocked, and never a loop.
+        $last = Task::orderByDesc('id')->first();
+        $agent->tool(SaveTask::class, [...$args, 'id' => $last->id, 'waits_on' => [$first->id]])->assertOk()
+            ->assertStructuredContentPath('task.waits_on', [$first->id])->assertStructuredContentPath('task.blocked', true);
+        $agent->tool(SaveTask::class, [...$args, 'id' => $first->id, 'waits_on' => [$last->id]])->assertHasErrors()->assertSee('already waits on this task');
         foreach (Task::all() as $task) {
             $agent->tool(SaveTask::class, [...$args, 'id' => $task->id, 'done' => true])->assertOk()->assertStructuredContentPath('task.done_by.id', $owner->id);
         }

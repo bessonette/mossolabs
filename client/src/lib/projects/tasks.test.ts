@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardColumns, movedTask, toggledStatus } from './tasks'
+import { boardColumns, movedTask, toggledStatus, waitersOf, waitOptions } from './tasks'
 
 const now = new Date('2027-03-10T12:00:00Z')
 const cy = { id: 7, name: 'Cy' }
@@ -44,5 +44,28 @@ describe('boardColumns', () => {
       ['in_progress', [3]],
       ['done', [5, 2]],
     ])
+  })
+})
+
+describe('waitOptions and waitersOf', () => {
+  const t = (id: number, title: string, waits_on: number[] = [], done = false) => ({ id, title, done, waits_on })
+  const project = {
+    deliverables: [{ name: 'Welcome email', tasks: [t(1, 'Copy'), t(2, 'Design', [1]), t(3, 'Build', [2])] }],
+    tasks: [t(4, 'Kickoff', [], true)],
+  }
+
+  it('lists every task under what it is for', () => {
+    expect(waitOptions(project).map((o) => [o.id, o.group])).toEqual([
+      [1, 'Welcome email'],
+      [2, 'Welcome email'],
+      [3, 'Welcome email'],
+      [4, 'The project'],
+    ])
+  })
+
+  it('finds what waits on a task, however far down', () => {
+    const options = waitOptions(project)
+    expect([...waitersOf(options, 1)].sort()).toEqual([2, 3])
+    expect([...waitersOf(options, 3)]).toEqual([])
   })
 })

@@ -35,18 +35,20 @@ export const Route = createFileRoute('/a/$agency/w/$workspace/tasks')({
     assignee: z.string().regex(/^(me|none|\d+)$/).optional().catch(undefined),
     stage: z.enum(WORK_STAGES).optional().catch(undefined),
     overdue: z.boolean().optional().catch(undefined),
+    blocked: z.boolean().optional().catch(undefined),
   }),
   component: WorkspaceTasksPage,
 })
 
 function WorkspaceTasksPage() {
   const { agency, workspace } = Route.useParams()
-  const { view = 'board', status: listStatus = 'open', assignee, stage, overdue } = Route.useSearch()
+  const { view = 'board', status: listStatus = 'open', assignee, stage, overdue, blocked } = Route.useSearch()
   const navigate = Route.useNavigate()
   const board = view === 'board'
   const status = board ? 'all' : listStatus
   const late = overdue === true && status !== 'done'
-  const tasks = useWorkspaceTasks(agency, workspace, { status, doneDays: board ? BOARD_DONE_DAYS : undefined, assignee, stage, overdue: late })
+  const waiting = blocked === true && status !== 'done'
+  const tasks = useWorkspaceTasks(agency, workspace, { status, doneDays: board ? BOARD_DONE_DAYS : undefined, assignee, stage, overdue: late, blocked: waiting })
   const people = usePeople(agency, workspace)
   const move = useMoveTask(agency)
   const canWrite = useCanWrite(agency) // read-only agency: the banner above says why
@@ -55,7 +57,7 @@ function WorkspaceTasksPage() {
   const setSearch = (next: Partial<Search>) => navigate({ search: (s) => ({ ...s, ...next }), replace: true })
   const moveTo = (task: WorkspaceTask, to: TaskStatus) =>
     move.mutate({ task, status: to }, { onError: (e) => toast.error(errorMessage(e) ?? 'The task was not saved.') })
-  const filtered = assignee !== undefined || stage !== undefined || late
+  const filtered = assignee !== undefined || stage !== undefined || late || waiting
   const noun = board ? 'task' : status === 'done' ? 'done task' : status === 'all' ? 'task' : 'open task'
 
   return (
@@ -71,7 +73,7 @@ function WorkspaceTasksPage() {
         }
       />
 
-      <TaskFilterBar value={{ assignee, stage, overdue }} onChange={setSearch} people={people.data ?? []} overdueDisabled={status === 'done'}>
+      <TaskFilterBar value={{ assignee, stage, overdue, blocked }} onChange={setSearch} people={people.data ?? []} openOnlyDisabled={status === 'done'}>
         <Segmented label="View" value={view} options={VIEWS} size="default" onChange={(v) => setSearch({ view: v === 'board' ? undefined : v })} />
         {!board && (
           <Segmented label="Show" value={listStatus} options={STATUSES} size="default" onChange={(v) => setSearch({ status: v === 'open' ? undefined : v })} />

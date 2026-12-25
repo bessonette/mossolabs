@@ -51,7 +51,7 @@ class AgencyTasksTest extends TestCase
         Sanctum::actingAs($this->adminOf($this->agency));
         $this->assertSame(['Write it', 'Shoot it'], $this->titles());
         $response = $this->getJson($this->url)->assertOk();
-        $this->assertExactKeys(['id', 'title', 'status', 'stage', 'due_on', 'assignee', 'done', 'done_at', 'done_by', 'workspace', 'project', 'deliverable'], $response, '0');
+        $this->assertExactKeys(['id', 'title', 'status', 'stage', 'due_on', 'assignee', 'done', 'done_at', 'done_by', 'workspace', 'project', 'deliverable', 'blocked_by'], $response, '0');
         $response->assertJsonPath('0.workspace', ['slug' => 'aurora-coffee', 'name' => 'Aurora Coffee'])
             ->assertJsonPath('0.project.name', 'Winter launch');
 
